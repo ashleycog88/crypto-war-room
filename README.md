@@ -28,7 +28,7 @@ Every hour GitHub starts the bot. It runs for about 58 minutes and scans the top
 | `LLM_API_KEY` | your free Google Gemini key from https://aistudio.google.com/apikey. **Leave it empty if you don't have one.** The bot still works and alerts say "AI unavailable" |
 | `LLM_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
 | `LLM_MODEL` | `gemini-3.5-flash-lite` |
-| `LLM_FALLBACK_MODELS` | optional. Models to try in order if the main one fails, separated by commas. Default `gemini-3.1-flash-lite,gemini-3.6-flash`. The AI gets at most ~30 s per alert in total |
+| `LLM_FALLBACK_MODELS` | optional. Models to try in order if the main one fails, separated by commas. Default `gemini-3.6-flash`. The recorder's model (`gemini-3.1-flash-lite`) is never used by the bot, even if listed here. The AI gets at most ~30 s per alert in total |
 | `HEALTHCHECK_URL` | strongly recommended: a free https://healthchecks.io ping URL. It is the only watchdog that works even if GitHub stops starting the bot (see "Outside watchdog" below) |
 | `DATA_KEY` | strongly recommended: a long secret passphrase (e.g. 6+ random words). It locks the bot's memory and all recorded data so nobody can read them in this public repo. **Write it down somewhere safe — without it the encrypted data can never be read again.** Until it is set, BOT ALIVE shows "🔓 Data not encrypted — add DATA_KEY" |
 | `BOT_SETTINGS` | optional hidden tunables as JSON, e.g. `{"MIN_TP1_FEE_MULT": 5, "OB_PENALTY": 10}`. Overrides the defaults without showing them in public files. Unknown keys or bad values are ignored, and BOT ALIVE lists them |
@@ -95,9 +95,9 @@ Phase 3 and Part C found four strategies that came close to passing. The bot fol
 | 🟢/🔴 **A-GRADE 85/100 · COIN LONG/SHORT** | a setup. **A** = score 80+ (held up to 24 h), **B** = 65–79 (held up to 4 h). LONG = "Spot or Futures", SHORT = "Futures only". It shows entry, stop loss (SL), two take-profits (TP1, TP2), funding rate, open-interest change over 1 h, BTC trend and the AI note |
 | 🎯 **TP1 HIT … SL moved to breakeven** | sell half at TP1 and move your stop to the entry price |
 | ✅/🛑 **CLOSED** | the trade ended (TP2 HIT, STOP LOSS, BREAKEVEN after TP1, or TIME EXIT). Shows net % **after Binance fees** and the separate A and B win/loss records |
-| 💓 **BOT ALIVE** | hourly check-in: scans done, closest near-misses, data sources in use, open trades, records, AI status, unavailable coins |
+| 💓 **BOT ALIVE** | hourly check-in: scans done in the minutes this run covered, closest near-misses, data sources in use, open trades, records, AI checks used today ("🤖 AI: N of M checks used today"), unavailable coins |
 | 🤫 **Quiet mode on** | sent once when quiet mode starts |
-| 📅 **DAILY SUMMARY** | quiet mode only, once a day: paper trades opened and closed (WIN/LOSS with % after fees), best and worst trade, A/B scoreboard for the last 24 h and all time, open trades, and what the AI approved, rejected or found unclear |
+| 📅 **DAILY SUMMARY** | quiet mode only, once a day: paper trades opened and closed (WIN/LOSS with % after fees), best and worst trade, A/B scoreboard for the last 24 h and all time, open trades, and AI checks used, approved, rejected, unclear and "not checked (daily AI limit)" |
 | 🚨 **CRASH WATCH** | a heads-up (also in quiet mode) when BTC or ETH fell 4%+ or another top-50 coin fell 12%+ in the last 60 minutes of closed 5-minute candles: the fall, the price now and the open-interest change ("many traders forced out" when it fell 5%+). Several coins in one message; the same coin again only after 6 h or a further full fall; at most 3 an hour. Heads-up only — not a trade signal |
 | 🚨 **MARKET-WIDE CRASH WATCH** | instead of the above when 15+ top-50 coins each fell 5%+ in 60 minutes: how many, and the biggest falls |
 | 📊 **WEEKLY RECAP** | Sundays at the daily-summary time (needs paper-watch on): the watched strategies ranked over 7 days and since they started, after fees, against just holding Bitcoin and USDT in Flexible Earn (beat both / one / neither), and the A/B scoreboard of the week. "(sent late)" if the bot was down (up to 24 h). Paper only |
@@ -129,6 +129,14 @@ Open the file on GitHub → pencil icon → paste the new content → *Commit ch
 | `CRASH_MARKET_PCT` | `5` | fall per coin that counts towards a market-wide crash |
 | `CRASH_MARKET_COUNT` | `15` | how many top-50 coins must fall that much for one 🚨 MARKET-WIDE message |
 | `CRASH_OI_PCT` | `5` | open interest down this much in 1 h adds "many traders forced out" |
+| `AI_DAILY_BUDGET` | `450` | AI checks the bot may use per day (see "AI daily limit" below) |
+
+## AI daily limit (free Gemini key)
+- The free Gemini tier gives each model about **500 requests a day** (measured: `gemini-3.5-flash-lite`, quota `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, value 500) and about 15 a minute. The count resets at **midnight Pacific time** (≈ 13:30 India time in winter, 12:30 in summer).
+- **Separate quotas:** the bot uses `gemini-3.5-flash-lite` (fallback `gemini-3.6-flash`). The recorder's news ratings use `gemini-3.1-flash-lite` only (`REC_LLM_MODEL`, daily cap `REC_AI_DAILY_CAP` = 300). Neither falls back to the other's model, so they never eat each other's quota.
+- **Budget:** `AI_DAILY_BUDGET` = 450 (500 minus 10% headroom). Each hour the bot may use "checks left ÷ hours until the reset", so the checks last all day. A-grade setups are checked first, then the highest scores. Setups over the limit are **not opened** and are counted as "not checked (daily AI limit)" in the daily summary.
+- **No AI answer = no trade.** With a key set, a trade is only opened (or sent) after the AI says APPROVED. If the AI is busy, slow or empty, the setup is retried while its 5-minute candle is still the newest. If Google says the daily quota is used up, the bot pauses its AI until midnight Pacific + 5 minutes; BOT ALIVE then shows "⏸️ AI: daily free limit reached — back at HH:MM India time". A per-minute limit only pauses for 5 minutes.
+- Without a key the bot still works and opens trades marked "AI unavailable (no key)".
 
 - **Quiet public logs:** on GitHub, Actions logs show only health lines (cycle done, counts, push ok, source failures without details). No coins, prices, scores, AI replies or wallet addresses. For local debugging run with `LOG_DETAIL=1`.
 - **Private results:** backtest/research outputs (`backtest_report.md`, `research_report.md`, CSV/JSON results) are git-ignored. The earlier public backtest report was moved out of the repo into the ignored `private_reports/` folder.
@@ -141,7 +149,7 @@ It records free public data that has no history you can download later, so every
 |---|---|---|---|
 | `hl_market` | funding, open interest, mark/oracle price, premium, 24h volume for every Hyperliquid perp | 5 min | Hyperliquid `metaAndAssetCtxs` |
 | `hl_leaderboard` / `hl_wallets` / `hl_fills` | top-100 "smart" wallets (rule below), their open positions, and their fills | once per run / 15 min / daily | Hyperliquid leaderboard, `clearinghouseState`, `userFillsByTime` |
-| `news` (+ `news_ai`) | headlines from CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine, CryptoSlate, rated by Gemini (coins, sentiment −2..+2, category, urgency) | 5 min (AI 15 min) | RSS feeds; Gemini on its own model `REC_LLM_MODEL` (default `gemini-3.1-flash-lite`, fallback `gemini-3.5-flash-lite`) with a daily cap `REC_AI_DAILY_CAP` (300), so the live bot's AI is never starved. When the cap or AI is hit, headlines are stored "unrated" and rated later |
+| `news` (+ `news_ai`) | headlines from CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine, CryptoSlate, rated by Gemini (coins, sentiment −2..+2, category, urgency) | 5 min (AI 15 min) | RSS feeds; Gemini on its own model `REC_LLM_MODEL` (default `gemini-3.1-flash-lite`, no fallback; `REC_LLM_FALLBACK` never uses the bot's models) with a daily cap `REC_AI_DAILY_CAP` (300), so the live bot's AI is never starved. When the cap or AI is hit, headlines are stored "unrated" and rated later |
 | `listings` | new listing / delisting announcements | 5 min | OKX ✅, Binance ✅, KuCoin ✅ (added as a free fallback), Upbit ❌ (HTTP 403 from US servers; kept as best-effort) |
 | `whales` | per coin per 5 min: number and USD of aggressive buys/sells ≥ $100k (top-10 coins) or ≥ $25k (others) | live stream | Binance public trade stream `data-stream.binance.vision` |
 | `liquidations` | per coin per 5 min: long/short liquidated USD | 5 min | OKX public liquidation orders |

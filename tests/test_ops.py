@@ -79,7 +79,7 @@ def test_jrn39_second_deriv_source_used_and_shown(cfg, tg, monkeypatch):
     assert "OI +3.0% 1h" in a and "Funding +0.0100%/8h" in a and "BTC " in a and "via Second" in a
     assert "85/100" in a and bot.deriv.primary == "SECOND"
     assert bot.state["active_trades"][0]["score"] == 85
-    hb = tg.texts("times this hour")[0]
+    hb = tg.texts("times in the last")[0]
     assert "✅ Derivatives: Second" in hb
 
 
@@ -103,7 +103,7 @@ def test_jrn40_all_deriv_fail(cfg, tg, monkeypatch):
     bot.cycle(now=spot.now)
     a = tg.texts("A-GRADE ·")[0]
     assert "Funding n/a" in a and "OI n/a" in a
-    assert "Derivatives: none" in tg.texts("times this hour")[0]
+    assert "Derivatives: none" in tg.texts("times in the last")[0]
 
 
 def test_hyperliquid_symbol_mapping():
@@ -137,8 +137,8 @@ def test_jrn32_jrn42_heartbeat_contents(cfg, tg, monkeypatch):
     bot.cycle(now=spot.now + 60)
     bot.state["last_heartbeat"] = 0
     bot.cycle(now=spot.now + 120)
-    hb = tg.texts("times this hour")[0]
-    assert "BOT ALIVE" in hb and "Checked 5 coins 3 times this hour" in hb
+    hb = tg.texts("times in the last")[0]
+    assert "BOT ALIVE" in hb and "Checked 5 coins 3 times in the last 3 minutes" in hb
     assert "Almost alerts (need 65): BTC buy 60, ETH short 55, SOL buy 40" in hb and "XRP" not in hb
     assert "⚠️ Data: Kucoin (Binance down)" in hb and "❌ Derivatives: none" in hb and "Open trades (0): none" in hb
     assert "A-grade: 0 wins · 0 losses (no trades yet)" in hb and "❌ AI: no key" in hb

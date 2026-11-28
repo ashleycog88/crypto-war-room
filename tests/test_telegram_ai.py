@@ -74,7 +74,7 @@ def test_jrn12_ai_rejected_drops_alert(cfg, tg, monkeypatch, ai_env):
     bot, spot = alert_bot(ai_cfg(cfg), monkeypatch)
     bot.cycle(now=spot.now)
     assert tg.texts("A-GRADE ·") == [] and bot.state["active_trades"] == []
-    hb = tg.texts("times this hour")[0]
+    hb = tg.texts("times in the last")[0]
     assert "AI blocked 1" in hb
     bot.cycle(now=spot.now + 60)  # same closed 5m candle → rejected setup is not re-reviewed or sent
     assert tg.texts("A-GRADE ·") == [] and bot.state["active_trades"] == []
@@ -121,12 +121,11 @@ def test_jrn14_429_hang_none(cfg, tg, monkeypatch, ai_env):
     assert v == "UNAVAILABLE" and "AI unavailable" in note
 
 
-def test_jrn14_alert_still_sent_on_ai_error(cfg, tg, monkeypatch, ai_env):
+def test_jrn14_no_alert_on_ai_error_with_key(cfg, tg, monkeypatch, ai_env):
     ai_env(ApiErr("boom", 500), ApiErr("boom", 500), ApiErr("boom", 500))
     bot, spot = alert_bot(ai_cfg(cfg), monkeypatch)
     bot.cycle(now=spot.now)
-    a = tg.texts("A-GRADE ·")
-    assert len(a) == 1 and "AI unavailable" in a[0] and len(bot.state["active_trades"]) == 1
+    assert tg.texts("A-GRADE ·") == [] and bot.state["active_trades"] == []
 
 
 def test_jrn15_defaults_and_model_fallback(cfg, ai_env, monkeypatch):
@@ -134,11 +133,11 @@ def test_jrn15_defaults_and_model_fallback(cfg, ai_env, monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "")
     monkeypatch.setenv("LLM_API_KEY", "FAKEKEY")
     c = wr.Config()
-    calls, made = ai_env(ApiErr("model not found", 404), TimeoutError("slow"), "APPROVED: fine")
+    calls, made = ai_env(ApiErr("model not found", 404), "APPROVED: fine")
     v, note = wr.AIReviewer(c).review({"symbol": "BTC/USDT"})
     assert made[0]["base_url"] == "https://generativelanguage.googleapis.com/v1beta/openai/"
     assert made[0]["timeout"] <= 20
-    assert [k["model"] for k in calls] == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"]
+    assert [k["model"] for k in calls] == ["gemini-3.5-flash-lite", "gemini-3.6-flash"]  # 3.1-flash-lite = recorder's
     assert v == "APPROVED"
 
 
@@ -151,7 +150,7 @@ def test_fallback_chain_configurable_and_stops_on_success(cfg, ai_env, monkeypat
     assert wr.AIReviewer(c).review({})[0] == "REJECTED"
     assert [k["model"] for k in calls] == ["gemini-3.5-flash-lite", "m-two"]
     monkeypatch.setenv("LLM_FALLBACK_MODELS", "")
-    assert wr.Config().llm_fallbacks == ["gemini-3.1-flash-lite", "gemini-3.6-flash"]
+    assert wr.Config().llm_fallbacks == ["gemini-3.6-flash"]
     assert wr.AI_BUDGET_S <= 30 and wr.AI_TIMEOUT_S <= 20
 
 
@@ -197,8 +196,9 @@ def test_jrn69_unavailable_only_for_no_key_or_backoff(cfg, tg, monkeypatch, ai_e
     ai_env("APPROVED: x")
     bot2, spot2 = alert_bot(ai_cfg(cfg), monkeypatch, pairs=["ETH/USDT"])
     bot2.ai.backoff_until = time.time() + 300
+    n = len(tg.texts("/100)"))
     bot2.cycle(now=spot2.now)
-    assert "AI unavailable (rate-limited, pausing)" in tg.texts("/100)")[-1]
+    assert len(tg.texts("/100)")) == n and not any(t["symbol"] == "ETH/USDT" for t in bot2.state["active_trades"])
 
 
 def _balanced(text):
@@ -319,6 +319,7 @@ def test_h1_migration_excludes_unreviewed_trades(cfg, tg, monkeypatch):
                            dict(symbol="SOL/USDT", grade="B", net=-1.0, ai="APPROVED", ai_note="ok"),
                            dict(symbol="XRP/USDT", grade="A", net=0.5, ai="UNAVAILABLE", ai_note="AI unavailable")]
     st["totals"] = {"A": {"w": 2, "l": 0, "net_sum": 2.0}, "B": {"w": 0, "l": 1, "net_sum": -1.0}}
+    st["ai_gate_6b"] = True  # only the original (pre-6b) migration here; 6b cleanup is in test_phase6b.py
     spot = FakeSpot(pairs=["TRX/USDT"])
     bot = wr.Bot(ai_cfg(cfg), state=wr.upgrade_state(st), spot=wr.SpotRouter(factories=[("BINANCE", lambda: spot)]),
                  deriv=wr.DerivRouter(sources=[("N", lambda s, c: {})]))

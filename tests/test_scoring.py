@@ -247,7 +247,7 @@ def test_m3_fee_floor(cfg, tg, monkeypatch):
     bot.cfg.min_tp1_fee_mult = 3
     bot.cycle(now=spot.now)
     assert tg.texts("/100)") == [] and bot.state["near_miss"] == {}  # reset by the heartbeat after being shown
-    assert "BTC buy 85 (target too small vs fees)" in tg.texts("times this hour")[0]
+    assert "BTC buy 85 (target too small vs fees)" in tg.texts("times in the last")[0]
 
 
 def test_m4_pegged_coin_skipped(cfg, tg, monkeypatch):
