@@ -49,7 +49,7 @@ def test_jrn75_quiet_tracks_identically_but_sends_nothing(cfg, tg, monkeypatch, 
     assert len(cl_q) == 2 and len(act_q) == 1 and per_trade(tg) == []
     assert bot_q.state["outbox"] == []
     tg.payloads.clear()
-    cfg2 = wr.Config(state_file=str(tmp_path / "loud.json"), min_tp1_fee_mult=0)
+    cfg2 = wr.Config(state_file=str(tmp_path / "loud.json"), min_tp1_fee_mult=0, fast_trades=True)
     bot_l, act_l, cl_l, tot_l = run_trades(quiet(cfg2, False), tg, monkeypatch)
     assert (act_q, cl_q, tot_q) == (act_l, cl_l, tot_l)
     assert len(tg.texts("/100)")) == 3 and len(tg.texts("reached Take profit 1")) == 1

@@ -42,6 +42,9 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-31 | Sunday weekly recap ranking watched strategies vs holding Bitcoin and USDT Flexible Earn | Trader | 6 |
 | F-32 | Crash watch: live Telegram heads-up on sudden crashes / forced-out traders, events saved for research | Trader | 6 |
 | F-33 | AI daily-limit fix: never open/send without AI approval, paced daily AI budget, clear "⏸️ daily limit" wording, scoreboard cleanup | Trader | 6b |
+| F-34 | Fast 5-minute trades off by default (FAST_TRADES), crash watch / summaries / paper-watch kept | Trader | 7 |
+| F-35 | Swing Lab: hold strategies (days–2 weeks) on all Binance + Hyperliquid perps, regime-adaptive, honest leverage simulation on $500 | Trader | 7 |
+| F-36 | Scout bot: hunts strategy ideas on GitHub, papers, Reddit, test sites, YouTube, X; auto-tests them; weekly scout report | Trader | 8 |
 
 ## Phases
 - Phase 1 → working, hardened live bot on Binance data, top 50 coins, temporary hold times A 24h / B 4h (configurable), verified offline + real Telegram test messages → F-1..F-19, F-25
@@ -84,6 +87,14 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
   - Status 2026-11-28: DONE, e2e iteration 7 = 7/7 pass; crash defaults 4% / 12% (replay max 21/month); merged PR #7 (d2c8faa) 20:20 UTC; new code live from the 21:16 UTC run.
 - Phase 6b → AI daily-limit fix: live BOT ALIVE showed "❌ AI: rate-limited, pausing" and trades opened while the AI could not check them (UNAVAILABLE path opens trades). Fix: no trade/alert without explicit APPROVED, daily-quota-aware pause, daily AI budget with A-grade priority, separate recorder quota, clear BOT ALIVE wording, scoreboard cleanup → F-33
   - [phase6b/requirement.md](phase6b/requirement.md), [phase6b/journeys.md](phase6b/journeys.md)
+  - Status 2026-11-29: DONE (262 tests ×3, builder tester iter 20–21); probe confirmed 500/day free quota exhausted; merged PR #8 11:13 UTC.
+- New direction 2026-11-29 (user): $500 starting capital; no small-timeframe trades; hold a few days–2 weeks or whatever the data says; clear long/short confirmation; strategy must adapt when the market changes; all coins tradable on Binance futures + Hyperliquid; user wants 10x–15x leverage (lab must simulate it honestly incl. liquidations and recommend from data); turn off 5-minute trades (keep crash warnings + summaries); a separate "scout" bot to hunt strategies on GitHub, papers, Reddit, strategy-testing sites, YouTube (free Google key) AND X (user will pay pay-per-use).
+- Phase 7 → Fast trades off + Swing Lab (W1 trend momentum, W2 three-timeframe trend, W3 trend pullback, W4 daily band breakout, W5 market-mood switch / regime router, W6 crowd check; PASS v2 + deflated Sharpe; leverage table 1x–15x on $500) → F-34, F-35
+  - [phase7/requirement.md](phase7/requirement.md), [phase7/journeys.md](phase7/journeys.md)
+  - Status 2026-11-29: built, not merged. FAST_TRADES=0 default (Part A). Swing Lab: all 6 families REJECTED (PASS v2 + deflated Sharpe, N = 357 trials); Part E not built. 294 tests ×3; builder tester iter 22–23.
+- Phase 7 status 2026-11-29: DONE — all W1–W6 REJECTED (best W4 +0.52%/trade, PF 1.07; W5 after HMM-label fix +0.29%); leverage: margin model wipes out at ≥ 2x, risk model gets worse with leverage → data supports no leverage, 10x–15x not supported; FAST_TRADES=0 default; 296 tests ×3; e2e iteration 8 = 5/5 pass; trial count 363. Not yet saved to GitHub.
+- Phase 8 → Scout bot: weekly hunt on GitHub, arXiv/papers, Reddit, strategy-testing sites (tickfloor, krexa, edgeornot, kquant, curupira, quantpedia), YouTube (YOUTUBE_API_KEY, Gemini reads videos by URL), X (X_BEARER_TOKEN, pay-per-use, monthly spend cap); AI turns each idea into a strategy card → auto-test through the Swing Lab with a strict trial budget → "🔎 SCOUT REPORT" on Telegram → F-36
+  - [phase8/requirement.md](phase8/requirement.md), [phase8/journeys.md](phase8/journeys.md)
 
 ## UI/UX Rules
 - The only "UI" is Telegram messages (and reports relayed in chat). HTML-formatted, every dynamic value escaped, emojis kept.

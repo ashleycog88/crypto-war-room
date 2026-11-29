@@ -62,3 +62,9 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - Models split: bot gemini-3.5-flash-lite + gemini-3.6-flash; recorder gemini-3.1-flash-lite only (cap 300).
 - New BOT ALIVE AI line + scan line; one-time 🧹 cleanup of unchecked trades; daily-summary AI stats.
 - Tests 262 green 3×; testing agent iterations 20–21.
+
+## Phase 7 — Fast trades off + Swing Lab (2026-11-29)
+- Part A: FAST_TRADES (default 0): no new 5m trades / AI reviews; open ones tracked; BOT ALIVE / daily summary / recap wording per REQ-704..706.
+- Lab (private): swing_data.py (Binance perps 1h→4h/1d, Hyperliquid candles + funding, venue meta, PIT sets), swing_lab.py (W1–W6, fills, liquidation, $500 portfolio, DSR), swing_report.py.
+- Verdict: nothing passed; the best (W4) made +0.52%/trade but failed 5 rules, deflated Sharpe 0.21. No live strategy added.
+- Tests 295 green 3×; testing agent iterations 22–23.

@@ -1,4 +1,5 @@
 """Sunday weekly recap: watched strategies vs just holding Bitcoin and USDT in Flexible Earn. Pure functions."""
+import html
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -94,7 +95,7 @@ def scoreboard_week(closed, now):
     return out
 
 
-def build(pw, closed, now, px_at, apr, late=False, on=("s1", "s5", "s6", "s8", "s12"), day_label=""):
+def build(pw, closed, now, px_at, apr, late=False, on=("s1", "s5", "s6", "s8", "s12"), day_label="", final_line=None):
     rs_ = strategy_results(pw, now, on)
     h7, e7 = btc_hold(px_at, now - 7 * DAY_S, now), earn(apr, now - 7 * DAY_S, now)
     lines = [f"📊 <b>WEEKLY RECAP</b>{' (sent late)' if late else ''} — {day_label} (paper only)",
@@ -115,7 +116,7 @@ def build(pw, closed, now, px_at, apr, late=False, on=("s1", "s5", "s6", "s8", "
     if not rs_:
         lines.append("  nothing watched yet")
     sb = scoreboard_week(closed, now)
-    lines.append("🏆 Main bot paper scoreboard this week: " + " · ".join(
+    lines.append(html.escape(final_line) if final_line else "🏆 Main bot paper scoreboard this week: " + " · ".join(
         f"{g}-grade: {v['n']} trade{'s' * (v['n'] != 1)}"
         + (f", {v['win']:.0f}% wins, {v['net']:+.2f}% after fees" if v["n"] else "") for g, v in sb.items()))
     lines.append(LAST_LINE)

@@ -130,6 +130,7 @@ Open the file on GitHub → pencil icon → paste the new content → *Commit ch
 | `CRASH_MARKET_COUNT` | `15` | how many top-50 coins must fall that much for one 🚨 MARKET-WIDE message |
 | `CRASH_OI_PCT` | `5` | open interest down this much in 1 h adds "many traders forced out" |
 | `AI_DAILY_BUDGET` | `450` | AI checks the bot may use per day (see "AI daily limit" below) |
+| `FAST_TRADES` | `0` | `0` = no new fast 5-minute practice trades and no AI checks for them (they lost after fees; open ones are still followed to the end). `1` = bring them back exactly as before |
 
 ## AI daily limit (free Gemini key)
 - The free Gemini tier gives each model about **500 requests a day** (measured: `gemini-3.5-flash-lite`, quota `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, value 500) and about 15 a minute. The count resets at **midnight Pacific time** (≈ 13:30 India time in winter, 12:30 in summer).

@@ -184,7 +184,7 @@ SETTINGS = {
     "CRASH_WATCH": ("c", "crash_watch", _bool), "CRASH_BIG_PCT": ("c", "crash_big", _num(0.5, 50)),
     "CRASH_ALT_PCT": ("c", "crash_alt", _num(0.5, 80)), "CRASH_MARKET_PCT": ("c", "crash_market", _num(0.5, 50)),
     "CRASH_MARKET_COUNT": ("c", "crash_count", _num(2, 300, True)), "CRASH_OI_PCT": ("c", "crash_oi", _num(0.1, 90)),
-    "AI_DAILY_BUDGET": ("c", "ai_budget", _num(1, 100000, True)),
+    "AI_DAILY_BUDGET": ("c", "ai_budget", _num(1, 100000, True)), "FAST_TRADES": ("c", "fast_trades", _bool),
 }
 
 
@@ -238,6 +238,7 @@ class Config:
         self.rec_models = [env_str("REC_LLM_MODEL", DEFAULT_REC_LLM_MODEL)] + \
             [m.strip() for m in env_str("REC_LLM_FALLBACK").split(",") if m.strip()]
         self.ai_budget = AI_DAILY_BUDGET
+        self.fast_trades = False  # Phase 7: fast 5-minute trades off (they lost after fees); BOT_SETTINGS FAST_TRADES
         self.state_file = env_str("STATE_FILE", "state.json")
         self.dry_run = env_str("DRY_RUN") == "1"
         self.run_minutes = env_num("RUN_MINUTES", 58)
@@ -1518,6 +1519,19 @@ def scoreboard(totals):
     return " | ".join(parts)
 
 
+FAST_OFF_LINE = "⚡ Fast 5-minute trades: off (they lost after fees)"
+FAST_OFF_NOTE = ("⚡ Fast 5-minute practice trades are now off — they lost after fees. "
+                 "Crash warnings, summaries and strategy watching continue.")
+
+
+def final_scoreboard(totals):
+    """Fast-trade scoreboard as a final record (REQ-706)."""
+    p = lambda g: (f"{totals[g]['w']}W/{totals[g]['l']}L"
+                   + (f" ({totals[g]['w'] / (totals[g]['w'] + totals[g]['l']) * 100:.0f}%)"
+                      if totals[g]["w"] + totals[g]["l"] else ""))
+    return f"🏆 Fast 5-minute trades — final: A {p('A')} · B {p('B')}"
+
+
 def format_close(t, ev, totals):
     side = "buy" if t["dir"] == "LONG" else "short"
     res = f"✅ WIN {ev['net']:+.2f}%" if ev["win"] else f"❌ LOSS {ev['net']:+.2f}%"
@@ -1543,7 +1557,9 @@ def format_heartbeat(info):
             else "❌ Data: no exchange reachable")
     der = f"✅ Derivatives: {esc(info['deriv_src'].title())}" if info["deriv_src"] else "❌ Derivatives: none"
     ai_s, ai_bad = info["ai_line"]
-    ok = ex == "BINANCE" and info["deriv_src"] and not ai_bad
+    if info.get("fast_off") and ai_s.startswith(("❌", "⏸️")):
+        ai_s = "➖ AI: not used (fast trades off)"
+    ok = ex == "BINANCE" and info["deriv_src"] and not (ai_bad and not info.get("fast_off"))  # AI unused when off
     quiet = info.get("quiet")
     sent = f"📝 Paper trades opened (not sent): {info['alerts']}" if quiet else f"📨 Alerts sent: {info['alerts']}"
     lines = [f"💓 <b>BOT ALIVE</b>{' (quiet mode)' if quiet else ''} — "
@@ -1555,6 +1571,9 @@ def format_heartbeat(info):
              f"🎯 Almost alerts (need {B_MIN}): {nm}",
              f"🏆 Scoreboard: {esc(scoreboard(info['totals']))}",
              f"{data} · {der}", ai_s]
+    if info.get("fast_off"):
+        lines[2:6] = [FAST_OFF_LINE, f"📂 Open fast trades still tracked ({len(info['open_trades'])}): {opens}",
+                      esc(final_scoreboard(info["totals"]))]
     if info["unavailable"]:
         lines.append(f"⚠️ Not available on {esc(ex.title())}: {esc(', '.join(coin_name(p) for p in info['unavailable']))}")
     if info["skipped"]:
@@ -1651,7 +1670,7 @@ def recorder_line(status, now):
     return f"📼 Recorder: {head} {status.get('hours_24', 0)}/24 hours recorded ({parts})"
 
 
-def format_daily_summary(state, now, max_lines=12, extra=()):
+def format_daily_summary(state, now, max_lines=12, extra=(), fast_off=False):
     since = now - 86400
     side = lambda d: "buy" if d == "LONG" else "short"
     trades = [t for t in state["active_trades"] + state["closed_trades"] if isinstance(t, dict)]
@@ -1679,6 +1698,8 @@ def format_daily_summary(state, now, max_lines=12, extra=()):
     lines += [f"🏆 Scoreboard (24 h): {esc(scoreboard(recompute_totals(closed)))}",
               f"🏆 Scoreboard (all time): {esc(scoreboard(state['totals']))}",
               f"📂 Open trades now: {len(state['active_trades'])}"]
+    if fast_off:
+        lines[-3:-1] = [esc(final_scoreboard(state["totals"]))]
     ai = [v for ts, v in state.get("ai_log", []) if ts > since]
     used = len([t for t in state.get("ai_quota", {}).get("log", []) if t > since])
     lines.append(f"🤖 AI: checks used {used} · approved {ai.count('APPROVED')} · rejected {ai.count('REJECTED')} · "
@@ -2145,7 +2166,7 @@ class Bot:
                 "ai_status": self.ai.status(), "alerts": self.state["hour_stats"]["alerts"],
                 "ai_rejected": self.state["hour_stats"]["ai_rejected"],
                 "ai_unclear": self.state["hour_stats"].get("ai_unclear", 0), "unavailable": self.unavailable,
-                "skipped": sorted(set(self.skipped) | self.pegged), "quiet": self.cfg.quiet,
+                "skipped": sorted(set(self.skipped) | self.pegged), "quiet": self.cfg.quiet, "fast_off": not self.cfg.fast_trades,
                 "extra": [self.healthcheck_line()] + self.privacy_lines() + recorder_warnings(self.recorder_status(now), now),
                 "chain": self.chain or (self.state.get("last_chain") if self.cfg.gh_token else None)}
 
@@ -2215,8 +2236,13 @@ class Bot:
         if self.state.get("ai_cleanup_removed"):
             extra.append(f"🧹 Removed {self.state['ai_cleanup_removed']} unchecked practice trades from the scoreboard "
                          "(the AI couldn't check them).")
-        if self.tg.send(format_daily_summary(self.state, now, extra=extra + self.privacy_lines())):  # not sent → retried next cycle
+        fast_off = not self.cfg.fast_trades
+        if fast_off and not self.state.get("fast_off_noted"):
+            extra.insert(0, FAST_OFF_NOTE)
+        if self.tg.send(format_daily_summary(self.state, now, extra=extra + self.privacy_lines(),
+                                             fast_off=fast_off)):  # not sent → retried next cycle
             self.state["last_daily_summary"] = key
+            self.state["fast_off_noted"] = fast_off
             self.state.pop("ai_cleanup_removed", None)
             if self.state.get("paper_watch") and self.cfg.paper_watch:
                 pw = self.state["paper_watch"]
@@ -2277,7 +2303,8 @@ class Bot:
         on = [k for k, v in (("s1", 1), ("s5", 1), ("s6", self.cfg.watch_s6), ("s8", self.cfg.watch_s8),
                              ("s12", self.cfg.watch_s12)) if v] if self.cfg.paper_watch else []
         text, _ = recap.build(self.state.get("paper_watch"), self.state["closed_trades"], at, px_at,
-                              self.cfg.earn_apr, late, on, f"week to Sunday {key}")  # windows end at the recap time
+                              self.cfg.earn_apr, late, on, f"week to Sunday {key}",  # windows end at the recap time
+                              final_line=None if self.cfg.fast_trades else final_scoreboard(self.state["totals"]))
         self.state["last_recap"] = key  # once per week: a failed send waits in the outbox
         self.notify(text)
         self.save()
@@ -2431,7 +2458,8 @@ class Bot:
         self.regime = btc_regime(btc) if btc is not None else self.regime
         self._safe("OI snapshot", self.update_oi, deriv_data, now)
         self._safe("trade check", self.check_trades, src, prices, now)
-        self._safe("scan", self.scan_and_alert, src, market, prices, deriv_data, now)
+        if self.cfg.fast_trades:
+            self._safe("scan", self.scan_and_alert, src, market, prices, deriv_data, now)
         self._safe("outbox", self.flush_outbox)
         self.state["last_cycle_time"] = int(now)
         self.state["cycle_times"] = [t for t in self.state["cycle_times"] if now - t <= 3600] + [int(now)]
