@@ -41,6 +41,7 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-30 | Paper-watch the S12 near-miss blend (5th watched strategy) | Trader | 6 |
 | F-31 | Sunday weekly recap ranking watched strategies vs holding Bitcoin and USDT Flexible Earn | Trader | 6 |
 | F-32 | Crash watch: live Telegram heads-up on sudden crashes / forced-out traders, events saved for research | Trader | 6 |
+| F-33 | AI daily-limit fix: never open/send without AI approval, paced daily AI budget, clear "⏸️ daily limit" wording, scoreboard cleanup | Trader | 6b |
 
 ## Phases
 - Phase 1 → working, hardened live bot on Binance data, top 50 coins, temporary hold times A 24h / B 4h (configurable), verified offline + real Telegram test messages → F-1..F-19, F-25
@@ -80,6 +81,9 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
   - Status 2026-11-29: DONE — NOTHING passed PASS v2 (11 unseen windows 2021-07→2026-11). Closest S12 blend +43.8%, PF 1.23, 7/11 windows (8 needed), latest 12 m −4.0%. S9 paper period −48.1% / post-paper −9.2%. S11 carry 1.8% APR vs 5.0% Flexible Earn. Part D not built; live bot unchanged; 219 tests ×3; independent retest iter 15–16 clean. Not yet saved to GitHub (saved together with Phase 6).
 - Phase 6 → S12 blend paper-watch + Sunday "📊 WEEKLY RECAP" (vs holding BTC and USDT Flexible Earn 5%) + live "🚨 CRASH WATCH" heads-up (BTC/ETH −3%/60 min, other top-50 −10%, market-wide ≥ 15 coins −5%, OI drop = "many traders forced out"; sent even in quiet mode) → F-30, F-31, F-32
   - [phase6/requirement.md](phase6/requirement.md), [phase6/journeys.md](phase6/journeys.md)
+  - Status 2026-11-28: DONE, e2e iteration 7 = 7/7 pass; crash defaults 4% / 12% (replay max 21/month); merged PR #7 (d2c8faa) 20:20 UTC; new code live from the 21:16 UTC run.
+- Phase 6b → AI daily-limit fix: live BOT ALIVE showed "❌ AI: rate-limited, pausing" and trades opened while the AI could not check them (UNAVAILABLE path opens trades). Fix: no trade/alert without explicit APPROVED, daily-quota-aware pause, daily AI budget with A-grade priority, separate recorder quota, clear BOT ALIVE wording, scoreboard cleanup → F-33
+  - [phase6b/requirement.md](phase6b/requirement.md), [phase6b/journeys.md](phase6b/journeys.md)
 
 ## UI/UX Rules
 - The only "UI" is Telegram messages (and reports relayed in chat). HTML-formatted, every dynamic value escaped, emojis kept.
@@ -103,7 +107,7 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 User directive: spend nothing unless absolutely essential; keep every free alternative.
 
 ## Edge Cases
-- AI key missing / 429 / wrong model / empty reply / timeout → alert sent with "AI unavailable" (only explicit REJECTED drops it).
+- AI key missing → alert sent with "AI unavailable (no key)". With a key set: 429 / wrong model / empty reply / timeout → NO trade and NO alert, retried while the candle is current (Phase 6b; earlier rule retired). Gemini free tier ≈ 500 requests/day per model, 15/min, reset midnight Pacific.
 - Gemini thinking tokens can eat max_tokens → low reasoning effort, enough max_tokens, handle None.
 - SL and TP inside the same candle → SL first.
 - Old v9 state.json must load and upgrade automatically; state.json is NOT edited here.

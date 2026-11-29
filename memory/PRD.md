@@ -53,3 +53,12 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - crash_watch.py + Bot.crash_check: 🚨 CRASH WATCH / MARKET-WIDE (quiet mode too), OI label, 6 h cooldown, 3/hour cap, 300 events with later prices, daily-summary line; CRASH_* settings.
 - crash_replay.py: 2026 replay — old 3%/10% defaults exceeded 30/month (max 43); defaults now CRASH_BIG_PCT 4, CRASH_ALT_PCT 12 → max 21/month (125 total).
 - Tests 246 green 3×; testing agent iterations 17–19.
+
+## Phase 6b — AI daily-limit fix (2026-11)
+- Probe: real Gemini 429 per-day (GenerateRequestsPerDayPerProjectPerModel-FreeTier, quotaValue 500, gemini-3.5-flash-lite).
+- With a key set, trades open/send only after APPROVED; UNAVAILABLE/PAUSED/LIMIT setups retried while the 5m candle is current.
+- Per-day 429 → pause until midnight Pacific + 5 min (persisted in state.ai_quota); per-minute 429 → 5 min back-off.
+- AI_DAILY_BUDGET 450 (BOT_SETTINGS), hourly allowance = left ÷ hours to reset, A-grade first, LIMIT counted once.
+- Models split: bot gemini-3.5-flash-lite + gemini-3.6-flash; recorder gemini-3.1-flash-lite only (cap 300).
+- New BOT ALIVE AI line + scan line; one-time 🧹 cleanup of unchecked trades; daily-summary AI stats.
+- Tests 262 green 3×; testing agent iterations 20–21.

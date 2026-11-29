@@ -32,7 +32,7 @@ def test_jrn120_no_key_works_with_warning(cfg, tg):
     bot = make_bot(cfg, spot)
     bot.cycle(now=spot.now)
     assert os.path.exists(cfg.state_file) and not os.path.exists(cfg.state_file + ".enc")
-    assert "🔓 Data not encrypted — add DATA_KEY" in tg.texts("times this hour")[0]
+    assert "🔓 Data not encrypted — add DATA_KEY" in tg.texts("times in the last")[0]
     s = wr.format_daily_summary(bot.state, spot.now, extra=bot.privacy_lines())
     assert "🔓 Data not encrypted — add DATA_KEY" in s
 
@@ -91,7 +91,7 @@ def test_jrn125_bot_settings(monkeypatch, cfg, tg):
     assert c.settings_ignored == ["FOO", "TOP_N_COINS"]
     bot = make_bot(c, FakeSpot(pairs=["BTC/USDT"]))
     bot.cycle(now=bot.spot.factories[0][1]().now)
-    assert "⚠️ Some BOT_SETTINGS ignored: FOO, TOP_N_COINS" in tg.texts("times this hour")[0]
+    assert "⚠️ Some BOT_SETTINGS ignored: FOO, TOP_N_COINS" in tg.texts("times in the last")[0]
     monkeypatch.setenv("BOT_SETTINGS", "not json")
     assert wr.Config().settings_ignored == ["(not valid JSON)"]
     monkeypatch.setenv("BOT_SETTINGS", '{"EXCLUDE_COINS": ["pepe", "WIF/USDT"], "USE_DERIV_SCORE": true, "A_MIN": 85.0}')

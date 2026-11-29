@@ -31,7 +31,11 @@ BINANCE_DATA = "https://data-api.binance.vision"
 FALLBACK_EXCHANGES = ["kucoin", "okx", "kraken", "gate", "bybit"]  # ccxt ids ("gate" = Gate.io)
 DEFAULT_LLM_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_LLM_MODEL = "gemini-3.5-flash-lite"
-FALLBACK_LLM_MODELS = ["gemini-3.1-flash-lite", "gemini-3.6-flash"]
+FALLBACK_LLM_MODELS = ["gemini-3.6-flash"]
+DEFAULT_REC_LLM_MODEL = "gemini-3.1-flash-lite"  # reserved for the recorder's news ratings (own daily quota)
+AI_DAILY_BUDGET = 450  # bot reviews/day: measured free quota 500/day for gemini-3.5-flash-lite, minus 10%
+PACIFIC = ZoneInfo("America/Los_Angeles")
+INDIA = ZoneInfo("Asia/Kolkata")
 AI_TIMEOUT_S = 20
 AI_BUDGET_S = 30
 AI_MAX_PER_MIN = 8
@@ -180,6 +184,7 @@ SETTINGS = {
     "CRASH_WATCH": ("c", "crash_watch", _bool), "CRASH_BIG_PCT": ("c", "crash_big", _num(0.5, 50)),
     "CRASH_ALT_PCT": ("c", "crash_alt", _num(0.5, 80)), "CRASH_MARKET_PCT": ("c", "crash_market", _num(0.5, 50)),
     "CRASH_MARKET_COUNT": ("c", "crash_count", _num(2, 300, True)), "CRASH_OI_PCT": ("c", "crash_oi", _num(0.1, 90)),
+    "AI_DAILY_BUDGET": ("c", "ai_budget", _num(1, 100000, True)),
 }
 
 
@@ -230,6 +235,9 @@ class Config:
         self.llm_model = env_str("LLM_MODEL", DEFAULT_LLM_MODEL)
         fb = [m.strip() for m in env_str("LLM_FALLBACK_MODELS").split(",") if m.strip()]
         self.llm_fallbacks = fb or list(FALLBACK_LLM_MODELS)
+        self.rec_models = [env_str("REC_LLM_MODEL", DEFAULT_REC_LLM_MODEL)] + \
+            [m.strip() for m in env_str("REC_LLM_FALLBACK").split(",") if m.strip()]
+        self.ai_budget = AI_DAILY_BUDGET
         self.state_file = env_str("STATE_FILE", "state.json")
         self.dry_run = env_str("DRY_RUN") == "1"
         self.run_minutes = env_num("RUN_MINUTES", 58)
@@ -888,22 +896,92 @@ def _status_code(e):
     return getattr(e, "status_code", None) or getattr(getattr(e, "response", None), "status_code", None)
 
 
+def pacific_reset(now):
+    """Gemini free-tier daily reset (midnight Pacific) after `now`, plus a 5-minute margin."""
+    d = datetime.fromtimestamp(now - 300, PACIFIC) + timedelta(days=1)
+    return d.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() + 300
+
+
+def quota_kind(e):
+    """'day' when a 429 names a per-day quota, else 'minute'."""
+    body = getattr(e, "body", None)
+    s = f"{e} {json.dumps(body, default=str) if body is not None else ''}"
+    return "day" if re.search(r"PerDay|per day", s, re.I) else "minute"
+
+
+AI_PLAIN = {"rate": "too many requests, slowing down", "timeout": "not answering (timed out)",
+            "empty": "giving empty answers", "error": "can't be reached"}
+
+
 class AIReviewer:
-    def __init__(self, cfg):
+    def __init__(self, cfg, quota=None):
         self.cfg = cfg
         self.reasoning_ok = True
         self.backoff_until = 0.0
         self.calls = []
         self.stats = {"calls": 0, "ok": 0, "rejected": 0, "failed": 0}
         self.last = "no key" if not cfg.llm_key else "not used yet"
+        self.q = quota if quota is not None else {}
+        self.fail_since, self.fail_reason = None, ""
+
+    def models(self):
+        rec = set(self.cfg.rec_models)
+        ms = [self.cfg.llm_model] + list(self.cfg.llm_fallbacks)
+        return list(dict.fromkeys([m for m in ms if m not in rec] or [self.cfg.llm_model]))
+
+    def _pauses(self, now):
+        key = datetime.fromtimestamp(now - 300, PACIFIC).strftime("%Y-%m-%d")
+        if self.q.get("day") != key:
+            self.q.update(day=key, used=0, hour=None)
+        self.q["pause"] = {m: t for m, t in self.q.get("pause", {}).items() if t > now}
+        return self.q["pause"]
+
+    def paused_until(self, now=None):
+        now = now or time.time()
+        p, ms = self._pauses(now), self.models()
+        return min(p[m] for m in ms) if all(m in p for m in ms) else None
+
+    def allowance(self, now):
+        """Calls still allowed this hour: budget left ÷ hours until reset, capped by the budget left."""
+        self._pauses(now)
+        left = max(0, self.cfg.ai_budget - self.q["used"])
+        if self.q.get("hour") != int(now // 3600):
+            hours = max(1.0, (pacific_reset(now) - now) / 3600)
+            self.q.update(hour=int(now // 3600), hour_used=0, hour_cap=math.ceil(left / hours))
+        return min(self.q["hour_cap"] - self.q["hour_used"], left)
+
+    def used_today(self, now=None):
+        self._pauses(now or time.time())
+        return self.q["used"]
 
     def status(self):
         if not self.cfg.llm_key:
             return "unavailable (no key)"
+        if self.paused_until():
+            return "daily limit reached, paused"
         if time.time() < self.backoff_until:
             return "rate-limited, pausing"
         s = self.stats
         return f"{self.last} (calls {s['calls']}, ok {s['ok']}, rejected {s['rejected']}, failed {s['failed']})"
+
+    def heartbeat_line(self, now=None):
+        """(BOT ALIVE AI line, is_problem)."""
+        now = now or time.time()
+        if not self.cfg.llm_key:
+            return "❌ AI: no key", True
+        until = self.paused_until(now)
+        if until:
+            hm = datetime.fromtimestamp(until, INDIA).strftime("%H:%M")
+            return f"⏸️ AI: daily free limit reached — back at {hm} India time (no trades opened meanwhile)", False
+        if self.fail_since and now - self.fail_since >= 1800:
+            mins = int((now - self.fail_since) // 60)
+            return f"❌ AI: not working for {mins} min — {AI_PLAIN.get(self.fail_reason, AI_PLAIN['error'])}", True
+        return f"🤖 AI: {self.used_today(now)} of {self.cfg.ai_budget} checks used today", False
+
+    def _fail(self, reason):
+        self.stats["failed"] += 1
+        self.fail_reason = reason
+        self.fail_since = self.fail_since or time.time()
 
     def _call(self, model, prompt, timeout):
         client = _make_openai_client(self.cfg.llm_key, self.cfg.llm_url, timeout)
@@ -911,8 +989,13 @@ class AIReviewer:
               "temperature": 0.2}
         if self.reasoning_ok:
             kw["reasoning_effort"] = "low"
-        self.calls.append(time.time())
+        now = time.time()
+        self.calls.append(now)
         self.stats["calls"] += 1
+        self.allowance(now)
+        self.q["used"] += 1
+        self.q["hour_used"] += 1
+        self.q["log"] = [t for t in self.q.get("log", []) if now - t <= 2 * 86400] + [int(now)]
         try:
             res = _call_with_timeout(lambda: client.chat.completions.create(**kw), timeout)
         except Exception as e:
@@ -937,14 +1020,19 @@ class AIReviewer:
         return max(0.0, wait)
 
     def review(self, setup, start_by=None):
-        """Return (verdict, note). verdict: APPROVED | REJECTED | UNCLEAR | UNAVAILABLE | DEFER.
+        """Return (verdict, note). verdict: APPROVED | REJECTED | UNCLEAR | UNAVAILABLE | PAUSED | LIMIT | DEFER.
         The bot's own throttle never skips a review: it waits for the next slot, or returns DEFER when that
-        slot is later than start_by (the caller retries next cycle)."""
+        slot is later than start_by (the caller retries next cycle). PAUSED = daily quota used up (until the
+        Pacific-midnight reset); LIMIT = this hour's share of AI_DAILY_BUDGET is used."""
         if not self.cfg.llm_key:
             return "UNAVAILABLE", "AI unavailable (no key)"
         now = time.time()
+        if self.paused_until(now):
+            return "PAUSED", "AI paused (daily free limit reached)"
         if now < self.backoff_until:
             return "UNAVAILABLE", "AI unavailable (rate-limited, pausing)"
+        if self.allowance(now) < 1:
+            return "LIMIT", "not checked (daily AI limit)"
         wait = self.throttle_wait(now)
         if wait > 0:
             if start_by is not None and now + wait > start_by:
@@ -953,15 +1041,17 @@ class AIReviewer:
             now = time.time()
         deadline = now + AI_BUDGET_S
         prompt = build_ai_prompt(setup)
-        rate_limited = False
-        models = list(dict.fromkeys([self.cfg.llm_model] + list(self.cfg.llm_fallbacks)))
-        for model in models:
+        rate_limited, reason = False, "error"
+        for model in self.models():
             remaining = deadline - time.time()
-            if remaining < 1:
+            if remaining < 1 or self.allowance(time.time()) < 1:
                 break
+            if model in self.q["pause"]:
+                continue
             try:
                 txt = self._call(model, prompt, min(AI_TIMEOUT_S, remaining))
-                if txt and parse_ai_reply(txt)[0] == "UNCLEAR" and deadline - time.time() > 1:
+                if txt and parse_ai_reply(txt)[0] == "UNCLEAR" and deadline - time.time() > 1 \
+                        and self.allowance(time.time()) >= 1:
                     txt = self._call(model, prompt + " Reply with EXACTLY 'APPROVED: <reason>' or 'REJECTED: "
                                      "<reason>' and nothing else.", min(AI_TIMEOUT_S, deadline - time.time())) or txt
                 if txt:
@@ -969,14 +1059,25 @@ class AIReviewer:
                     self.stats["ok"] += 1
                     self.stats["rejected"] += verdict == "REJECTED"
                     self.last = f"ok ({model})"
+                    self.fail_since = None
                     return verdict, note[:600]
-                self.last = f"empty reply ({model})"
+                self.last, reason = f"empty reply ({model})", "empty"
                 log(f"AI {model}: empty reply")
             except Exception as e:
-                rate_limited |= _status_code(e) == 429 or "RateLimit" in type(e).__name__
                 self.last = f"error {type(e).__name__}"
+                if _status_code(e) == 429 or "RateLimit" in type(e).__name__:
+                    if quota_kind(e) == "day":
+                        self.q["pause"][model] = pacific_reset(time.time())
+                        log(f"AI {model}: daily free quota used up; paused until the Pacific-midnight reset")
+                        continue
+                    rate_limited, reason = True, "rate"
+                elif isinstance(e, TimeoutError) or "Timeout" in type(e).__name__:
+                    reason = "timeout"
                 log(f"AI {model} failed: {err_text(e)}")
-        self.stats["failed"] += 1
+        if self.paused_until():
+            self.fail_since = None  # a daily pause is shown as ⏸️, not as a failure
+            return "PAUSED", "AI paused (daily free limit reached)"
+        self._fail(reason)
         if rate_limited:
             self.backoff_until = time.time() + AI_BACKOFF_S
         return "UNAVAILABLE", "AI unavailable"
@@ -1441,21 +1542,19 @@ def format_heartbeat(info):
     data = ("✅ Data: Binance" if ex == "BINANCE" else f"⚠️ Data: {esc(ex.title())} (Binance down)" if ex != "none"
             else "❌ Data: no exchange reachable")
     der = f"✅ Derivatives: {esc(info['deriv_src'].title())}" if info["deriv_src"] else "❌ Derivatives: none"
-    ai = info["ai_status"]
-    ai_s = ("❌ AI: no key" if "no key" in ai else "❌ AI: rate-limited, pausing" if "rate-limited" in ai
-            else "❌ AI: failing" if ai.startswith(("error", "empty")) else "✅ AI: working")
-    ok = ex == "BINANCE" and info["deriv_src"] and ai_s.startswith("✅")
+    ai_s, ai_bad = info["ai_line"]
+    ok = ex == "BINANCE" and info["deriv_src"] and not ai_bad
     quiet = info.get("quiet")
     sent = f"📝 Paper trades opened (not sent): {info['alerts']}" if quiet else f"📨 Alerts sent: {info['alerts']}"
     lines = [f"💓 <b>BOT ALIVE</b>{' (quiet mode)' if quiet else ''} — "
              f"{'working fine' if ok else 'working, but see the ❌/⚠️ below'} ({VERSION})",
-             f"🔍 Checked {info['coins']} coins {info['cycles']} times this hour",
+             f"🔍 Checked {info['coins']} coins {info['cycles']} times in the last {info['minutes']} minutes",
              f"{sent} (AI blocked {info['ai_rejected']}"
              + (f", AI unclear {info['ai_unclear']}" if info.get("ai_unclear") else "") + ")",
              f"📂 Open trades ({len(info['open_trades'])}): {opens}",
              f"🎯 Almost alerts (need {B_MIN}): {nm}",
              f"🏆 Scoreboard: {esc(scoreboard(info['totals']))}",
-             f"{data} · {der} · {ai_s}"]
+             f"{data} · {der}", ai_s]
     if info["unavailable"]:
         lines.append(f"⚠️ Not available on {esc(ex.title())}: {esc(', '.join(coin_name(p) for p in info['unavailable']))}")
     if info["skipped"]:
@@ -1581,9 +1680,10 @@ def format_daily_summary(state, now, max_lines=12, extra=()):
               f"🏆 Scoreboard (all time): {esc(scoreboard(state['totals']))}",
               f"📂 Open trades now: {len(state['active_trades'])}"]
     ai = [v for ts, v in state.get("ai_log", []) if ts > since]
-    lines.append(f"🤖 AI: approved {ai.count('APPROVED')} · rejected {ai.count('REJECTED')} · "
-                 f"unclear {ai.count('UNCLEAR')}"
-                 + (f" · not checked {ai.count('UNAVAILABLE')}" if "UNAVAILABLE" in ai else ""))
+    used = len([t for t in state.get("ai_quota", {}).get("log", []) if t > since])
+    lines.append(f"🤖 AI: checks used {used} · approved {ai.count('APPROVED')} · rejected {ai.count('REJECTED')} · "
+                 f"unclear {ai.count('UNCLEAR')} · not checked (daily AI limit) {ai.count('LIMIT')}"
+                 + (f" · not checked (no AI key) {ai.count('UNAVAILABLE')}" if "UNAVAILABLE" in ai else ""))
     lines += list(extra)
     lines.append("🧪 Paper test only — don't trade these with real money.")
     return "\n".join(lines)
@@ -1701,13 +1801,17 @@ class Bot:
         self.state = state
         if self.locked:  # wrong DATA_KEY: don't repeat one-time messages from an empty in-memory state
             self.state.update(v10_live_sent=True, guide_sent=True, quiet_notice_sent=True,
-                              summary_announced=sched_key(cfg), ai_gate_migrated=True)
+                              summary_announced=sched_key(cfg), ai_gate_migrated=True, ai_gate_6b=True)
         self.lock_warned = False
         self.recorder = {"t": 0, "status": None}
         self.spot = spot or SpotRouter()
         self.deriv = deriv or DerivRouter()
         self.tg = tg or Telegram(cfg)
         self.ai = ai or AIReviewer(cfg)
+        if not isinstance(self.state.get("ai_quota"), dict):
+            self.state["ai_quota"] = {}
+        self.ai.q = self.state["ai_quota"]
+        self.first_now = None
         self.cache = {}
         self.coins = []
         self.coin_source = "?"
@@ -1766,6 +1870,7 @@ class Bot:
         except Exception as e:
             log(f"Derivatives probe error: {err_text(e)}")
         self.migrate_ai_gate()
+        self.migrate_ai_gate_6b()
         self.save()
 
     def migrate_ai_gate(self):
@@ -1780,8 +1885,27 @@ class Bot:
             self.state["totals"] = recompute_totals(self.state["closed_trades"])
         self.state["ai_gate_migrated"] = True
 
+    def migrate_ai_gate_6b(self):
+        """One-time: trades opened while the AI was unavailable (not 'no key') leave the scoreboard; open ones stop."""
+        if self.state.get("ai_gate_6b"):
+            return
+        bad = lambda t: isinstance(t, dict) and t.get("ai") == "UNAVAILABLE" and "no key" not in str(t.get("ai_note") or "")
+        n = len([t for t in self.state["active_trades"] if bad(t)])
+        self.state["active_trades"] = [t for t in self.state["active_trades"] if not bad(t)]
+        for t in self.state["closed_trades"]:
+            if bad(t) and not t.get("exclude_from_scoreboard"):
+                t["exclude_from_scoreboard"] = True
+                n += 1
+        if n:
+            self.state["totals"] = recompute_totals(self.state["closed_trades"])
+            self.state["ai_cleanup_removed"] = self.state.get("ai_cleanup_removed", 0) + n
+            log(f"AI cleanup: {n} unchecked practice trades removed from the scoreboard")
+        self.state["ai_gate_6b"] = True
+
     def prune(self, now):
-        for k, scale in (("last_alert_time", 1), ("last_alert_candle", 1000), ("ai_rejected_candle", 1000)):
+        self.state.setdefault("ai_limit_seen", {})
+        for k, scale in (("last_alert_time", 1), ("last_alert_candle", 1000), ("ai_rejected_candle", 1000),
+                         ("ai_limit_seen", 1000)):
             self.state[k] = {s: v for s, v in self.state[k].items() if now - v / scale <= STATE_KEEP_S}
         self.state["ai_log"] = [x for x in self.state["ai_log"] if isinstance(x, list) and len(x) == 2
                                 and isinstance(x[0], (int, float)) and now - x[0] <= 2 * 86400]
@@ -1948,7 +2072,7 @@ class Bot:
             else:
                 res["market"] = market_label("LONG")
             cands.append(res)
-        for res in sorted(cands, key=lambda r: -r["score"]):
+        for res in sorted(cands, key=lambda r: (r["grade"] != "A", -r["score"])):
             self._alert(src, res, now)
 
     def _alert(self, src, res, now):
@@ -1957,6 +2081,13 @@ class Bot:
         verdict, note = self.ai.review(res, start_by=self.cycle_t0 + CYCLE_AI_BUDGET_S)
         if verdict == "DEFER":
             dlog(f"{sym}: AI review deferred to next cycle (AI throttle); nothing recorded")
+            return False
+        if self.cfg.llm_key and verdict in ("UNAVAILABLE", "PAUSED", "LIMIT"):
+            seen = self.state.setdefault("ai_limit_seen", {})
+            if verdict == "LIMIT" and seen.get(sym) != res["candle_ts"]:
+                seen[sym] = res["candle_ts"]
+                self.state["ai_log"].append([int(now), "LIMIT"])
+            dlog(f"{sym}: not opened, AI couldn't check it ({note}); retried while this 5m candle is the latest")
             return False
         self.state["ai_log"].append([int(now), verdict])
         if verdict in ("REJECTED", "UNCLEAR"):
@@ -2006,7 +2137,9 @@ class Bot:
         nm = sorted(((s, v[0], v[1]) + tuple(v[3:4]) for s, v in self.state["near_miss"].items()
                      if v[1] < B_MIN or len(v) > 3), key=lambda x: -x[2])[:3]
         src = self.spot.src
-        return {"cycles": len([t for t in self.state["cycle_times"] if now - t <= 3600]), "coins": len(self.coins),
+        win = min(3600, max(60, now - (self.first_now or now) + 60))  # this run's share of the last hour
+        return {"cycles": len([t for t in self.state["cycle_times"] if now - t < win]), "coins": len(self.coins),
+                "minutes": round(win / 60), "ai_line": self.ai.heartbeat_line(),
                 "near_misses": nm, "exchange": src.name if src else "none", "deriv_src": self.deriv_used,
                 "regime": self.regime, "open_trades": self.state["active_trades"], "totals": self.state["totals"],
                 "ai_status": self.ai.status(), "alerts": self.state["hour_stats"]["alerts"],
@@ -2079,8 +2212,12 @@ class Bot:
         if self.cfg.crash_watch:
             import crash_watch
             extra.append(crash_watch.summary_line(self.state.get("crash"), now))
+        if self.state.get("ai_cleanup_removed"):
+            extra.append(f"🧹 Removed {self.state['ai_cleanup_removed']} unchecked practice trades from the scoreboard "
+                         "(the AI couldn't check them).")
         if self.tg.send(format_daily_summary(self.state, now, extra=extra + self.privacy_lines())):  # not sent → retried next cycle
             self.state["last_daily_summary"] = key
+            self.state.pop("ai_cleanup_removed", None)
             if self.state.get("paper_watch") and self.cfg.paper_watch:
                 pw = self.state["paper_watch"]
                 pw["announced"] = pw["announced4"] = True
@@ -2248,6 +2385,7 @@ class Bot:
             log("No spot exchange reachable this cycle")
             return False
         now = now or time.time() + getattr(src, "time_offset_ms", 0) / 1000
+        self.first_now = self.first_now or now
         now_ms = int(now * 1000)
         self.prune(now)
         self.spot.maybe_return_to_primary()
@@ -2422,7 +2560,7 @@ def run_diagnose(cfg):
         ai = AIReviewer(cfg)
         v, note = ai.review({"symbol": "BTC/USDT", "dir": "LONG", "grade": "B", "score": 70, "price": 1, "sl": 0.98,
                              "tp1": 1.02, "tp2": 1.036, "reasons": ["diagnostic"]})
-        line(v != "UNAVAILABLE", f"gemini {cfg.llm_model}", f"{v}: {note[:120]} · {ai.status()}")
+        line(v in ("APPROVED", "REJECTED", "UNCLEAR"), f"gemini {cfg.llm_model}", f"{v}: {note[:120]} · {ai.status()}")
     return 0
 
 
@@ -2461,7 +2599,8 @@ def sample_messages(cfg, ai_review=False):
             ("INIT/USDT", "SHORT", 60)], "exchange": "BINANCE", "deriv_src": "HYPERLIQUID", "regime": "down",
             "open_trades": [{"symbol": "TRX/USDT", "dir": "SHORT"}, {"symbol": "ETH/USDT", "dir": "SHORT"},
                             {"symbol": "NIGHT/USDT", "dir": "LONG"}], "totals": totals,
-            "ai_status": "ok (gemini-3.5-flash-lite)", "alerts": 2, "ai_rejected": 1, "unavailable": [], "skipped": []}
+            "ai_status": "ok (gemini-3.5-flash-lite)", "ai_line": ("🤖 AI: 212 of 450 checks used today", False),
+            "minutes": 60, "alerts": 2, "ai_rejected": 1, "unavailable": [], "skipped": []}
     return {"guide": GUIDE_TEXT,
             "alert_long": format_alert(a, "BINANCE", verdict, note, cfg.max_hold_a, "HYPERLIQUID"),
             "alert_short": format_alert(b, "BINANCE", "UNAVAILABLE", "AI unavailable (no key)", cfg.max_hold_b,

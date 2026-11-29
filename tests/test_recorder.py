@@ -330,7 +330,7 @@ def test_jrn107_bot_recorder_lines(cfg, tg, monkeypatch):
     spot = FakeSpot(pairs=["BTC/USDT"])
     bot = make_bot(cfg, spot)
     bot.cycle(now=spot.now)
-    assert "⚠️ Recorder: news stalled" in tg.texts("times this hour")[0]
+    assert "⚠️ Recorder: news stalled" in tg.texts("times in the last")[0]
     assert wr.recorder_line(None, now) == "📼 Recorder: ❓ status not available"
 
 

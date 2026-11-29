@@ -72,8 +72,11 @@ class RecConfig:
         self.data_key = env_str("DATA_KEY")
         self.llm_key = env_str("LLM_API_KEY")
         self.llm_url = env_str("LLM_BASE_URL", wr.DEFAULT_LLM_URL)
-        self.ai_models = [env_str("REC_LLM_MODEL", "gemini-3.1-flash-lite")] + \
-            [m.strip() for m in env_str("REC_LLM_FALLBACK", "gemini-3.5-flash-lite").split(",") if m.strip()]
+        rec = [env_str("REC_LLM_MODEL", wr.DEFAULT_REC_LLM_MODEL)] + \
+            [m.strip() for m in env_str("REC_LLM_FALLBACK").split(",") if m.strip()]
+        bot_fb = [m.strip() for m in env_str("LLM_FALLBACK_MODELS").split(",") if m.strip()] or wr.FALLBACK_LLM_MODELS
+        bot_models = {env_str("LLM_MODEL", wr.DEFAULT_LLM_MODEL)} | (set(bot_fb) - {rec[0]})  # bot skips rec[0]
+        self.ai_models = list(dict.fromkeys([m for m in rec if m not in bot_models] or rec[:1]))
         self.ai_cap = env_num("REC_AI_DAILY_CAP", 300, int)
         self.whale_top10 = env_num("WHALE_USD_TOP10", 100_000)
         self.whale_other = env_num("WHALE_USD_OTHER", 25_000)

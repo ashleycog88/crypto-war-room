@@ -94,7 +94,7 @@ def test_jrn76_daily_summary_once(cfg, tg, monkeypatch):
     assert "DOGE" not in s and "Best: ETH buy +1.50%" in s and "Worst: XRP short -0.90%" in s
     assert "Scoreboard (24 h): A-grade: 1 win · 0 losses (100%) | B-grade: 0 wins · 1 loss (0%)" in s
     assert "Scoreboard (all time): A-grade: 2 wins" in s and "Open trades now: 1" in s
-    assert "AI: approved 3 · rejected 1 · unclear 1" in s
+    assert "AI: checks used 0 · approved 3 · rejected 1 · unclear 1 · not checked (daily AI limit) 0" in s
     assert "Paper test only — don't trade these with real money." in s and len(s) < 4096
     assert bot.state["last_daily_summary"] == "2026-11-28"
 
@@ -138,7 +138,7 @@ def test_jrn78_heartbeat_quiet_label_and_bot_down_unchanged(cfg, tg):
     bot.cycle(now=spot.now)
     bot.state["last_heartbeat"] = 0
     bot.cycle(now=spot.now + 3700)
-    hb = tg.texts("times this hour")
+    hb = tg.texts("times in the last")
     assert len(hb) == 2 and all("BOT ALIVE</b> (quiet mode)" in h for h in hb)
     assert "Paper trades opened (not sent): 0" in hb[0]
     msg = wr.watchdog_message({"last_cycle_time": int(spot.now - 3 * 3600)}, spot.now)
@@ -167,7 +167,7 @@ def test_jrn80_quiet_off_is_phase1b(cfg, tg, monkeypatch):
     bot.state["last_daily_summary"] = "2026-11-01"
     bot.cycle(now=spot.now)
     assert len(tg.texts("/100)")) == 1 and tg.texts("DAILY SUMMARY") == [] and tg.texts("Quiet mode") == []
-    assert "quiet mode" not in tg.texts("times this hour")[0] and "Alerts sent: 1" in tg.texts("times this hour")[0]
+    assert "quiet mode" not in tg.texts("times in the last")[0] and "Alerts sent: 1" in tg.texts("times in the last")[0]
 
 
 def test_config_env_and_summary_time(monkeypatch):
