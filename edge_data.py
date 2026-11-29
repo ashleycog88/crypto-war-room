@@ -20,9 +20,11 @@ import war_room_bot as wr
 DIR = os.path.join(bt.DATA, "edge_v2")
 S3 = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 H, DAY = 3_600_000, 86_400_000
-FIRST, LAST_MONTH = "2020-01", "2026-10"  # complete monthly archives; November 2026 comes from daily archives
-END = bt.ms("2026-11-28")
-NOV_DAYS = [(datetime(2026, 11, 1) + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(27)]
+_END_DAY = datetime.strptime(os.environ.get("LAB_END") or "2026-11-28", "%Y-%m-%d")  # Phase 8: Actions moves it monthly
+_M0 = _END_DAY.replace(day=1)
+FIRST, LAST_MONTH = "2020-01", (_M0 - timedelta(days=1)).strftime("%Y-%m")  # complete monthly archives before END's month
+END = bt.ms(_END_DAY.strftime("%Y-%m-%d"))
+NOV_DAYS = [(_M0 + timedelta(days=i)).strftime("%Y-%m-%d") for i in range((_END_DAY - _M0).days)]  # END's month: daily
 TOP_MAJ, TOP_50 = 20, 50
 _S = requests.Session()
 _S.mount("https://", requests.adapters.HTTPAdapter(pool_connections=64, pool_maxsize=64))

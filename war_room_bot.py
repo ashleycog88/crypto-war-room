@@ -282,6 +282,9 @@ class Config:
         self.data_key = env_str("DATA_KEY")
         self.recorder_status_url = env_str("RECORDER_STATUS_URL") or (
             f"https://raw.githubusercontent.com/{self.gh_repo}/data/data/status.json" if self.gh_repo else "")
+        raw = f"https://raw.githubusercontent.com/{self.gh_repo}/data/scout/" if self.gh_repo else ""
+        self.scout_status_url = env_str("SCOUT_STATUS_URL") or (raw + "health.json" if raw else "")
+        self.scout_watch_url = env_str("SCOUT_WATCH_URL") or (raw + "watch.json.enc" if raw else "")
         self.settings_ignored = apply_settings(self, env_str("BOT_SETTINGS"))
         self.__dict__.update(over)
 
@@ -1658,6 +1661,15 @@ def recorder_warnings(status, now):
     return out
 
 
+def scout_line(status):
+    """Phase 8 REQ-844: '🔎 Scout: last run <date> ✅/❌' from the scout's plain health file (no content)."""
+    if not status:
+        return "🔎 Scout: ❓ no run yet"
+    if status.get("running"):
+        return f"🔎 Scout: running since {esc(status.get('last_run', '?'))} (last good run {esc(status.get('last_ok') or 'none')})"
+    return f"🔎 Scout: last run {esc(status.get('last_run', '?'))} {'✅' if status.get('ok') else '❌'}"
+
+
 def recorder_line(status, now):
     if not status:
         return "📼 Recorder: ❓ status not available"
@@ -1825,6 +1837,7 @@ class Bot:
                               summary_announced=sched_key(cfg), ai_gate_migrated=True, ai_gate_6b=True)
         self.lock_warned = False
         self.recorder = {"t": 0, "status": None}
+        self.scout = {"t": 0, "status": None}
         self.spot = spot or SpotRouter()
         self.deriv = deriv or DerivRouter()
         self.tg = tg or Telegram(cfg)
@@ -1869,6 +1882,52 @@ class Bot:
                 log(f"Recorder status fetch failed: {type(e).__name__}")
                 self.recorder["status"] = None
         return self.recorder["status"]
+
+    def scout_status(self, now):
+        """Scout health.json, refreshed hourly in a background thread (adds ≤ 0.2 s once an hour, Q-85)."""
+        url = self.cfg.scout_status_url
+        if url and now - self.scout["t"] >= 3600:
+            self.scout["t"] = now
+
+            def fetch():  # background: the scan cycle never waits for GitHub (Q-85)
+                try:
+                    r = _http_get(url, 5)
+                    self.scout["status"] = r.json() if r.status_code == 200 else None
+                except Exception as e:
+                    log(f"Scout status fetch failed: {type(e).__name__}")
+                    self.scout["status"] = None
+            th = threading.Thread(target=fetch, name="scout-status", daemon=True)
+            th.start()
+            th.join(0.2 if self.scout["status"] is None else 0)  # first time: brief wait so the line isn't empty
+        return self.scout["status"]
+
+    def scout_lines(self, now):
+        return [scout_line(self.scout_status(now))] if self.cfg.scout_status_url else []
+
+    def scout_watch_lines(self, now):
+        if not self.state.get("scout_watch"):
+            return []
+        import scout_watch
+        try:
+            return [esc(x) for x in scout_watch.summary_lines(self.state["scout_watch"], now)]
+        except Exception as e:
+            log(f"Scout paper-watch summary skipped: {type(e).__name__}")
+            return []
+
+    def scout_watch_work(self, now, snap):
+        """Background thread only: fetch the encrypted watch list and update the scout candidates' paper trades."""
+        if not (self.cfg.scout_watch_url and self.cfg.data_key):
+            return None
+        import scout_watch
+        if not scout_watch.due(snap, now):
+            return None
+        r = _http_get(self.cfg.scout_watch_url, 10)
+        if r.status_code != 200:
+            return None
+        key = datalock.derive_key(self.cfg.data_key, datalock.read_salt())
+        import paper_watch
+        return scout_watch.update(snap, scout_watch.load_cards(r.content, key), now,
+                                  [c.split("/")[0] for c in self.coins], paper_watch.get_klines)
 
     def privacy_lines(self):
         if self.cfg.data_key:
@@ -2167,7 +2226,8 @@ class Bot:
                 "ai_rejected": self.state["hour_stats"]["ai_rejected"],
                 "ai_unclear": self.state["hour_stats"].get("ai_unclear", 0), "unavailable": self.unavailable,
                 "skipped": sorted(set(self.skipped) | self.pegged), "quiet": self.cfg.quiet, "fast_off": not self.cfg.fast_trades,
-                "extra": [self.healthcheck_line()] + self.privacy_lines() + recorder_warnings(self.recorder_status(now), now),
+                "extra": [self.healthcheck_line()] + self.privacy_lines() + recorder_warnings(self.recorder_status(now), now)
+                + self.scout_lines(now),
                 "chain": self.chain or (self.state.get("last_chain") if self.cfg.gh_token else None)}
 
     def maybe_heartbeat(self, now):
@@ -2229,7 +2289,7 @@ class Bot:
         if last >= key:
             return
         extra = [recorder_line(self.recorder_status(now), now)] if self.cfg.recorder_status_url else []
-        extra += self.paper_watch_lines(now) + [self.healthcheck_line()]
+        extra += self.paper_watch_lines(now) + self.scout_watch_lines(now) + [self.healthcheck_line()] + self.scout_lines(now)
         if self.cfg.crash_watch:
             import crash_watch
             extra.append(crash_watch.summary_line(self.state.get("crash"), now))
@@ -2351,6 +2411,11 @@ class Bot:
                     for note in (nf.get("notes", [])[-fresh:] if fresh > 0 else []):
                         log(f"Paper-watch {fam.upper()}: {note}")
                 self.state["paper_watch"] = new
+                if box_sw := self.pw_box.pop("scout", None):
+                    old_sw = (self.state.get("scout_watch") or {}).get("cards", {})
+                    for cid, w in box_sw.get("cards", {}).items():  # the summary may have announced meanwhile
+                        w["announced"] = bool(w.get("announced") or old_sw.get(cid, {}).get("announced"))
+                    self.state["scout_watch"] = box_sw
                 self.save()
             else:
                 log(f"Paper-watch update skipped ({self.pw_box.pop('error', 'unknown')}); positions kept")
@@ -2359,6 +2424,7 @@ class Bot:
         if self.pw_thread or now < self.pw_retry or not paper_watch.due(self.state.get("paper_watch"), now):
             return
         snap, box = copy.deepcopy(self.state.get("paper_watch")), {}
+        sw_snap = copy.deepcopy(self.state.get("scout_watch"))
 
         def work():
             try:
@@ -2367,6 +2433,12 @@ class Bot:
                                                   s6=self.cfg.watch_s6, s8=self.cfg.watch_s8, s12=self.cfg.watch_s12)
             except Exception as e:
                 box["error"] = type(e).__name__
+            try:
+                sw = self.scout_watch_work(now, sw_snap)
+                if sw is not None:
+                    box["scout"] = sw
+            except Exception as e:  # a scout candidate must never break the Phase 5 paper-watch
+                log(f"Scout paper-watch skipped: {type(e).__name__}")
         self.pw_box = box
         self.pw_thread = threading.Thread(target=work, name="paper-watch", daemon=True)
         self.pw_thread.start()

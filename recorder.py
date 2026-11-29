@@ -178,8 +178,8 @@ def status_doc(cursor, now, encrypted):
 class DataBranch:
     """Orphan `data` branch in a git worktree; pushes add new files with fetch/rebase retries (main is untouched)."""
 
-    def __init__(self, repo_dir, wt, branch="data"):
-        self.repo, self.wt, self.branch = repo_dir, wt, branch
+    def __init__(self, repo_dir, wt, branch="data", sub="data"):
+        self.repo, self.wt, self.branch, self.sub = repo_dir, wt, branch, sub
 
     def g(self, *a, cwd=None, check=True):
         return subprocess.run(["git", *wr.GIT_ID, *a], cwd=cwd or self.wt, capture_output=True, text=True,
@@ -201,11 +201,11 @@ class DataBranch:
                     shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 
     def push(self, attempts=5):
-        if not os.path.isdir(os.path.join(self.wt, "data")):
+        if not os.path.isdir(os.path.join(self.wt, self.sub)):
             return True
-        self.g("add", "-A", "data")
+        self.g("add", "-A", self.sub)
         if self.g("diff", "--cached", "--quiet", check=False).returncode != 0:
-            self.g("commit", "--quiet", "-m", "recorder: new data")
+            self.g("commit", "--quiet", "-m", f"{'recorder' if self.sub == 'data' else self.sub}: new data")
         for i in range(attempts):
             if self.g("push", "--quiet", "origin", f"HEAD:{self.branch}", check=False).returncode == 0:
                 log(f"data push ok (attempt {i + 1})")

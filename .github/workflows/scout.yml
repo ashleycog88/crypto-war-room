@@ -1,0 +1,96 @@
+name: Scout (weekly strategy hunt → 🔎 SCOUT REPORT)
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'  # Monday: the weekly scout run
+    - cron: '17 3 * * 4'  # Thursday: keeps the lab-data cache warm (7-day eviction) and finishes a crashed Monday run
+    - cron: '41 8 * * *'  # daily light carding, just after the Gemini free quota resets (midnight Pacific)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'full = weekly run (collect, card, test, report); cards = only card queued items'
+        type: choice
+        options: [full, cards]
+        default: full
+
+permissions:
+  contents: write
+
+concurrency:
+  group: war-room-scout
+  cancel-in-progress: false
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env:
+      MODE: ${{ (github.event.schedule == '41 8 * * *' || inputs.mode == 'cards') && 'cards' || 'full' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        timeout-minutes: 8
+        run: pip install -r requirements.txt
+
+      - name: Lab data month
+        if: env.MODE == 'full'
+        id: lab
+        run: echo "end=$(python scout_data.py end)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore lab data cache
+        if: env.MODE == 'full'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            backtest_data/swing_v1
+            backtest_data/edge_v2/funding
+            backtest_data/edge_v2/symbols_perp.json
+            backtest_data/edge_v2/stock_tokens.json
+          key: lab-data-v1-${{ steps.lab.outputs.end }}
+
+      - name: Build lab data if the cache is missing (~50 min cold, seconds warm)
+        if: env.MODE == 'full'
+        timeout-minutes: 150
+        env:
+          LAB_END: ${{ steps.lab.outputs.end }}
+        run: python scout_data.py ensure
+
+      - name: Run scout
+        timeout-minutes: 170
+        env:
+          LAB_END: ${{ steps.lab.outputs.end }}
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_FALLBACK_MODELS: ${{ secrets.LLM_FALLBACK_MODELS }}
+          REC_LLM_MODEL: ${{ vars.REC_LLM_MODEL || 'gemini-3.1-flash-lite' }}
+          REC_LLM_FALLBACK: ${{ vars.REC_LLM_FALLBACK || 'gemini-3.5-flash-lite' }}
+          SCOUT_LLM_MODEL: ${{ vars.SCOUT_LLM_MODEL || 'gemini-3-flash-preview' }}
+          SCOUT_LLM_FALLBACK: ${{ vars.SCOUT_LLM_FALLBACK || 'gemini-3.5-flash,gemini-3.7-flash,gemini-3.8-flash' }}
+          SCOUT_AI_DAILY_CAP: ${{ vars.SCOUT_AI_DAILY_CAP || '80' }}
+          SCOUT_WEEKLY_TRIALS: ${{ vars.SCOUT_WEEKLY_TRIALS || '12' }}
+          BOT_SETTINGS: ${{ secrets.BOT_SETTINGS }}
+          X_MONTHLY_BUDGET_USD: ${{ vars.X_MONTHLY_BUDGET_USD || '5' }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCOUT_DIR: ${{ runner.temp }}/scout_data
+        run: python scout.py run --mode "$MODE"
+
+      - name: Push scout data (always)
+        if: always()
+        timeout-minutes: 6
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+          SCOUT_DIR: ${{ runner.temp }}/scout_data
+        run: python scout.py --push-only

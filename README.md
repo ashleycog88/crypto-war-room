@@ -18,6 +18,10 @@ Every hour GitHub starts the bot. It runs for about 58 minutes and scans the top
 | `crash_watch.py` / `recap.py` | the 🚨 crash heads-up rules and the 📊 Sunday recap (plain functions the bot calls) |
 | `edge_data.py` / `edge_v2.py` / `crash_replay.py` | Phase 5/6 research: 6-year Binance archives, walk-forward judge, crash-watch replay (results only in `private_reports/`) |
 | `paper_watch.py` | quietly paper-watches the 2 Phase 3 near misses using research.py's own rules (daily summary only) |
+| `scout.py` + `.github/workflows/scout.yml` | Phase 8 scout bot (weekly): collects ideas, makes rule cards, tests them, sends 🔎 SCOUT REPORT |
+| `scout_rules.py` / `scout_lab.py` / `scout_watch.py` / `scout_data.py` | rule definitions (data only) + two evaluators, card testing in the Swing Lab, paper-watch of passed cards, lab data on Actions |
+| `swing_data.py` / `swing_lab.py` / `swing_report.py` | Phase 7 Swing Lab (Binance + Hyperliquid, leverage, PASS v2 + deflated Sharpe) |
+| `lab_meta/bn_meta.json.gz` | public Binance maintenance-margin tiers snapshot (used when Binance blocks the US runner) |
 | `tests/` | offline tests (`pip install pytest==9.2.0 && pytest tests -q`) |
 
 ## 1. GitHub secrets (Settings → Secrets and variables → Actions → New repository secret)
@@ -161,6 +165,56 @@ Smart-wallet rule: account value ≥ $100k, 30-day PnL > 0, all-time ROI > 0. HL
 Every record has `obs` (when it was recorded, UTC ms) and `event_ts` (when it happened, when known). Research must only use `obs`, so it never looks ahead.
 The daily summary shows a line like `📼 Recorder: ✅ 24/24 hours recorded (news 412 · wallets 100 · whales ✅ · listings 3)`. BOT ALIVE warns `⚠️ Recorder: <source> stalled` if a source has had no successful fetch for 3 hours.
 Check all sources by hand: `python recorder.py --probe`. Run it outside GitHub (e.g. a home server): `RUN_MINUTES=0 REC_PUSH=0 REC_DIR=/path python recorder.py`.
+
+## Scout bot (`scout.py`, workflow `scout.yml`)
+A separate weekly bot that **hunts for strategy ideas and tests them honestly**. It never trades. It never runs, imports or evaluates code it finds or that the AI writes. Ideas are stored only as plain rule data and checked against a fixed list of building blocks.
+- **When:** Monday 03:17 UTC, or start it by hand (GitHub → Actions → *Scout* → *Run workflow*). It also runs on Thursday. That run keeps the lab data cache alive, because GitHub deletes caches unused for 7 days. If Monday's run crashed, Thursday's run finishes it.
+- **Where it looks:**
+  - GitHub repos, READMEs and code (using the built-in Actions token).
+  - arXiv papers.
+  - Reddit, best effort: Reddit often blocks cloud servers, and then the report says "⚠️ Reddit: skipped (blocked (HTTP 403))".
+  - The testing sites: tickfloor, krexa, edgeornot, kquant, curupira, quantpedia, simplemarkets, thetapesays and tradingstrategies. It checks robots.txt first and waits 2 s between pages.
+  - YouTube and X, if their keys are set.
+- **Strategy cards:** Gemini turns each item into a card. A card is only **testable** if every rule fits the lab's building blocks: price, EMA/SMA, Donchian, Bollinger, RSI, MACD, ATR, ADX, volume, funding, BTC trend, 4h/1d/1w bars, and stop/target/trailing/time exits. Other tags:
+  - "too fast for us": bars under 4h or a hold under 1 day.
+  - "not a concrete rule".
+  - "not testable (needs X)".
+  - "already tested (W4: REJECTED)".
+  - "already disproven elsewhere: tickfloor".
+  - The same idea found in several places is one card, "seen in N places".
+- **Testing:**
+  - At most `SCOUT_WEEKLY_TRIALS` (12) settings a week, and at most 4 per card. Every trial is added to the all-phases trial count (363 before Phase 8), which feeds the deflated Sharpe.
+  - Each card gets a private result page: verdict, failing rules, leverage table 1x–15x on $500, and a hand check of 2 trades. Pages are stored encrypted.
+  - A pass is re-checked by a second, independent code path. Only then does the live bot paper-watch it from the stored rule ("🧪 New candidate: …").
+- **Lab data:**
+  - GitHub keeps it in its cache for the month.
+  - When the cache is missing, it is rebuilt automatically from Binance's free archives and the Hyperliquid API. This takes about 50 min, inside the 6-hour job limit.
+  - It moves forward one month at the start of each month.
+- **Storage:** everything is saved encrypted with `DATA_KEY` under `scout/` on the `data` branch. Only `scout/health.json` is public, and it holds no content. A crashed run continues from where it stopped and never repeats a trial. BOT ALIVE and the daily summary show "🔎 Scout: last run 2026-11-30 ✅" (or ❌).
+- **Gemini quota:**
+  - The scout uses its **own** models, `gemini-3-flash-preview`, then `gemini-3.5-flash`, `gemini-3.7-flash` and `gemini-3.8-flash` (vars `SCOUT_LLM_MODEL`, `SCOUT_LLM_FALLBACK`).
+  - It refuses any model the bot (`gemini-3.5-flash-lite`, `gemini-3.6-flash`) or the recorder (`gemini-3.1-flash-lite`) uses, so it never takes their checks.
+  - The free tier gives about **20 requests a day per flash model** (measured), and the scout's cap is `SCOUT_AI_DAILY_CAP` (80).
+  - If Google says a model's daily quota is used up, the scout pauses that model until midnight Pacific + 5 min (same rule as the bot). Items it couldn't read wait for the next run.
+- **X spending:** each post read costs $0.005. The scout stops at `X_MONTHLY_BUDGET_USD` (default $5). The cost of a search is saved and pushed **before** the search, so a crash or a re-run can never spend past the budget. It also compares with X's own usage counter and keeps the bigger number. The report shows "🐦 X spend this month: $0.85 of $5".
+
+**Add the scout keys (kid-simple):**
+1. **YouTube key (free):**
+   1. Go to console.cloud.google.com → create a project (e.g. "war-room-scout").
+   2. Open *APIs & Services → Library*, search "YouTube Data API v3" and press **Enable**.
+   3. Open *Credentials → Create credentials → API key*, copy it, and (optional) restrict it to "YouTube Data API v3".
+   4. The free allowance is 100 searches a day; the scout uses at most 90.
+2. **X token (pay-per-use):**
+   1. Go to developer.x.com → sign in → create a Project and an App (Production, Read only).
+   2. Buy a small credit pack and set a spending cap in the console (e.g. $5).
+   3. Copy the App's **Bearer Token**.
+3. **Add them to GitHub:**
+   1. Open your repo → *Settings → Secrets and variables → Actions → New repository secret*.
+   2. Add `YOUTUBE_API_KEY` and `X_BEARER_TOKEN`, then press **Add secret**.
+   3. No key? The scout still runs and the report says "⚠️ YouTube: skipped (no key)".
+4. **Set the X budget or the weekly trials:**
+   - Add them to the `BOT_SETTINGS` secret, e.g. `{"X_MONTHLY_BUDGET_USD": 2, "SCOUT_WEEKLY_TRIALS": 12}`.
+   - Or add an Actions *variable* `SCOUT_WEEKLY_TRIALS`.
 
 ## Data sources
 - Prices, candles and order books come from Binance public market data at `https://data-api.binance.vision`. It works from US GitHub runners, where `api.binance.com` is blocked.
