@@ -1,57 +1,57 @@
 {
- "updated": 1795966215,
+ "updated": 1795967211,
  "encrypted": true,
  "cursor_locked": false,
  "hours_24": 22,
  "sources": {
   "hl_market": {
-   "last_ok": 1795966055,
-   "n24": 24300,
+   "last_ok": 1795967158,
+   "n24": 24700,
    "every_s": 300,
    "err": ""
   },
   "hl_leaderboard": {
-   "last_ok": 1795962736,
-   "n24": 2000,
+   "last_ok": 1795966251,
+   "n24": 2100,
    "every_s": 21600,
    "err": ""
   },
   "hl_wallets": {
-   "last_ok": 1795965468,
-   "n24": 2661,
+   "last_ok": 1795967180,
+   "n24": 2773,
    "every_s": 900,
    "err": "",
    "count": 100
   },
   "hl_fills": {
-   "last_ok": 1795962758,
+   "last_ok": 1795966273,
    "n24": 6340,
    "every_s": 86400,
    "err": ""
   },
   "news": {
-   "last_ok": 1795966056,
+   "last_ok": 1795967181,
    "n24": 27,
    "every_s": 300,
    "err": ""
   },
   "news_ai": {
-   "last_ok": 1795964566,
-   "n24": 26,
+   "last_ok": 1795967189,
+   "n24": 27,
    "every_s": 900,
-   "err": "RuntimeError: AI rating failed (1 unrated waiting)",
+   "err": "",
    "disabled": false
   },
   "listings_okx": {
-   "last_ok": 1795966056,
-   "n24": 9234,
+   "last_ok": 1795967189,
+   "n24": 9386,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_binance": {
-   "last_ok": 1795966057,
-   "n24": 9720,
+   "last_ok": 1795967190,
+   "n24": 9880,
    "every_s": 300,
    "err": "",
    "optional": true
@@ -64,39 +64,39 @@
    "optional": true
   },
   "listings_kucoin": {
-   "last_ok": 1795966057,
-   "n24": 4575,
+   "last_ok": 1795967190,
+   "n24": 4647,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings": {
-   "last_ok": 1795966057,
+   "last_ok": 1795967190,
    "n24": 0,
    "every_s": 300,
    "err": ""
   },
   "whales": {
-   "last_ok": 1795966215,
-   "n24": 451,
+   "last_ok": 1795967190,
+   "n24": 454,
    "every_s": 300,
    "err": ""
   },
   "liquidations": {
-   "last_ok": 1795966069,
-   "n24": 1372,
+   "last_ok": 1795967203,
+   "n24": 1394,
    "every_s": 300,
    "err": ""
   },
   "longshort": {
-   "last_ok": 1795965495,
-   "n24": 772,
+   "last_ok": 1795967211,
+   "n24": 790,
    "every_s": 900,
    "err": ""
   },
   "context": {
-   "last_ok": 1795962782,
-   "n24": 60,
+   "last_ok": 1795966297,
+   "n24": 63,
    "every_s": 3600,
    "err": ""
   }
