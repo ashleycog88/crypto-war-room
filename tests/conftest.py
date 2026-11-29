@@ -36,6 +36,7 @@ def cfg(tmp_path, monkeypatch):
     monkeypatch.setenv("STATE_FILE", str(tmp_path / "state.json"))
     c = wr.Config()
     c.min_tp1_fee_mult = 0  # fake candles have tiny ATR; the fee floor has its own test
+    c.fast_trades = True  # pre-Phase-7 tests cover the fast 5m trades (FAST_TRADES=1); test_phase7.py covers off
     wr.mask_secrets(c)
     return c
 

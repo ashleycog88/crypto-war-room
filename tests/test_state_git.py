@@ -64,7 +64,7 @@ CRASH = textwrap.dedent("""
         def setattr(self, obj, name, val): setattr(obj, name, val)
     wr._http_post = TGRecorder()
     wr.TG_GAP_S = 0
-    cfg = wr.Config()
+    cfg = wr.Config(fast_trades=True)
     spot = FakeSpot(pairs=["BTC/USDT"], now={now})
     install_scores(MP(), spot, {{"BTC/USDT": (85, 0)}})
     bot = make_bot(cfg, spot)
@@ -95,7 +95,7 @@ def test_jrn29_crash_after_trade_open(tmp_path, monkeypatch):
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "-1009876543210")
     rec = TGRecorder()
     monkeypatch.setattr(wr, "_http_post", rec)
-    cfg = wr.Config()
+    cfg = wr.Config(fast_trades=True)
     cfg.min_tp1_fee_mult = 0
     spot = FakeSpot(pairs=["BTC/USDT"], now=now + 60)
     install_scores(monkeypatch, spot, {"BTC/USDT": (85, 0)})
