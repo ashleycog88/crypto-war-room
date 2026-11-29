@@ -95,6 +95,7 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 - Phase 7 status 2026-11-29: DONE — all W1–W6 REJECTED (best W4 +0.52%/trade, PF 1.07; W5 after HMM-label fix +0.29%); leverage: margin model wipes out at ≥ 2x, risk model gets worse with leverage → data supports no leverage, 10x–15x not supported; FAST_TRADES=0 default; 296 tests ×3; e2e iteration 8 = 5/5 pass; trial count 363. Not yet saved to GitHub.
 - Phase 8 → Scout bot: weekly hunt on GitHub, arXiv/papers, Reddit, strategy-testing sites (tickfloor, krexa, edgeornot, kquant, curupira, quantpedia), YouTube (YOUTUBE_API_KEY, Gemini reads videos by URL), X (X_BEARER_TOKEN, pay-per-use, monthly spend cap); AI turns each idea into a strategy card → auto-test through the Swing Lab with a strict trial budget → "🔎 SCOUT REPORT" on Telegram → F-36
   - [phase8/requirement.md](phase8/requirement.md), [phase8/journeys.md](phase8/journeys.md)
+  - Status 2026-11-29: BUILT — batch carding (10 items/request), pre-filter, daily carding job 08:41 UTC, weekly full run Monday 03:17 UTC + Thursday cache keep-alive; Reddit 403 (skipped), edgeornot down; Gemini free ≈ 20 req/day per flash model; X dev spend $0.15; 334 tests ×3; e2e iteration 9 = 9/9 pass (mocked; real network runs need a human check). Waiting for user save + first manual Scout run.
 
 ## UI/UX Rules
 - The only "UI" is Telegram messages (and reports relayed in chat). HTML-formatted, every dynamic value escaped, emojis kept.

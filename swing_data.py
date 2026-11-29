@@ -191,7 +191,8 @@ def load_coins():
 
 
 def month_starts():
-    return [bt.ms(f"{p}-01") for p in pd.period_range("2020-02", "2026-11", freq="M").strftime("%Y-%m")]
+    last = time.strftime("%Y-%m", time.gmtime((END - 1) / 1000))
+    return [bt.ms(f"{p}-01") for p in pd.period_range("2020-02", last, freq="M").strftime("%Y-%m")]
 
 
 def venue_stats(b1, t0):

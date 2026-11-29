@@ -1,0 +1,1055 @@
+"""Phase 8 scout bot: weekly hunt for hold-strategy ideas (GitHub, arXiv, Reddit, strategy-testing sites, YouTube, X),
+Gemini turns them into declarative rule cards, the Swing Lab tests the best ones under a strict trial budget, and one
+"🔎 SCOUT REPORT" goes to Telegram. Never trades; never runs, imports or evaluates fetched or AI-written content.
+
+Run:   python scout.py run         (weekly job; resumes a crashed run of the same week)
+       python scout.py cards       (daily light job: only card queued items within today's AI quota)
+       python scout.py --push-only (always-step: marks a crashed run ❌ in the health file and pushes)
+       python scout.py probe       (one cheap call per source; no X call)
+"""
+import hashlib
+import html as htmlmod
+import json
+import math
+import os
+import re
+import sys
+import time
+import urllib.robotparser
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+
+import requests
+
+import datalock
+import scout_rules as sr
+import war_room_bot as wr
+
+UA = "WarRoomScout/1.0 (weekly strategy-research bot; polite, robots.txt respected)"
+SITES = ["tickfloor.com", "krexa.xyz", "edgeornot.com", "kquant.app", "curupira.dev", "quantpedia.com",
+         "simplemarkets.io", "thetapesays.com", "tradingstrategies.work"]
+FEEDS = ("/rss.xml", "/feed", "/rss", "/feed.xml", "/sitemap.xml")
+REDDIT = ("algotrading", "quant", "CryptoCurrency", "BitcoinMarkets", "Daytrading")
+GH_QUERIES = ("crypto trading strategy backtest", "bitcoin trend following strategy", "crypto swing trading strategy")
+GH_CODE_QUERY = "crypto strategy backtest donchian OR bollinger OR rsi language:python"
+ARXIV_Q = ("(cat:q-fin.TR OR cat:q-fin.PM OR cat:q-fin.ST OR cat:q-fin.CP OR cat:cs.LG OR cat:cs.CE) AND "
+           "(abs:cryptocurrency OR abs:bitcoin OR abs:crypto) AND (abs:trading OR abs:strategy OR abs:momentum)")
+YT_QUERIES = ("crypto swing trading strategy backtest", "bitcoin trend following strategy tested",
+              "crypto daily chart strategy rules", "altcoin breakout strategy 4h backtest",
+              "crypto futures swing strategy results", "bitcoin moving average strategy backtest")
+X_QUERIES = ("(crypto OR bitcoin) (backtest OR backtested) strategy -is:retweet lang:en",
+             "(crypto OR btc) (\"swing trade\" OR \"trend following\") rules -is:retweet lang:en")
+X_ACCOUNTS = ("quantpedia", "QuantConnect", "therobotjames", "KrisAbdelmessih")
+# Scout models: free tier ≈ 20 requests/day EACH (measured: gemini-3.5-flash quota value 20); no "-latest" aliases
+SCOUT_MODEL, SCOUT_FALLBACK = "gemini-3-flash-preview", "gemini-3.5-flash,gemini-3.7-flash,gemini-3.8-flash"
+X_PRICE = 0.005  # US$ per post read (X pay-per-use, posts returned)
+CRED = {"paper": 3, "site": 3, "github": 2, "reddit": 1, "youtube": 1, "x": 1}
+SRC_NAMES = {"github": "GitHub", "paper": "Papers", "reddit": "Reddit", "site": "Testing sites", "youtube": "YouTube",
+             "x": "X"}
+PAPER_ONLY = "Paper only — nothing here is ready for real money yet."
+STATUS_TXT = {"testable": "testable", "not_concrete": "not a concrete rule", "too_fast": "too fast for us"}
+# Strategies already tested in Phases 2–7 (fingerprint = timeframe + building-block families with periods)
+KNOWN = [
+    ("W1 Trend momentum", "REJECTED", "1d", {"ret": [30, 90, 180]}),
+    ("W2 Three-timeframe trend", "REJECTED", "1d", {"donchian": [55], "ma@1w": [21], "macd@4h": [0]}),
+    ("W3 Trend pullback", "REJECTED", "4h", {"ma@1d": [50], "ma": [20], "rsi": [14]}),
+    ("W4 Daily band breakout", "REJECTED", "1d", {"bb": [30], "ma": [200]}),
+    ("W6 Crowd check", "REJECTED", "1d", {"donchian": [55], "ma@1w": [21], "macd@4h": [0], "funding": [0]}),
+    ("S1 Trend breakout (4h Donchian)", "REJECTED", "4h", {"donchian": [20]}),
+    ("S11 Selective funding carry", "REJECTED", "1d", {"funding": [0]}),
+]
+
+
+def log(*a):
+    print(f"[scout {datetime.now(timezone.utc):%H:%M:%S}]", *[wr.redact(str(x)) for x in a], flush=True)
+
+
+class SourceError(Exception):
+    """Plain reason shown as "⚠️ <source>: skipped (<reason>)"."""
+
+
+def plain_reason(e):
+    if isinstance(e, SourceError):
+        return str(e)
+    code = getattr(getattr(e, "response", None), "status_code", None)
+    if code in (401, 403):
+        return f"blocked (HTTP {code})"
+    if code == 429:
+        return "rate-limited"
+    if isinstance(e, requests.Timeout):
+        return "not answering"
+    if isinstance(e, requests.ConnectionError):
+        return "can't be reached"
+    return f"error ({type(e).__name__})"
+
+
+def env_str(n, d=""):
+    return (os.environ.get(n) or d).strip()
+
+
+class Config:
+    def __init__(self, **over):
+        gha = env_str("GITHUB_ACTIONS") == "true"
+        settings = {}
+        try:
+            settings = json.loads(env_str("BOT_SETTINGS") or "{}")
+        except ValueError:
+            pass
+        num = lambda k, d, cast=float: cast(settings.get(k, env_str(k) or d))
+        self.repo_dir = env_str("GITHUB_WORKSPACE", os.path.dirname(os.path.abspath(__file__)))
+        self.out_dir = env_str("SCOUT_DIR", os.path.join(self.repo_dir, "scout_data"))
+        self.dry_run = env_str("DRY_RUN") == "1"
+        self.push = not self.dry_run and env_str("SCOUT_PUSH", "1" if gha else "0") == "1"
+        self.data_key = env_str("DATA_KEY")
+        self.llm_key = env_str("LLM_API_KEY")
+        self.gemini_url = env_str("SCOUT_GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta")
+        bot = {env_str("LLM_MODEL", wr.DEFAULT_LLM_MODEL)} | set(
+            [m.strip() for m in env_str("LLM_FALLBACK_MODELS").split(",") if m.strip()] or wr.FALLBACK_LLM_MODELS)
+        rec = {env_str("REC_LLM_MODEL", wr.DEFAULT_REC_LLM_MODEL)} | {
+            m.strip() for m in env_str("REC_LLM_FALLBACK").split(",") if m.strip()}
+        want = [env_str("SCOUT_LLM_MODEL", SCOUT_MODEL)] + [
+            m.strip() for m in env_str("SCOUT_LLM_FALLBACK", SCOUT_FALLBACK).split(",") if m.strip()]
+        self.shared_models = bot | rec
+        self.ai_models = [m for m in dict.fromkeys(want) if m not in self.shared_models]  # Q-85: never the bot's
+        self.ai_cap = int(num("SCOUT_AI_DAILY_CAP", 80, int))
+        self.videos = int(num("SCOUT_VIDEOS", 5, int))
+        self.yt_key = env_str("YOUTUBE_API_KEY")
+        self.yt_daily = min(90, int(num("SCOUT_YT_SEARCHES_DAY", 90, int)))
+        self.yt_per_run = int(num("SCOUT_YT_SEARCHES_RUN", len(YT_QUERIES), int))
+        self.x_token = env_str("X_BEARER_TOKEN")
+        self.x_budget = float(num("X_MONTHLY_BUDGET_USD", 5))
+        self.x_per_query = max(10, min(100, int(num("SCOUT_X_PER_QUERY", 50, int))))
+        self.weekly_trials = int(num("SCOUT_WEEKLY_TRIALS", 12, int))
+        self.gh_token = env_str("GITHUB_TOKEN")
+        self.tg_token, self.tg_chat = env_str("TELEGRAM_BOT_TOKEN"), env_str("TELEGRAM_CHAT_ID")
+        self.site_delay = float(num("SCOUT_SITE_DELAY_S", 2))
+        self.site_pages = int(num("SCOUT_SITE_PAGES", 4, int))
+        self.lab = env_str("SCOUT_LAB", "1") == "1"
+        self.__dict__.update(over)
+        for v in (self.data_key, self.llm_key, self.yt_key, self.x_token, self.gh_token, self.tg_token):
+            wr.register_secret(v)
+            if gha and v and len(v) >= 5:
+                print(f"::add-mask::{v}", flush=True)
+
+
+# ---------------------------------------------------------------- storage (encrypted on the data branch)
+class Store:
+    def __init__(self, root, key):
+        self.root, self.key, self.locked = root, key, False
+        self.dir = os.path.join(root, "scout")
+        self.path = os.path.join(self.dir, "state.json" + (".enc" if key else ""))
+        self.d = {}
+        try:
+            if os.path.exists(self.path):
+                self.d = json.loads(datalock.read_plain(self.path, key))
+        except (datalock.LockError, ValueError) as e:
+            log(f"scout memory can't be unlocked ({type(e).__name__}); not overwriting it")
+            self.locked = True
+        for k, v in (("items", {}), ("cards", {}), ("ledger", []), ("x", {}), ("yt", {}), ("ai", {}), ("run", {}),
+                     ("history", []), ("watch", []), ("sr_trials", [])):
+            self.d.setdefault(k, v)
+
+    def _write(self, name, data):
+        if self.locked:
+            return
+        os.makedirs(os.path.dirname(os.path.join(self.dir, name)), exist_ok=True)
+        enc = self.key is not None
+        datalock.write_atomic(os.path.join(self.dir, name + (".enc" if enc else "")),
+                              datalock.encrypt(self.key, data) if enc else data)
+
+    def save(self):
+        self._write("state.json", json.dumps(self.d, separators=(",", ":"), default=float).encode())
+
+    def page(self, cid, text):
+        self._write(f"pages/{cid}.md", text.encode())
+
+    def watch(self):
+        self._write("watch.json", json.dumps(self.d["watch"], default=float).encode())
+
+    def health(self, doc):
+        os.makedirs(self.dir, exist_ok=True)
+        datalock.write_atomic(os.path.join(self.dir, "health.json"), json.dumps(doc).encode())
+
+
+# ---------------------------------------------------------------- helpers
+def norm_url(u):
+    u = re.sub(r"#.*$", "", (u or "").strip())
+    u = re.sub(r"[?&](utm_\w+|ref|s|t)=[^&]*", "", u).rstrip("?&/").lower()  # tracking only; keeps ?v= etc.
+    return re.sub(r"^https?://(www\.|old\.|m\.)?", "", u)
+
+
+def item_id(url):
+    return hashlib.sha256(norm_url(url).encode()).hexdigest()[:12]
+
+
+def html_text(raw):
+    t = re.sub(r"(?is)<(script|style|nav|footer|header|svg)[^>]*>.*?</\1>", " ", raw or "")
+    t = re.sub(r"(?s)<[^>]+>", " ", t)
+    return re.sub(r"\s+", " ", htmlmod.unescape(t)).strip()
+
+
+def has_code(text):
+    return bool(re.search(r"```|^\s*(def |import |from \S+ import|class )|\beval\(|\bexec\(", text or "", re.M))
+
+
+def pacific_day(now):
+    return datetime.fromtimestamp(now - 300, wr.PACIFIC).strftime("%Y-%m-%d")
+
+
+def week_key(now):
+    y, w, _ = datetime.fromtimestamp(now, timezone.utc).isocalendar()
+    return f"{y}-W{w:02d}"
+
+
+# ---------------------------------------------------------------- Gemini (scout's own model, own daily cap)
+class ScoutAI:
+    def __init__(self, cfg, q, http):
+        self.cfg, self.q, self.http = cfg, q, http
+
+    def _day(self, now):
+        if self.q.get("day") != pacific_day(now):
+            self.q.update(day=pacific_day(now), used=0)
+        self.q["pause"] = {m: t for m, t in self.q.get("pause", {}).items() if t > now}
+
+    def available(self, now=None):
+        now = now or time.time()
+        self._day(now)
+        if not self.cfg.llm_key:
+            return "no key"
+        if not self.cfg.ai_models:
+            return "model shared with the bot"
+        if self.q["used"] >= self.cfg.ai_cap:
+            return "daily cap reached"
+        if all(m in self.q["pause"] for m in self.cfg.ai_models):
+            return "daily free limit reached, paused"
+        return None
+
+    def ask(self, parts, max_tokens=4000):
+        """Text answer or None. Each request is counted before it is sent (pessimistic)."""
+        for m in self.cfg.ai_models:
+            now = time.time()
+            if self.available(now) or m in self.q["pause"]:
+                continue
+            self.q["used"] += 1
+            self.q["total"] = self.q.get("total", 0) + 1
+            think = {"thinkingLevel": "low"} if m.startswith("gemini-3") else {"thinkingBudget": 1024}
+            body = {"contents": [{"parts": parts}], "generationConfig": {  # thoughts count against the output cap
+                "maxOutputTokens": max_tokens + 8000, "temperature": 0.1, "mediaResolution": "MEDIA_RESOLUTION_LOW",
+                "thinkingConfig": think}}
+            try:
+                r = self.http.post(f"{self.cfg.gemini_url}/models/{m}:generateContent", json=body, timeout=150,
+                                   headers={"x-goog-api-key": self.cfg.llm_key})
+            except requests.RequestException as e:
+                log(f"AI {m}: {type(e).__name__}")
+                continue
+            if r.status_code == 429:
+                if re.search(r"PerDay|per day", r.text, re.I):  # Phase 6b: daily limit → pause until reset
+                    self.q["pause"][m] = wr.pacific_reset(now)
+                    log(f"AI {m}: daily free limit reached, paused")
+                else:
+                    time.sleep(20)
+                continue
+            if r.status_code == 404:  # model retired for this key: skip it until the daily reset
+                self.q["pause"][m] = wr.pacific_reset(now)
+            if r.status_code >= 500:  # Google overloaded: not a used quota slot, don't count it against our cap
+                self.q["used"] -= 1
+            if r.status_code != 200:
+                log(f"AI {m}: HTTP {r.status_code}")
+                continue
+            try:
+                ps = r.json()["candidates"][0]["content"]["parts"]
+                return "".join(p.get("text", "") for p in ps if not p.get("thought"))
+            except (KeyError, IndexError, ValueError):
+                continue
+        return None
+
+
+CARD_PROMPT = """You turn trading-strategy texts into strategy cards. Copy ONLY what the text says; never invent
+numbers. Write every field in English. Reply ONLY with a JSON array, one object per item that describes a trading strategy (skip items that don't):
+{"i": item number, "name": short name, "side": "long"|"short"|"both", "timeframe": as written,
+ "tf_minutes": bar size in minutes or null, "hold": as written, "hold_days_min": shortest typical hold in days or null,
+ "entry": entry rules in words, "exit": exit rules in words, "claimed": claimed results or null,
+ "concrete": true only if entry AND exit are exact, testable rules (numbers given),
+ "site_verdict": "fails" if the text reports the strategy does NOT work after costs, "works" if it reports it works, else null,
+ "needs": [indicators/data the rule needs that are NOT in the block list below],
+ "rule": null, or a rule definition when concrete and every part fits the blocks:
+   {"tf": "1d"|"4h", "long": [cond...] or null, "short": [cond...] or null,
+    "exit": {"hold_days": int 1-30, "stop_atr": number|null, "target_r": number|null, "trail_atr": number|null,
+             "exit_long": [cond]|null, "exit_short": [cond]|null}}
+   cond = {"a": operand, "op": ">"|"<"|"cross_above"|"cross_below", "b": operand}; all conds must hold (AND)
+   operand = a number, or {"x": block, "n": period, "k": band width, "tf": "4h"|"1d"|"1w", "lag": bars ago}
+   blocks: close open high low volume ema sma rsi atr atr_pct adx macd macd_signal macd_hist bb_upper bb_lower bb_mid
+   donchian_high donchian_low (highest high / lowest low of the n bars BEFORE this one) volume_sma ret (n-bar % change)
+   funding (% funding paid by longs over the last n days) btc_close btc_ema btc_sma btc_ret
+   stop_atr = stop k×ATR(14) from entry; target_r = target at R× the stop distance; trail_atr = trailing stop k×ATR.
+Items:
+"""
+
+
+def parse_cards(text, n):
+    """List of card dicts, or None when the answer is not a complete JSON array (items are then retried later)."""
+    m = re.search(r"\[.*\]", text or "", re.S)
+    try:
+        arr = json.loads(m.group(0)) if m else None
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(arr, list):
+        return None
+    out = []
+    for o in arr:
+        if not isinstance(o, dict):
+            continue
+        try:
+            i = int(o.get("i"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if 0 <= i < n:
+            out.append(o)
+    return out
+
+
+# ---------------------------------------------------------------- cheap pre-filter + trimming (before any AI)
+class _Rx:
+    """Case-insensitive regex screen (plain re.search; nothing is compiled from fetched text)."""
+
+    def __init__(self, pattern, flags=0):
+        self.p, self.f = pattern, flags | re.I
+
+    def search(self, text):
+        return re.search(self.p, text, self.f)
+
+
+RX_RULE = _Rx(r"\b(entry|enter|exit|stop[- ]?loss|take[- ]?profit|target|trailing|buy when|sell when|go long|"
+                     r"go short|long when|short when|close (the )?(position|trade))\b", re.I)
+RX_IND = _Rx(r"\b(rsi|ema|sma|moving average|macd|bollinger|donchian|atr|adx|breakout|channel|funding|"
+                    r"momentum|crossover|cross(es|ed)? (above|below)|volume|trend[- ]following|mean[- ]reversion|"
+                    r"supertrend|keltner|stochastic|ichimoku|vwap|high of the last|lowest low|highest high)\b", re.I)
+RX_STRAT = _Rx(r"\b(strateg\w*|backtest\w*|trading rule\w*|signal\w*|indicator\w*|factor\w*|portfolio|"
+                      r"alpha|edge|system|setup)\b", re.I)
+RX_JUNK = _Rx(r"(giveaway|airdrop|free \$|follow (me|us)|retweet to|like and (share|rt)|price prediction|"
+                     r"to the moon|🚀{2,}|will (hit|reach) \$?\d|next 100x|1000x|join (my|our) (telegram|discord|vip)|"
+                     r"signal group|referral|promo code|presale|not financial advice.{0,20}buy)", re.I)
+RX_FAST = _Rx(r"\b(scalp\w*|hft|high[- ]frequency|order ?book imbalance|tick data|(1|3|5|15|30)m|"
+                     r"(1|3|5|15|30)[- ]?(min|minute)s?[- ]?(chart|candles?|timeframe|tf|bars?))\b", re.I)
+RX_RU = _Rx(r"(стратег|индикатор|бэктест|сигнал|вход|выход|тренд|импульс)")
+RX_SLOW = _Rx(r"\b(4h|4[- ]hour|daily|1d|weekly|swing|days|multi[- ]day|position trad\w*)\b", re.I)
+
+
+def prefilter(it):
+    """(keep, reason) from regex screens only. Items that state concrete rules are always kept."""
+    t = f"{it.get('title', '')}\n{it.get('text', '')}"
+    if RX_RULE.search(t) and RX_IND.search(t):
+        return True, "kept: concrete rule terms"
+    if RX_JUNK.search(t):
+        return False, "dropped: meme/prediction/giveaway"
+    if RX_FAST.search(t) and not RX_SLOW.search(t):
+        return False, "dropped: scalping under 4h"
+    if not (RX_STRAT.search(t) or RX_IND.search(t) or RX_RULE.search(t) or RX_RU.search(t)) \
+            and it.get("src") not in ("paper", "site"):  # research sources are never dropped for wording alone
+        return False, "dropped: no strategy terms"
+    return True, "kept: strategy terms"
+
+
+def relevant(text):
+    return [p for p in re.split(r"(?<=[.!?])\s+|\n+", text or "") if RX_RULE.search(p) or RX_IND.search(p)
+            or re.search(r"\d+(\.\d+)?\s?%|sharpe|drawdown|win rate|profit factor", p, re.I)]
+
+
+def trim(text, batch_len):
+    """Keep the strategy-relevant sentences (rules, indicators, results), up to a per-item budget."""
+    cap = 6000 if batch_len == 1 else 1600
+    text = text or ""
+    if len(text) <= cap:
+        return text
+    keep = relevant(text)
+    out = (text[:300] + " … " + " ".join(keep)) if keep else text
+    return out[:cap]
+
+
+def batches(items, max_items=10, max_chars=16000, long_item=5000):
+    """Up to 10 items per request (each trimmed to its rule sentences); only an item whose rule-relevant text is
+    itself long (> 5000 chars) goes alone, with up to 6000 chars."""
+    cur, size = [], 0
+    for it in items:
+        n = len(trim(it["text"], 2))
+        alone = len(" ".join(relevant(it["text"]))) > long_item
+        if alone:
+            yield [it]
+            continue
+        if cur and (len(cur) >= max_items or size + n > max_chars):
+            yield cur
+            cur, size = [], 0
+        cur.append(it)
+        size += n
+    if cur:
+        yield cur
+
+
+# ---------------------------------------------------------------- tagging, dedupe, ranking
+def family(op, base_tf):
+    if not isinstance(op, dict):
+        return None
+    x = op["x"]
+    fam = {"ema": "ma", "sma": "ma", "bb_mid": "ma", "bb_upper": "bb", "bb_lower": "bb", "donchian_high": "donchian",
+           "donchian_low": "donchian", "macd": "macd", "macd_signal": "macd", "macd_hist": "macd", "rsi": "rsi",
+           "adx": "adx", "ret": "ret", "funding": "funding", "btc_ema": "btc", "btc_sma": "btc", "btc_ret": "btc",
+           "volume_sma": "vol"}.get(x)
+    if fam is None:
+        return None
+    tf = op.get("tf", base_tf)
+    return (fam if tf == base_tf else f"{fam}@{tf}"), (0 if fam in ("macd", "funding") else op.get("n", 0))
+
+
+def fingerprint(rule):
+    fp = {}
+    conds = (rule.get("long") or []) + (rule.get("short") or [])
+    for c in conds:
+        for op in (c["a"], c["b"]):
+            f = family(op, rule["tf"])
+            if f:
+                fp.setdefault(f[0], set()).add(f[1])
+    return rule["tf"], {k: sorted(v) for k, v in fp.items()}
+
+
+def fp_match(a, b):
+    """Same timeframe, same block families (ATR/BTC/volume filters ignored), periods within ±25%."""
+    ign = lambda d: {k: v for k, v in d.items() if not k.startswith(("btc", "vol"))}
+    (ta, fa), (tb, fb) = a, b
+    fa, fb = ign(fa), ign(fb)
+    if ta != tb or set(fa) != set(fb) or not fa:
+        return False
+    close = lambda x, ys: any((x == 0 and y == 0) or (x and y and 0.75 <= x / y <= 1.34) for y in ys)
+    return all(close(x, fb[k]) and all(close(y, fa[k]) for y in fb[k]) for k, xs in fa.items() for x in xs)
+
+
+def make_card(o, item):
+    c = {"name": str(o.get("name") or item["title"])[:80], "url": item["url"], "src": item["src"],
+         "side": o.get("side") if o.get("side") in ("long", "short", "both") else "?",
+         **{k: str(o.get(k) or "")[:400] for k in ("timeframe", "hold", "entry", "exit", "claimed")},
+         "concrete": o.get("concrete") is True, "site_verdict": o.get("site_verdict") if item["src"] == "site" else None,
+         "items": [item["id"]], "sources": [item["url"]], "created": int(time.time())}
+    tfm, hd = o.get("tf_minutes"), o.get("hold_days_min")
+    fast = (isinstance(tfm, (int, float)) and not isinstance(tfm, bool) and 0 < tfm < 240) or \
+           (isinstance(hd, (int, float)) and not isinstance(hd, bool) and 0 <= hd < 1)
+    needs = [str(x)[:40] for x in (o.get("needs") or []) if isinstance(x, str)][:3]
+    c["rule"], why = None, None
+    if o.get("rule") is not None:
+        try:
+            c["rule"] = sr.validate(o["rule"])
+        except sr.RuleError as e:
+            why = str(e)
+        except (TypeError, ValueError, OverflowError, RecursionError, AttributeError, KeyError):
+            why = "a rule the lab can't read"
+    if fast or why == "too fast for us":
+        c["status"] = "too_fast"
+    elif not c["concrete"] and not c["rule"]:
+        c["status"] = "not_concrete"
+    elif needs or why:
+        c["status"], c["detail"] = "not_testable", (needs[0] if needs else why.replace("needs ", ""))
+    elif not c["rule"]:
+        c["status"] = "not_concrete"
+    else:
+        c["status"] = "testable"
+    c["id"] = hashlib.sha256((json.dumps(c["rule"], sort_keys=True) if c["rule"] else c["name"].lower() + item["url"])
+                             .encode()).hexdigest()[:12]
+    return c
+
+
+def merge_card(cards, c):
+    old = cards.get(c["id"])
+    if not old and c["rule"]:  # same strategy written slightly differently elsewhere → same card
+        fp = fingerprint(c["rule"])
+        old = next((o for o in cards.values() if o["rule"] and o["src"] != c["src"] and not o.get("result")
+                    and fp_match(fp, fingerprint(o["rule"]))), None)
+        if old:
+            c["id"] = old["id"]
+    if not old:
+        cards[c["id"]] = c
+        return c
+    for u in c["sources"]:
+        if u not in old["sources"]:
+            old["sources"].append(u)
+    old["items"] = sorted(set(old["items"]) | set(c["items"]))
+    if CRED.get(c["src"], 0) > CRED.get(old["src"], 0):
+        old.update(src=c["src"], url=c["url"])
+    if c.get("site_verdict") and not old.get("site_verdict"):
+        old["site_verdict"] = c["site_verdict"]
+    return old
+
+
+def tag_all(cards):
+    """'already tested' (Phases 2–7 or earlier scout tests) and 'already disproven elsewhere: <site>'."""
+    dis = [(fingerprint(c["rule"]), c["url"].split("/")[2] if "//" in c["url"] else c["url"])
+           for c in cards.values() if c["rule"] and c.get("site_verdict") == "fails" and c["src"] == "site"]
+    done = [(c["name"], c["result"]["verdict"], fingerprint(c["rule"]), c["id"]) for c in cards.values()
+            if c.get("result")]
+    for c in cards.values():
+        c["seen"] = len({norm_url(u) for u in c["sources"]})
+        if c["status"] not in ("testable", "tested", "already_tested", "disproven") or c.get("result"):
+            continue
+        fp = fingerprint(c["rule"])
+        hit = next((f"{n.split(' ')[0]}: {v}" for n, v, t, f in KNOWN for _ in [0] if fp_match(fp, (t, f))), None) or \
+            next((f"{n}: {v}" for n, v, f, i in done if i != c["id"] and fp_match(fp, f)), None)
+        site = next((s for f, s in dis if fp_match(fp, f)), None)
+        if c.get("site_verdict") == "fails" and c["src"] == "site":
+            site = c["url"].split("/")[2]
+        if hit:
+            c["status"], c["detail"] = "already_tested", hit
+        elif site:
+            c["status"], c["detail"] = "disproven", site.replace("www.", "").split(".")[0]
+        else:
+            c["status"] = "testable"
+            c.pop("detail", None)
+
+
+def status_text(c):
+    s = c["status"]
+    if s == "already_tested":
+        return f"already tested ({c['detail']})"
+    if s == "disproven":
+        return f"already disproven elsewhere: {c['detail']}"
+    if s == "not_testable":
+        return f"not testable (needs {c['detail']})"
+    if s == "tested":
+        return f"tested: {c['result']['verdict']}"
+    return STATUS_TXT[s]
+
+
+def rank(cards):
+    """REQ-832: seen in more places, credible source, concrete rules; disproven/tested cards never queued."""
+    q = [c for c in cards.values() if c["status"] == "testable"]
+    nconds = lambda c: len((c["rule"].get("long") or []) + (c["rule"].get("short") or []))
+    return sorted(q, key=lambda c: (-c["seen"], -CRED.get(c["src"], 0), -min(nconds(c), 4), c["created"], c["id"]))
+
+
+# ---------------------------------------------------------------- the scout
+class Scout:
+    def __init__(self, cfg, http=None, branch=None, lab_factory=None, tester=None):
+        self.cfg = cfg
+        self.http = http or requests.Session()
+        self.http.headers.update({"User-Agent": UA})
+        self.key = datalock.derive_key(cfg.data_key, datalock.read_salt()) if cfg.data_key else None
+        if branch is None and cfg.push:
+            import recorder
+            branch = recorder.DataBranch(cfg.repo_dir, cfg.out_dir, sub="scout")
+        self.branch = branch
+        if self.branch:
+            self.branch.setup()
+        self.store = Store(cfg.out_dir, self.key)
+        self.d = self.store.d
+        self.ai = ScoutAI(cfg, self.d["ai"], self.http)
+        self.lab_factory, self.tester, self.lab = lab_factory, tester, None
+
+    # -- persistence
+    def save(self, push=False):
+        self.store.save()
+        if push and self.branch:
+            return self.branch.push()
+        return True
+
+    def health(self, ok, now=None, running=False):
+        now = now or time.time()
+        r = self.d["run"]
+        doc = {"updated": int(now), "last_run": datetime.fromtimestamp(r.get("started", now), timezone.utc)
+               .strftime("%Y-%m-%d"), "ok": bool(ok), "running": running, "week": r.get("week"),
+               "stage": r.get("stage"), "encrypted": self.key is not None, "locked": self.store.locked}
+        if self.d["history"]:
+            doc["last_ok"] = self.d["history"][-1].get("date")
+        self.store.health(doc)
+
+    # -- items
+    def add_item(self, src, url, title, text, extra=None):
+        if not url:
+            return False
+        iid = item_id(url)
+        items = self.d["items"]
+        tkey = re.sub(r"\W+", " ", (title or "").lower()).strip()[:80]
+        if iid in items:
+            return False
+        twin = next((i for i in items.values() if tkey and i.get("tkey") == tkey and i["src"] != src), None)
+        if twin:  # same idea from another place: one item, counted as seen in N places
+            if url not in twin["also"]:
+                twin["also"].append(url)
+            return False
+        items[iid] = {"id": iid, "src": src, "url": url, "title": (title or "")[:200], "tkey": tkey,
+                      "text": (text or "")[:6000], "code": has_code(text), "t": int(time.time()), "also": [],
+                      "carded": False, **(extra or {})}
+        ni = self.d["run"].setdefault("new_items", {})
+        ni[src] = ni.get(src, 0) + 1
+        return True
+
+    def get(self, url, **kw):
+        kw.setdefault("timeout", 30)
+        r = self.http.get(url, **kw)
+        r.raise_for_status()
+        return r
+
+    # -- sources
+    def src_github(self):
+        h = {"Accept": "application/vnd.github+json"}
+        if self.cfg.gh_token:
+            h["Authorization"] = f"Bearer {self.cfg.gh_token}"
+        since = (datetime.now(timezone.utc) - timedelta(days=365)).strftime("%Y-%m-%d")
+        repos = {}
+        for q in GH_QUERIES:
+            r = self.get("https://api.github.com/search/repositories", headers=h,
+                         params={"q": f"{q} pushed:>{since}", "sort": "stars", "per_page": 10})
+            for x in r.json().get("items", []):
+                repos[x["full_name"]] = x
+        for x in sorted(repos.values(), key=lambda x: -x.get("stargazers_count", 0))[:10]:
+            try:
+                rd = self.get(f"https://api.github.com/repos/{x['full_name']}/readme",
+                              headers=dict(h, Accept="application/vnd.github.raw")).text[:5000]
+            except requests.RequestException:
+                rd = ""
+            self.add_item("github", x["html_url"], f"{x['full_name']}: {x.get('description') or ''}",
+                          f"{x.get('description') or ''}\n★{x.get('stargazers_count')} updated {x.get('pushed_at')}\n{rd}")
+        if self.cfg.gh_token:  # code search needs a token (the Actions token works)
+            r = self.get("https://api.github.com/search/code", headers=h, params={"q": GH_CODE_QUERY, "per_page": 5})
+            for x in r.json().get("items", []):
+                raw = f"https://raw.githubusercontent.com/{x['repository']['full_name']}/HEAD/{x['path']}"
+                try:
+                    body = self.get(raw).text[:5000]  # stored as TEXT only; never executed or imported (Q-80)
+                except requests.RequestException:
+                    body = ""
+                self.add_item("github", x["html_url"], f"{x['repository']['full_name']}/{x['path']}", body)
+
+    def src_paper(self):
+        r = self.get("https://export.arxiv.org/api/query", params={
+            "search_query": ARXIV_Q, "max_results": 25, "sortBy": "submittedDate", "sortOrder": "descending"})
+        ns = {"a": "http://www.w3.org/2005/Atom"}
+        for e in ET.fromstring(r.content).findall("a:entry", ns):
+            self.add_item("paper", (e.findtext("a:id", "", ns) or "").replace("http://", "https://"),
+                          re.sub(r"\s+", " ", e.findtext("a:title", "", ns)), e.findtext("a:summary", "", ns))
+
+    def src_reddit(self):
+        blocked = []
+        for sub in REDDIT:
+            try:
+                r = self.get(f"https://www.reddit.com/r/{sub}/top.json", params={"t": "week", "limit": 15})
+                for c in r.json()["data"]["children"]:
+                    p = c["data"]
+                    self.add_item("reddit", "https://www.reddit.com" + p["permalink"], p["title"], p.get("selftext", ""))
+            except Exception as e:
+                try:  # RSS fallback
+                    r = self.get(f"https://www.reddit.com/r/{sub}/top/.rss", params={"t": "week"})
+                    ns = {"a": "http://www.w3.org/2005/Atom"}
+                    for e2 in ET.fromstring(r.content).findall("a:entry", ns):
+                        link = e2.find("a:link", ns)
+                        self.add_item("reddit", link.get("href") if link is not None else "", e2.findtext("a:title", "", ns),
+                                      html_text(e2.findtext("a:content", "", ns)))
+                except Exception:
+                    blocked.append(plain_reason(e))
+            time.sleep(2)
+        if len(blocked) == len(REDDIT):
+            raise SourceError(blocked[0])
+
+    def _robots(self, dom):
+        rp = urllib.robotparser.RobotFileParser()
+        try:
+            r = self.http.get(f"https://{dom}/robots.txt", timeout=15)
+            rp.parse(r.text.splitlines() if r.status_code == 200 else [])
+        except requests.RequestException as e:
+            raise SourceError(plain_reason(e))
+        return rp
+
+    def src_site(self, dom):
+        rp = self._robots(dom)
+        delay = max(self.cfg.site_delay, float(rp.crawl_delay(UA) or 0))
+        links = []
+        for f in FEEDS:
+            if not rp.can_fetch(UA, f"https://{dom}{f}"):
+                continue
+            try:
+                r = self.http.get(f"https://{dom}{f}", timeout=20)
+            except requests.RequestException:
+                continue
+            time.sleep(delay)
+            if r.status_code != 200 or b"<" not in r.content[:200]:
+                continue
+            try:
+                root = ET.fromstring(r.content)
+            except ET.ParseError:
+                continue
+            tag = lambda e: e.tag.split("}")[-1]
+            for e in root.iter():
+                if tag(e) in ("item", "entry", "url"):
+                    kids = {tag(k): k for k in e}
+                    link = kids.get("link")
+                    u = (link.text or link.get("href")) if link is not None else (kids["loc"].text if "loc" in kids else "")
+                    when = (kids.get("lastmod") or kids.get("pubDate") or kids.get("updated") or kids.get("published"))
+                    links.append(((when.text or "") if when is not None else "", (u or "").strip(),
+                                  (kids["title"].text or "") if "title" in kids else ""))
+            if links:
+                break
+        if not links:
+            raise SourceError("no feed or sitemap")
+        keep = [x for x in links if x[1].startswith("http") and dom in x[1] and rp.can_fetch(UA, x[1])
+                and re.search(r"strateg|research|backtest|test|edge|blog|post|indicator|study|log", x[1], re.I)]
+        keep = sorted(keep, key=lambda x: x[0], reverse=True)[:self.cfg.site_pages]
+        for _, u, title in keep:
+            if item_id(u) in self.d["items"]:
+                continue
+            try:
+                r = self.get(u, timeout=25)
+                txt = html_text(r.text)
+                m = re.search(r"(?is)<title[^>]*>(.*?)</title>", r.text)
+                self.add_item("site", u, title or (htmlmod.unescape(m.group(1)).strip() if m else u), txt)
+            except requests.RequestException:
+                pass
+            time.sleep(delay)
+
+    def src_youtube(self):
+        if not self.cfg.yt_key:
+            raise SourceError("no key")
+        now = time.time()
+        y = self.d["yt"]
+        if y.get("day") != pacific_day(now):
+            y.update(day=pacific_day(now), calls=0)
+        vids = {}
+        for q in YT_QUERIES[:self.cfg.yt_per_run]:
+            if y["calls"] >= self.cfg.yt_daily:
+                break
+            y["calls"] += 1  # counted (and saved) before the call
+            self.save()
+            r = self.get("https://www.googleapis.com/youtube/v3/search", params={
+                "key": self.cfg.yt_key, "part": "snippet", "q": q, "type": "video", "maxResults": 10,
+                "relevanceLanguage": "en", "publishedAfter": (datetime.now(timezone.utc) - timedelta(days=730))
+                .strftime("%Y-%m-%dT00:00:00Z")})
+            for it in r.json().get("items", []):
+                vids[it["id"]["videoId"]] = it["snippet"]
+        if not vids:
+            return
+        stats = {}
+        ids = list(vids)
+        for k in range(0, len(ids), 50):
+            r = self.get("https://www.googleapis.com/youtube/v3/videos", params={
+                "key": self.cfg.yt_key, "part": "contentDetails,statistics", "id": ",".join(ids[k:k + 50])})
+            for v in r.json().get("items", []):
+                m = re.match(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", v["contentDetails"].get("duration", ""))
+                secs = sum(int(g or 0) * f for g, f in zip(m.groups(), (3600, 60, 1))) if m else 0
+                stats[v["id"]] = (int(v["statistics"].get("viewCount", 0)), secs)
+        read = 0
+        for vid in sorted(ids, key=lambda i: -stats.get(i, (0, 0))[0]):
+            sn, (views, secs) = vids[vid], stats.get(vid, (0, 0))
+            url = f"https://www.youtube.com/watch?v={vid}"
+            text = f"{sn.get('description', '')}\n(views {views}, length {secs // 60} min)"
+            if read < self.cfg.videos and 60 <= secs <= 40 * 60 and item_id(url) not in self.d["items"] \
+                    and not self.ai.available():
+                ans = self.ai.ask([{"file_data": {"file_uri": url}, "video_metadata": {"end_offset": "1200s"}},
+                                   {"text": "List the exact trading rules this video teaches: market, timeframe, entry, "
+                                            "exit/stop/target, hold time, and any results claimed. Say 'no concrete "
+                                            "rule' if it gives none. Max 200 words."}], 1500)
+                if ans:
+                    read += 1
+                    text = f"[Gemini read the video] {ans}\n---\n{text}"
+            self.add_item("youtube", url, htmlmod.unescape(sn.get("title", "")), text)
+        self.d["run"]["videos_read"] = self.d["run"].get("videos_read", 0) + read
+
+    def x_month(self, now):
+        x = self.d["x"]
+        m = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m")
+        if x.get("month") != m:
+            x.update(month=m, spent=0.0, posts=0)
+        return x
+
+    def src_x(self):
+        if not self.cfg.x_token:
+            raise SourceError("no key")
+        h = {"Authorization": f"Bearer {self.cfg.x_token}"}
+        x = self.x_month(time.time())
+        try:  # cross-check against X's own usage counter; the larger number wins
+            u = self.http.get("https://api.x.com/2/usage/tweets", headers=h, timeout=20)
+            if u.status_code == 200:
+                used = int(u.json()["data"].get("project_usage", 0)) * X_PRICE
+                if used > x["spent"] + 1e-9:
+                    x["spent"], x["usage_synced"] = round(used, 4), int(time.time())
+        except Exception:  # odd usage replies never stop X; the budget check below still applies
+            pass
+        acct = " OR ".join(f"from:{a}" for a in X_ACCOUNTS)
+        for q in list(X_QUERIES) + [f"({acct}) (strategy OR backtest OR trend)"]:
+            left = self.cfg.x_budget - x["spent"]
+            n = min(self.cfg.x_per_query, int(math.floor(left / X_PRICE + 1e-9)))
+            if n < 10:  # the API's minimum page is 10 posts
+                x["stopped"] = "budget reached"
+                break
+            x["spent"] = round(x["spent"] + n * X_PRICE, 4)  # Q-81: reserve and persist BEFORE the call
+            x["pending"] = n
+            if not self.save(push=True):
+                raise SourceError("can't save the X spend counter, not reading")
+            r = self.http.get("https://api.x.com/2/tweets/search/recent", headers=h, timeout=30, params={
+                "query": q, "max_results": n, "tweet.fields": "created_at,public_metrics,author_id",
+                "expansions": "author_id", "user.fields": "username"})
+            got = 0
+            if r.status_code == 200:
+                j = r.json()
+                users = {u["id"]: u["username"] for u in j.get("includes", {}).get("users", [])}
+                for t in j.get("data", []):
+                    got += 1
+                    self.add_item("x", f"https://x.com/{users.get(t.get('author_id'), 'i')}/status/{t['id']}",
+                                  t["text"][:120], t["text"])
+            x["spent"] = round(x["spent"] - (n - min(n, got)) * X_PRICE, 4)  # unused reservation released
+            x["posts"] = x.get("posts", 0) + got
+            x.pop("pending", None)
+            self.save()
+            if r.status_code != 200:
+                raise SourceError(plain_reason(requests.HTTPError(response=r)))
+
+    def collect(self):
+        r = self.d["run"]
+        plan = [("github", self.src_github), ("paper", self.src_paper), ("reddit", self.src_reddit)] + \
+               [(f"site:{d}", (lambda d=d: self.src_site(d))) for d in SITES] + \
+               [("youtube", self.src_youtube), ("x", self.src_x)]
+        for name, fn in plan:
+            if name in r["done"]:
+                continue
+            try:
+                fn()
+            except Exception as e:
+                r["skipped"][name] = plain_reason(e)
+                log(f"{name}: skipped ({r['skipped'][name]})")
+            r["done"].append(name)
+            self.save()
+
+    # -- cards
+    def make_cards(self):
+        """Pre-filter, then batch the queued items into as few Gemini requests as possible."""
+        todo = [i for i in self.d["items"].values() if not i["carded"]]
+        pf = self.d.setdefault("prefilter", {})
+        for it in todo:
+            keep, why = prefilter(it)
+            pf[why] = pf.get(why, 0) + 1
+            if not keep:
+                it.update(carded=True, dropped=why)
+        todo = sorted([i for i in todo if not i["carded"]], key=lambda i: (-CRED.get(i["src"], 0), i["t"]))
+        log(f"pre-filter: {', '.join(f'{k} {v}' for k, v in sorted(pf.items()))}; {len(todo)} queued for AI")
+        for batch in batches(todo):
+            if self.ai.available():
+                break
+            listing = "\n".join(f"--- item {n} ({b['src']}) {b['title']}\n{trim(b['text'], len(batch))}"
+                                for n, b in enumerate(batch))
+            ans = self.ai.ask([{"text": CARD_PROMPT + listing}], 6000)
+            got = parse_cards(ans, len(batch)) if ans is not None else None
+            if got is None:
+                continue
+            for o in got:  # each card on its own: one bad card never spoils the batch
+                try:
+                    it = batch[int(o["i"])]
+                    c = make_card(o, it)
+                    c["sources"] += [u for u in it.get("also", []) if u not in c["sources"]]
+                    c = merge_card(self.d["cards"], c)
+                except Exception as e:
+                    log(f"card skipped ({type(e).__name__})")
+                    continue
+                self.d["fresh_cards"] = sorted(set(self.d.get("fresh_cards", [])) | {c["id"]})
+            for b in batch:
+                b["carded"] = True
+            self.d["run"]["batches"] = self.d["run"].get("batches", 0) + 1
+            self.save()
+        tag_all(self.d["cards"])
+
+    def card_only(self):
+        """Daily light job: card queued items within today's quota. No collecting, testing or report."""
+        if self.store.locked:
+            return 2
+        if not self.d["run"]:
+            self.d["run"] = {"stage": None}
+        n0 = sum(1 for i in self.d["items"].values() if not i["carded"])
+        self.make_cards()
+        n1 = sum(1 for i in self.d["items"].values() if not i["carded"])
+        log(f"daily carding: {n0 - n1} items handled, {n1} still queued, AI: {self.ai.available() or 'ok'}")
+        self.save(push=True)
+        return 0
+
+    # -- testing
+    def week_trials(self):
+        wk = self.d["run"]["week"]
+        return len({e["hash"] for e in self.d["ledger"] if e["week"] == wk})
+
+    def total_trials(self):
+        import scout_lab
+        return scout_lab.PRIOR_TRIALS + len({e["hash"] for e in self.d["ledger"]})
+
+    def test_cards(self):
+        import scout_lab
+        queue = rank(self.d["cards"])
+        r = self.d["run"]
+        for c in queue:
+            left = self.cfg.weekly_trials - self.week_trials()
+            started = [e for e in self.d["ledger"] if e["card"] == c["id"]]
+            if left <= 0 and not started:
+                break
+            cmb = [e["combo"] for e in started] or scout_lab.combos(c["rule"], min(4, left))
+            if not cmb:
+                break
+            if not started:  # REQ-831/JRN-229: trials are counted when they START (a crash can't hide or repeat them)
+                self.d["ledger"] += [{"card": c["id"], "combo": p, "hash": scout_lab.trial_hash(c["id"], p),
+                                      "week": r["week"], "t": int(time.time())} for p in cmb]
+                self.save(push=True)
+            if self.lab is None:
+                self.lab = (self.lab_factory or scout_lab.Lab)()
+                if not self.d["sr_trials"]:
+                    self.d["sr_trials"] = self.lab.prior_sr()
+            try:
+                res, srs = (self.tester or scout_lab.test_card)(self.lab, c, cmb, self.total_trials(),
+                                                                self.d["sr_trials"])
+            except Exception as e:  # one broken card must not block the week; its trials stay counted
+                log(f"card {c['id']}: test failed ({type(e).__name__})")
+                res, srs = {"verdict": f"error ({type(e).__name__})", "fails": ["lab error"], "u": {}, "dsr": 0.0,
+                            "lookahead": (0, 0), "n_trials": self.total_trials()}, []
+            self.d["sr_trials"] += [x for x in srs if x != 0.0]  # zero-trade settings count in N, not in SR variance
+            c["result"] = {k: v for k, v in res.items() if k not in ("lev", "hands", "combos", "per_window")}
+            c["result"]["lev"] = [x for x in res.get("lev", []) if x["model"] == "risk"]
+            c["status"] = "tested"
+            r["tested"] = r["tested"] + [c["id"]]
+            self.store.page(c["id"], scout_lab.page(c, res))
+            if res["verdict"] == "PASS v2" and res.get("second", {}).get("agree"):
+                self.d["watch"].append({"id": c["id"], "name": c["name"], "rule": c["rule"], "paths": res.get("paths", {}),
+                                        "passed": int(time.time()), "announced": False})
+                self.store.watch()
+            self.save(push=True)
+        tag_all(self.d["cards"])
+
+    # -- report
+    def report(self):
+        r, cards = self.d["run"], self.d["cards"]
+        r["new_cards"] = sorted(set(r["new_cards"]) | set(self.d.pop("fresh_cards", [])))  # incl. daily carding
+        new = [cards[i] for i in r["new_cards"] if i in cards]
+        per = {}
+        for s, n in r["new_items"].items():
+            per[s] = per.get(s, 0) + n
+        found = " · ".join(f"{SRC_NAMES[s]} {per.get(s, 0)}" for s in SRC_NAMES)
+        cnt = lambda st: sum(1 for c in new if c["status"] == st)
+        L = [f"🔎 <b>SCOUT REPORT</b> — week {r['week']}", f"📥 Items found: {found}",
+             f"🃏 New cards: {len(new)} · testable: {sum(1 for c in new if c['status'] in ('testable', 'tested'))} "
+             f"(too fast {cnt('too_fast')} · not concrete {cnt('not_concrete')} · already tested {cnt('already_tested')}"
+             f" · disproven elsewhere {cnt('disproven')} · needs other data {cnt('not_testable')})"]
+        tested = [cards[i] for i in r["tested"] if i in cards]
+        L.append(f"🧪 Tested this week: {len(tested)} cards, {self.week_trials()} of {self.cfg.weekly_trials} trials"
+                 + (":" if tested else ""))
+        for c in tested:
+            res = c["result"]
+            why = "; ".join(res["fails"][:3])
+            L.append(f"• {wr.esc(c['name'])} — {res['verdict']}" + (f" ({wr.esc(why)})" if why else ""))
+        near = sorted([c for c in cards.values() if c.get("result") and c["result"]["verdict"] != "PASS v2"],
+                      key=lambda c: (len(c["result"]["fails"]), -c["result"].get("dsr", 0)))
+        if near:
+            n, res = near[0], near[0]["result"]
+            L.append(f"🥈 Closest near miss: {wr.esc(n['name'])} — {res['u'].get('avg', 0):+.2f}%/trade after costs, "
+                     f"deflated Sharpe {res.get('dsr', 0):.2f}, fails {len(res['fails'])} rule(s)")
+        q = rank(cards)
+        L.append(f"⏭️ Queued for next week: {len(q)} card(s)" + (f" — {wr.esc(', '.join(c['name'] for c in q[:3]))}"
+                                                                 if q else ""))
+        for w in self.d["watch"]:
+            if not w.get("reported"):
+                L.append(f"🧪 New candidate: {wr.esc(w['name'])} — passed the 6-year test, now paper-watching. "
+                         "NOT real money yet.")
+                w["reported"] = True
+        L.append(f"🤖 AI checks used: {r.get('ai_used', 0)} this run (scout's own model "
+                 f"{wr.esc(self.cfg.ai_models[0] if self.cfg.ai_models else 'none')}, cap {self.cfg.ai_cap}/day)")
+        x = self.x_month(time.time())
+        L.append(f"🐦 X spend this month: ${x['spent']:.2f} of ${self.cfg.x_budget:g}")
+        L.append(f"🧮 Trial count (all phases): {self.total_trials()}")
+        for s, why in r["skipped"].items():
+            L.append(f"⚠️ {wr.esc(SRC_NAMES.get(s, s.replace('site:', '')))}: skipped ({wr.esc(why)})")
+        L.append(PAPER_ONLY)
+        return "\n".join(L)
+
+    def send(self, text):
+        if self.cfg.dry_run or not (self.cfg.tg_token and self.cfg.tg_chat):
+            print("----- SCOUT REPORT (not sent) -----\n" + wr.redact(text), flush=True)
+            return self.cfg.dry_run
+        try:
+            r = self.http.post(f"https://api.telegram.org/bot{self.cfg.tg_token}/sendMessage", timeout=30,
+                               json={"chat_id": self.cfg.tg_chat, "text": wr.truncate_html(text), "parse_mode": "HTML",
+                                     "disable_web_page_preview": True})
+            return r.status_code == 200
+        except requests.RequestException as e:
+            log(f"Telegram: {type(e).__name__}")
+            return False
+
+    # -- run
+    def run(self, now=None):
+        if self.store.locked:
+            log("scout memory locked (wrong DATA_KEY?) — not running")
+            return 2
+        now = now or time.time()
+        wk = week_key(now)
+        r = self.d["run"]
+        if r.get("week") and r.get("week") != wk and r.get("stage") not in (None, "done"):
+            log(f"finishing week {r['week']} first (it crashed before its report)")
+            wk = r["week"]
+        if r.get("week") != wk or r.get("stage") == "done":
+            if r.get("week") == wk and r.get("stage") == "done":
+                log(f"week {wk} already reported")
+                return 0
+            self.d["run"] = r = {"week": wk, "started": int(now), "stage": "collect", "done": [], "skipped": {},
+                                 "new_items": {}, "new_cards": [], "tested": [], "ai_start": self.d["ai"].get("total", 0)}
+        else:
+            log(f"resuming week {wk} at stage {r['stage']}")
+            r["resumed"] = r.get("resumed", 0) + 1
+        self.health(False, now, running=True)
+        self.save(push=True)
+        if r["stage"] == "collect":
+            self.collect()
+            r["stage"] = "cards"
+            self.save(push=True)
+        if r["stage"] == "cards":
+            self.make_cards()
+            r["stage"] = "test"
+            self.save(push=True)
+        if r["stage"] == "test":
+            if self.cfg.lab:
+                self.test_cards()
+            r["stage"] = "report"
+            self.save(push=True)
+        r["ai_used"] = self.d["ai"].get("total", 0) - r.get("ai_start", 0)
+        if self.ai.available() and self.ai.available() != "daily cap reached":
+            r["skipped"].setdefault("AI", self.ai.available())
+        if not self.send(self.report()):
+            log("report not delivered; next run retries")
+            self.save(push=True)
+            return 1
+        r["stage"] = "done"
+        self.d["history"] = (self.d["history"] + [{"week": wk, "date": datetime.fromtimestamp(now, timezone.utc)
+                                                   .strftime("%Y-%m-%d"), "tested": len(r["tested"]),
+                                                   "trials": self.week_trials()}])[-60:]
+        self.health(True, now)
+        self.save(push=True)
+        return 0
+
+    def finish_failed(self):
+        """Always-step after the run: a run that didn't reach 'done' shows ❌ in BOT ALIVE / daily summary."""
+        if self.d["run"].get("week") and self.d["run"].get("stage") != "done":
+            self.health(False)
+        if self.branch:
+            self.branch.push()
+
+
+def probe(cfg):
+    s = Scout(cfg)
+    s.d["run"] = {"week": "probe", "done": [], "skipped": {}, "new_items": {}, "new_cards": [], "tested": []}
+    for name, fn in (("github", s.src_github), ("paper", s.src_paper), ("reddit", s.src_reddit)):
+        try:
+            fn()
+            print(name, "ok", s.d["run"]["new_items"].get(name, 0))
+        except Exception as e:
+            print(name, "skipped:", plain_reason(e))
+    return 0
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    cfg = Config()
+    if argv and argv[0] == "probe":
+        return probe(cfg)
+    if argv and argv[0] == "--push-only":
+        Scout(cfg).finish_failed()
+        return 0
+    if argv and (argv[0] == "cards" or argv[1:] == ["--mode", "cards"]):
+        return Scout(cfg).card_only()
+    return Scout(cfg).run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
