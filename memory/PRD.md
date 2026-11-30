@@ -68,3 +68,15 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - Lab (private): swing_data.py (Binance perps 1h→4h/1d, Hyperliquid candles + funding, venue meta, PIT sets), swing_lab.py (W1–W6, fills, liquidation, $500 portfolio, DSR), swing_report.py.
 - Verdict: nothing passed; the best (W4) made +0.52%/trade but failed 5 rules, deflated Sharpe 0.21. No live strategy added.
 - Tests 295 green 3×; testing agent iterations 22–23.
+
+## Phase 8 — Scout bot (2026-11-29, merged PR #10)
+- scout.py/scout_rules.py/scout_lab.py/scout_data.py/scout_watch.py + scout.yml; batched Gemini carding, prefilter, daily card mode, X spend cap.
+
+## Phase 9 — Deep Data Lab + Scout upgrades (2026-11-30)
+- deep_data.py (Bitstamp BTC 2011-09, Bitfinex ETH 2016-03, Binance spot/perps, futures metrics top 22 with CHECKSUM, Coin Metrics, F&G, DefiLlama; FRED unreachable → skipped), deep_features.py (165 features, next-day lag for on-chain/macro), deep_lab.py (C1 IC + BH over 892 tests, C2 LightGBM/logit 8 configs + 3 C1 picks, purged/embargoed walk-forward, vault opened once, report).
+- Data fixes: 1000×-unit perps rescaled, re-used tickers/redenominations split; gap days not eligible.
+- Verdict: nothing passed (PASS v2 + DSR ≥ 0.95 with N = 1263 + positive vault). Vault opened once on pre-fix inputs (noted in report).
+- Scout: 3 exit kits for entry-only cards, ⭐ Top picks, Telegram idea drop (idea_drop.py; authorized chat only, 20/day, encrypted, never executed, background thread ≤ 0.06 s/cycle).
+- crash_watch tie order made deterministic. Tests 657 green 3×; testing agent iterations 27–28.
+- Backlog: scout trial count from the GitHub ledger into DSR; more metrics symbols (top 40–60); 200-feature target; FRED via another mirror.
+

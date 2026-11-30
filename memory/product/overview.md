@@ -45,6 +45,8 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-34 | Fast 5-minute trades off by default (FAST_TRADES), crash watch / summaries / paper-watch kept | Trader | 7 |
 | F-35 | Swing Lab: hold strategies (days–2 weeks) on all Binance + Hyperliquid perps, regime-adaptive, honest leverage simulation on $500 | Trader | 7 |
 | F-36 | Scout bot: hunts strategy ideas on GitHub, papers, Reddit, test sites, YouTube, X; auto-tests them; weekly scout report | Trader | 8 |
+| F-37 | Deep Data Lab: all available history + ≥ 150 indicators + on-chain/derivatives/sentiment/macro; indicator scan with false-discovery control; adaptive ML model judged on purged walk-forward + sealed vault | Trader | 9 |
+| F-38 | Scout upgrades: exit kits for entry-only ideas, ⭐ top picks, Telegram idea drop (send the bot a link) | Trader | 9 |
 
 ## Phases
 - Phase 1 → working, hardened live bot on Binance data, top 50 coins, temporary hold times A 24h / B 4h (configurable), verified offline + real Telegram test messages → F-1..F-19, F-25
@@ -96,6 +98,10 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 - Phase 8 → Scout bot: weekly hunt on GitHub, arXiv/papers, Reddit, strategy-testing sites (tickfloor, krexa, edgeornot, kquant, curupira, quantpedia), YouTube (YOUTUBE_API_KEY, Gemini reads videos by URL), X (X_BEARER_TOKEN, pay-per-use, monthly spend cap); AI turns each idea into a strategy card → auto-test through the Swing Lab with a strict trial budget → "🔎 SCOUT REPORT" on Telegram → F-36
   - [phase8/requirement.md](phase8/requirement.md), [phase8/journeys.md](phase8/journeys.md)
   - Status 2026-11-29: BUILT — batch carding (10 items/request), pre-filter, daily carding job 08:41 UTC, weekly full run Monday 03:17 UTC + Thursday cache keep-alive; Reddit 403 (skipped), edgeornot down; Gemini free ≈ 20 req/day per flash model; X dev spend $0.15; 334 tests ×3; e2e iteration 9 = 9/9 pass (mocked; real network runs need a human check). Waiting for user save + first manual Scout run.
+  - 2026-11-29 20:52 UTC: merged PR #10; first manual Scout run started 20:53 UTC.
+- Phase 9 → Deep Data Lab (user: "take all the data and all the indicators"): BTC 2011+, ETH 2015+, all Binance spot 2017+, perps 2019+, HL, OI/long-short 2020-09+, Coin Metrics on-chain, Fear & Greed, stablecoins, FRED macro; ≥ 150-feature point-in-time factory; C1 indicator scan with false-discovery control; C2 LightGBM/logistic purged walk-forward retrained every 3 months, trade only when edge > 2× costs; sealed vault 2026-03→2026-11 opened once; + scout exit kits, ⭐ top picks, Telegram idea drop → F-37, F-38
+  - [phase9/requirement.md](phase9/requirement.md), [phase9/journeys.md](phase9/journeys.md)
+  - Status 2026-11-30: DONE — nothing passed (8 ML configs + 3 indicator rules REJECTED; best DSR 0.15; cumulative trials 1,263); BTC 7-day momentum is the only robust indicator finding and it is fading (IC 0.29 → 0.03); vault opened once on pre-fix data (disclosed); idea drop + exit kits + top picks built; 657 tests ×3; e2e iteration 10 = 7/7. First real Scout run on GitHub succeeded 2026-11-29 21:19 UTC. Waiting for user save.
 
 ## UI/UX Rules
 - The only "UI" is Telegram messages (and reports relayed in chat). HTML-formatted, every dynamic value escaped, emojis kept.

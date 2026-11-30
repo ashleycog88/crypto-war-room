@@ -2395,6 +2395,49 @@ class Bot:
     def healthcheck_line(self):
         return healthcheck_line(bool(self.cfg.healthcheck_url), self.state.get("healthcheck"))
 
+    def maybe_idea_drop(self, now):
+        """Phase 9 REQ-942..945: poll Telegram for idea drops in a background thread (≤ once a minute); the scan
+        cycle never waits for it. A failed poll keeps the offset and the pending queue for the next try."""
+        if self.cfg.dry_run or not (self.cfg.tg_token and self.cfg.tg_chat) or env_str("IDEA_DROP", "1") != "1":
+            return
+        th = getattr(self, "idea_thread", None)
+        if th is not None:
+            if th.is_alive():
+                return
+            self.state["idea_drop"] = self.idea_box.pop("st", self.state.get("idea_drop") or {})
+            if self.idea_box.pop("err", None):
+                log("Idea drop: Telegram read failed; retrying next minute")
+            self.idea_thread = None
+            self.save()
+        if now - getattr(self, "idea_t", 0) < 60:
+            return
+        self.idea_t = now
+        import idea_drop
+        st = copy.deepcopy(self.state.get("idea_drop") or {})
+        self.idea_box = {}
+        if not hasattr(self, "idea_key"):  # Scrypt once per run, not every minute
+            self.idea_key = datalock.derive_key(self.cfg.data_key, datalock.read_salt()) if self.cfg.data_key and datalock else None
+        key = self.idea_key
+
+        def get(url, params):
+            return requests.get(url, params=params, timeout=8)
+
+        def post(url, payload):
+            return requests.post(url, json=payload, timeout=8)
+
+        def put(url, body, hdr):
+            return requests.put(url, json=body, headers=hdr, timeout=15)
+
+        def idea_work():
+            try:
+                self.idea_box["err"] = idea_drop.poll_once(st, self.cfg, now, get, post, put, key,
+                                                           datalock.encrypt if datalock else None, INDIA)
+            except Exception as e:
+                self.idea_box["err"] = type(e).__name__
+            self.idea_box["st"] = st
+        self.idea_thread = threading.Thread(target=idea_work, name="idea-drop", daemon=True)
+        self.idea_thread.start()
+
     def maybe_paper_watch(self, now):
         """Paper-watch the Phase 3 near misses in a background thread, so the scan cycle is never slowed."""
         if not self.cfg.paper_watch:
@@ -2498,6 +2541,7 @@ class Bot:
         self._safe("weekly recap", self.maybe_weekly_recap, now)
         self._safe("lock warning", self.maybe_lock_warning)
         self._safe("paper watch", self.maybe_paper_watch, now)
+        self._safe("idea drop", self.maybe_idea_drop, now)
         scan = list(dict.fromkeys(self.coins + [t["symbol"] for t in self.state["active_trades"]]))
         avail = [s for s in scan if src.has(s)]
         self.unavailable = [s for s in scan if not src.has(s)]
@@ -2582,6 +2626,11 @@ def run_loop(cfg, bot=None):
                 break
             time.sleep(max(0.0, nxt - time.time()))
     finally:
+        th = getattr(bot, "idea_thread", None)
+        if th is not None:  # merge the last idea-drop poll so its offset is saved (no double replies next run)
+            th.join(5)
+            if not th.is_alive() and "st" in bot.idea_box:
+                bot.state["idea_drop"] = bot.idea_box["st"]
         bot.save()
         log(f"Run finished: {len(bot.cycle_stats)} cycles")
     return bot
