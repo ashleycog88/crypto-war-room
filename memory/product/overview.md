@@ -49,6 +49,10 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-38 | Scout upgrades: exit kits for entry-only ideas, ⭐ top picks, Telegram idea drop (send the bot a link) | Trader | 9 |
 | F-39 | Event Lab + stock-playbook ports: event studies with placebo + FDR, rare high-conviction event trades, classic stock anomalies rebuilt for crypto, confluence with BTC momentum | Trader | 10 |
 | F-40 | "📅 Coming up" calendar in the daily summary (macro days, expiries, unlocks, listings, CME gap) with what history says | Trader | 10 |
+| F-41 | Safer listing-short versions (risk overlays) tested honestly | Trader | 11 |
+| F-42 | Telegram commands: /status /ideas /calendar /watch /plan /help, only from the user's chat | Trader | 11 |
+| F-43 | Scout discussion sources replacing Reddit (Medium, Substack, Telegram channels, PullPush best effort) | Trader | 11 |
+| F-44 | Real-money safety plan (PLAYBOOK.md, /plan) + trade tickets with size / stop / liquidation check for ✅-ready strategies | Trader | 11 |
 
 ## Phases
 - Phase 1 → working, hardened live bot on Binance data, top 50 coins, temporary hold times A 24h / B 4h (configurable), verified offline + real Telegram test messages → F-1..F-19, F-25
@@ -108,6 +112,10 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 - Phase 10 → Event Lab (token unlocks w/ placebo, new-listing underperformance, perp launch = short-sale constraint removal, FOMC/CPI/jobs, Deribit expiries, CME weekend gaps, stablecoin mints, Coinbase listings) + stock-playbook ports (52-week high, MAX, short-term reversal, BAB, high-volume premium, residual momentum, calendar, sector momentum) + confluence with BTC 7-day momentum + live "📅 Coming up" calendar in the daily summary; auto paper-watch if anything passes (user: "if you find something, do it on your own") → F-39, F-40
   - [phase10/requirement.md](phase10/requirement.md), [phase10/journeys.md](phase10/journeys.md)
   - Status 2026-11-30: DONE — nothing passed (50 event rules + 28 port combos; trial count 1,316). Real patterns: new listings −6.1% vs BTC days 1–7; HODLer/Launchpool listings −40.7% days 1–30 (139 events 2020-09+); perp launches −9.3% days 1–30. Closest miss: listing short day 1–30 (97 trades, +23.6%/trade, $500→$2,107 at 1x, DD 61%, DSR 0.11) → added as quiet paper-watch near miss. CME gap 74% fill but loses after costs. Unlock effect mostly vanishes vs token-age placebo. Live adds: 📅 Coming up calendar, ⚡ jumpy-day tag, listing-short near-miss watch, weekly unlock snapshot. 783 tests ×3; e2e iteration 11 = 5/5. Waiting for user save.
+  - 2026-11-30 13:38 UTC: merged PR #12.
+- Phase 11 → (user picks) safer listing-short versions (≤ 8 trials), Telegram commands (/status /ideas /calendar /watch /plan /help), scout discussion sources replacing Reddit (Reddit closed new API keys 2026-10-31: Medium/Substack RSS, Telegram channel previews, PullPush best effort), real-money safety plan (PLAYBOOK.md, ACCOUNT_USD/RISK_PCT/MAX_LEVERAGE, trade tickets only for ✅-ready strategies). Recorded-data test waits for 4 weeks. → F-41, F-42, F-43, F-44
+  - [phase11/requirement.md](phase11/requirement.md), [phase11/journeys.md](phase11/journeys.md)
+  - Status 2026-12-02: DONE — all rejected (safer listing short V1–V8; Bollinger video; SMC video; "65 strategies" framework); trial count 1,340; commands, scout sources, link resolving, PLAYBOOK.md + tickets built; 864 tests ×3; e2e iteration 12 = 6/6 (offline). Waiting for user save; live Telegram replies need human check.
 
 ## UI/UX Rules
 - The only "UI" is Telegram messages (and reports relayed in chat). HTML-formatted, every dynamic value escaped, emojis kept.

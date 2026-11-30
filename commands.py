@@ -1,0 +1,125 @@
+"""Phase 11 Part B: read-only Telegram commands (REQ-1110..1118), read through the idea-drop polling."""
+import copy
+import html
+import time
+
+SORRY = "Sorry — I couldn't get that right now, try again in a few minutes."
+LATE = "(sent late — I was restarting)"
+LATE_MAX_S = 30 * 60
+RATE_N, RATE_S = 10, 60
+HELP = ["🤖 Commands (read-only — none of them change anything):",
+        "/status — is the bot working: last scan, data, AI, recorder, scout, watchdog",
+        "/ideas — the ideas you sent this week and what the scout did with them",
+        "/calendar — the 📅 Coming up block",
+        "/watch — the paper-watch results (after fees)",
+        "/plan — the short real-money safety checklist",
+        "/help — this list"]
+PLAN = ["🛟 Real-money checklist (full version: PLAYBOOK.md)",
+        "1. Only a strategy marked ✅ Ready. Nothing else, ever.",
+        "2. Start with $100 of the $500 for the first month.",
+        "3. Risk 1% of the account per trade. Max 3 open trades.",
+        "4. Leverage 2x at most, never above the lab's number.",
+        "5. Isolated margin, one-way mode.",
+        "6. Put the stop-loss on the exchange when you enter.",
+        "7. Down 3% today → stop for the day. Down 6% this week → stop for the week.",
+        "8. Live result below the test's worst 10% → stop the strategy.",
+        "9. Take profits off the exchange regularly.",
+        "10. Binance: 2FA, anti-phishing code, withdrawal whitelist. Never share or create API keys for the bot.",
+        "Your decision — the bot never places trades."]
+COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/help")
+
+
+def parse(text):
+    """'/watch@MyBot extra' → '/watch'; anything else starting with '/' → '/help' (REQ-1115)."""
+    c = (text or "").strip().split()[0].split("@")[0].lower() if (text or "").strip() else ""
+    return c if c in COMMANDS else "/help"
+
+
+def is_command(text):
+    return isinstance(text, str) and text.strip().startswith("/")
+
+
+class Snapshot:
+    """The bot seen through a deep copy of its state: builders may mark things 'announced' on the copy only (Q-112)."""
+    def __init__(self, bot):
+        self._bot, self.state = bot, copy.deepcopy(bot.state)
+        ai = getattr(bot, "ai", None)
+        if ai is not None and hasattr(ai, "q"):  # the AI reviewer shares state["ai_quota"]: give it the copy
+            self.ai = copy.copy(ai)
+            self.ai.q = self.state.setdefault("ai_quota", copy.deepcopy(ai.q))
+
+    def recorder_status(self, now):
+        """Cached only: a command never waits for the network on the main thread (Q-115)."""
+        return (getattr(self._bot, "recorder", None) or {}).get("status")
+
+    def __getattr__(self, k):
+        attr = getattr(type(self._bot), k, None)
+        if callable(attr):
+            return attr.__get__(self)
+        return getattr(self._bot, k)
+
+
+def build(bot, cmd, now, fmt_time):
+    v = Snapshot(bot)
+    if cmd == "/status":
+        last = int(v.state.get("last_cycle_time") or 0)
+        out = [f"🛰 Status — last scan {fmt_time(last) if last else 'not yet'}"
+               + (f" ({int((now - last) // 60)} min ago)" if last else "")]
+        text = v.status_text(now)
+        out.append(text)
+        if "Fast 5-minute trades" not in text:
+            out.append("⚡ Fast 5-minute trades: " + ("on" if v.cfg.fast_trades else "off"))
+        return out
+    if cmd == "/ideas":
+        return ideas_lines(v.state.get("idea_drop") or {}, (v.scout_status(now) or {}).get("ideas") or [], now, fmt_time)
+    if cmd == "/calendar":
+        import coming_up
+        return [html.escape(x, quote=False) for x in coming_up.block(getattr(bot, "cal_data", None), now)] \
+            if v.cfg.calendar else ["📅 Calendar is turned off."]
+    if cmd == "/watch":
+        out = v.paper_watch_lines(now) + v.scout_watch_lines(now) + v.listing_watch_lines(now)
+        return out or ["🔬 Nothing is being paper-watched right now."]
+    if cmd == "/plan":
+        return list(PLAN)
+    return list(HELP)
+
+
+def ideas_lines(st, scout_ideas, now, fmt_time):
+    """This week's idea drops (texts escaped — they are the user's own words echoed back) + the scout's status."""
+    by = {str(x.get("drop")): x.get("status", "queued") for x in scout_ideas if isinstance(x, dict)}
+    week = [d for d in st.get("recent", []) if now - d.get("t", 0) < 7 * 86400]
+    if not week:
+        return ["💡 No ideas sent this week. Send a link or a strategy description to add one."]
+    out = [f"💡 Your ideas this week ({len(week)}):"]
+    for d in week[-20:]:
+        out.append(f"• {fmt_time(d['t'])}: {html.escape(d.get('title', ''))} — {html.escape(by.get(str(d['id']), 'queued'))}")
+    return out
+
+
+def take(bot, now, started, fmt_time, sent_times):
+    """Answer queued commands (main thread, no network). Returns reply texts; drops late (> 30 min) and over-rate ones.
+    `sent_times` is the in-memory list of reply times (the rate limit is not saved state)."""
+    st = bot.state.get("idea_drop") or {}
+    q = st.pop("cmds", None) or []
+    out, wait = [], []
+    for c in q:
+        age = now - c.get("t", now)
+        if age > LATE_MAX_S:
+            continue
+        sent_times[:] = [x for x in sent_times if now - x < RATE_S]
+        if len(sent_times) >= RATE_N:
+            wait.append(c)  # over 10 a minute: kept for the next poll (still dropped after 30 minutes)
+            continue
+        cmd = parse(c.get("text", ""))
+        t0 = time.time()
+        try:
+            text = "\n".join(build(bot, cmd, now, fmt_time))
+        except Exception:
+            text = SORRY
+        if c.get("t", now) < started:
+            text = LATE + "\n" + text
+        sent_times.append(now)
+        out.append({"text": text[:4000], "cmd": cmd, "build_s": time.time() - t0})
+    if wait:
+        st["cmds"] = wait
+    return out

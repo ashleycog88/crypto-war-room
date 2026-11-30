@@ -12,5 +12,12 @@
   "n": 97,
   "avg": 23.627595839225165,
   "fails": "max drawdown > 35%; deflated Sharpe (active months) 0.11 < 0.95"
+ },
+ "listing_safe": {
+  "passed": [],
+  "closest": "V3 5% · 5 open · stop 3×ATR",
+  "n": 99,
+  "avg": 22.291106171806625,
+  "fails": "deflated Sharpe (active months) 0.00 < 0.95"
  }
 }

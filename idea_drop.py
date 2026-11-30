@@ -54,6 +54,10 @@ def process(st, updates, chat_id, now, tz):
         if str((m.get("chat") or {}).get("id")) != str(chat_id):
             continue  # REQ-943: any other chat is ignored and not queued
         text = m.get("text") or m.get("caption") or ""
+        if isinstance(text, str) and text.strip().startswith("/"):  # Phase 11: a command, answered by the bot
+            st.setdefault("cmds", []).append({"uid": uid, "t": int(m["date"]) if isinstance(m.get("date"), int) else int(now),
+                                              "text": text.strip()[:64]})
+            continue
         if not isinstance(text, str) or not accept(text):
             continue
         if st["count"] >= DAILY_CAP:
@@ -63,6 +67,8 @@ def process(st, updates, chat_id, now, tz):
         drops.append({"id": f"{uid}", "t": int(m["date"]) if isinstance(m.get("date"), int) else int(now), "text": text[:MAX_LEN],
                       "links": RX_LINK.findall(text)[:3], "truncated": len(text) > MAX_LEN})
         replies.append(GOT.format(hhmm=next_run_india(now, tz)))
+        st["recent"] = [d for d in st.get("recent", []) if now - d["t"] < 8 * 86400][-40:] + [
+            {"id": f"{uid}", "t": drops[-1]["t"], "title": text.strip().splitlines()[0][:80]}]  # for /ideas
     return replies, drops
 
 

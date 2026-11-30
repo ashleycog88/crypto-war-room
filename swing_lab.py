@@ -9,12 +9,14 @@ from statistics import NormalDist
 import numpy as np
 
 import edge_v2 as ev2
+import liq_math as lm
 import swing_data as sd
 
 H, H4, DAY = sd.H, sd.H4, sd.DAY
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "private_reports", "swing_v1")
 WINDOWS = ev2.windows()  # look-back 18 months → next 6 months unseen, 2021-07 → 2026-11
 K_SLOTS, START_CASH = 5, 500.0
+MARGIN_FRAC = None  # margin per trade as a share of the account (None = 1 / K_SLOTS); Phase 11 risk versions
 LEVELS = (1, 2, 3, 5, 10, 15)
 DELIST_SLIP = 2.0  # extra % when a coin stops trading under an open position (closed at its last real price)
 N_RAND, N_BOOT = 500, 1000
@@ -223,17 +225,11 @@ def walk(s, i, side, stop, target, t_end, trail=None):
     return r
 
 
-def liq_dist(side, lev, mmr, cum_over_n=0.0):
-    """Isolated linear perp liquidation distance from entry (fraction): long LP = E(1−1/L−cum/N)/(1−mmr),
-    short LP = E(1+1/L+cum/N)/(1+mmr)."""
-    if side == "LONG":
-        return 1 - (1 - 1 / lev - cum_over_n) / (1 - mmr)
-    return (1 + 1 / lev + cum_over_n) / (1 + mmr) - 1
+liq_dist = lm.liq_dist  # one liquidation formula for the lab and the live trade tickets
 
 
 def tier(s, notional):
-    ts = tiers_for(s)
-    return next((x for x in ts if x[0] <= notional < x[1]), ts[-1])
+    return lm.tier_row(tiers_for(s), notional)
 
 
 def liquidated(t, d):
@@ -723,11 +719,11 @@ def portfolio(trades, lev, model="margin", risk=0.01, stress=False):
         free = cash - sum(locked.values())
         s = t["s"]
         if model == "margin":
-            margin = cash / K_SLOTS / (1 + lev * t["fee"] * (1.5 if stress else 1) / 100)  # margin + fee = 1/5
+            margin = cash * (MARGIN_FRAC or 1 / K_SLOTS) / (1 + lev * t["fee"] * (1.5 if stress else 1) / 100)  # margin + fee = 1/5
             notional = margin * lev * t["size"]
         else:
             notional = cash * risk / max(t["risk_dist"], 0.005)
-            margin = min(notional / lev, cash / K_SLOTS / (1 + lev * t["fee"] / 100))  # fixed max margin per slot
+            margin = min(notional / lev, cash * (MARGIN_FRAC or 1 / K_SLOTS) / (1 + lev * t["fee"] / 100))  # fixed max margin per slot
             notional = margin * lev
         tr = tier(s, notional)
         L = min(lev, tr[4])

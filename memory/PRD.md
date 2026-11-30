@@ -95,3 +95,11 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - listing_watch.py: quiet paper-watch "Listing short (near miss, not passed)", rule from event_rules.LISTING_SHORT (shared with event_lab).
 - Listing news chain: Telegram preview → Binance CMS → first-trade detection (data-api.binance.vision, first-seen kept 7 days).
 - recorder.py: weekly encrypted upcoming-unlock snapshot (optional source). Jumpy-day tag on FOMC/CPI/jobs (measured ~52%, 54/46).
+
+## Phase 11 (2026-11-30)
+- Part A: 8 pre-registered safer listing-short versions (rules_v2.json; trials 1,316 → 1,324): Binance/Hyperliquid perps, real funding, worst slippage tier, liquidation, skip coins with no perp within 3 days. None pass (both readings); closest V3 (5% margin, 5 open, 3×ATR stop). The near-miss watch stays as it is.
+- Part B: read-only Telegram commands (/status /ideas /calendar /watch /plan /help) via the idea-drop polling (commands.py).
+- Part C: Reddit is skipped; added Medium, Substack, Telegram channel previews and PullPush (best effort).
+- Part D: PLAYBOOK.md, ACCOUNT_USD / RISK_PCT / MAX_LEVERAGE settings, trade tickets (ticket.py, shared liq_math.py) only for ✅ Ready strategies.
+- Part E/F: the user's two videos (Bollinger reversal candle; SMC/ICT): 6 + 6 trials on 4h/1d, both REJECTED, and the links are tagged "already tested". Trials now 1,336.
+- Part G: the TradingView "65 strategies" framework (W3 pullback 4h + 1d, W5 rule regime, half at 1R → breakeven → 3×ATR runner, 14 d): 4 trials, REJECTED (trials now 1,340). Idea drops resolve share.google / goo.gl / t.co / bit.ly / youtu.be links, and unreadable pages are listed in the SCOUT REPORT.

@@ -167,6 +167,9 @@ The daily summary shows a line like `📼 Recorder: ✅ 24/24 hours recorded (ne
 Check all sources by hand: `python recorder.py --probe`. Run it outside GitHub (e.g. a home server): `RUN_MINUTES=0 REC_PUSH=0 REC_DIR=/path python recorder.py`.
 
 ## Scout bot (`scout.py`, workflow `scout.yml`)
+Idea-drop links through share.google, goo.gl, t.co, bit.ly or youtu.be are followed to the real page first. If a page can't be read (robots.txt, a login wall or a block), the SCOUT REPORT says "couldn't read <site> — send the text or a screenshot description instead".
+Phase 11: Reddit is shown as "skipped (Reddit no longer gives new free access)". Instead the scout reads Medium tag feeds, a short list of quant Substack feeds, public Telegram channel previews (Quantpedia, Glassnode, CryptoQuant, Kaiko, Amberdata) and, when it answers, the free PullPush Reddit archive.
+
 A separate weekly bot that **hunts for strategy ideas and tests them honestly**. It never trades. It never runs, imports or evaluates code it finds or that the AI writes. Ideas are stored only as plain rule data and checked against a fixed list of building blocks.
 - **When:** Monday 03:17 UTC, or start it by hand (GitHub → Actions → *Scout* → *Run workflow*). It also runs on Thursday. That run keeps the lab data cache alive, because GitHub deletes caches unused for 7 days. If Monday's run crashed, Thursday's run finishes it.
 - **Where it looks:**
@@ -241,6 +244,20 @@ A separate weekly bot that **hunts for strategy ideas and tests them honestly**.
   - its outputs go to `backtest_data/event_v1/` and `private_reports/event_v1/` (both gitignored);
   - only the history lines are saved, to `lab_meta/event_notes.json`.
 
+
+## Telegram commands (read-only)
+Send these to the bot in your own chat (other chats are ignored). They never change a setting or anything the bot remembers.
+- `/status` — last scan, data / derivatives / AI health, recorder, scout, watchdog, fast trades on/off
+- `/ideas` — the ideas you sent this week and what the scout did with them
+- `/calendar` — the "📅 Coming up" block
+- `/watch` — the paper-watch results, after fees
+- `/plan` — the short real-money checklist (full version: `PLAYBOOK.md`)
+- `/help` — the list (also the answer to anything unknown)
+
+Replies come within about a minute while a run is active, at most 10 a minute. A command sent while the bot was restarting is answered by the next run with "(sent late — I was restarting)" if it is under 30 minutes old.
+
+## Real-money safety plan (`PLAYBOOK.md`)
+Read `PLAYBOOK.md` before using real money. Settings in `BOT_SETTINGS`: `ACCOUNT_USD` (default 500), `RISK_PCT` (default 1), `MAX_LEVERAGE` (default 2). Only a strategy marked "✅ Ready" gets a 🎫 trade ticket: entry zone, stop, size, margin, leverage and a liquidation check. Every ticket ends with "Your decision — the bot never places trades."
 
 ## Data sources
 - Prices, candles and order books come from Binance public market data at `https://data-api.binance.vision`. It works from US GitHub runners, where `api.binance.com` is blocked.
