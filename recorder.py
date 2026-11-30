@@ -30,8 +30,9 @@ WALLET_RULE = ("Hyperliquid leaderboard: account value >= $100k, 30-day PnL > 0 
                "value); ranked by 30-day PnL; top 100 kept")
 EVERY = {"hl_leaderboard": 21600, "hl_market": 300, "hl_wallets": 900, "hl_fills": 86400, "news": 300, "news_ai": 900, "listings": 300,
          "listings_okx": 300, "listings_binance": 300, "listings_upbit": 300, "listings_kucoin": 300,
-         "whales": 300, "liquidations": 300, "longshort": 900, "context": 3600}
-OPTIONAL = {"listings_okx", "listings_binance", "listings_upbit", "listings_kucoin"}  # summarised by "listings"
+         "whales": 300, "liquidations": 300, "longshort": 900, "context": 3600,
+         "unlocks": 3600}  # unlocks: checked hourly, saved once a week (Phase 10 point-in-time unlock snapshots)
+OPTIONAL = {"unlocks", "listings_okx", "listings_binance", "listings_upbit", "listings_kucoin"}  # summarised by "listings"
 DAY_MS = 86_400_000
 HL_MARKET_TOP = 100  # most-traded Hyperliquid perps (keeps the data branch small)
 FILLS_PER_WALLET = 300  # newest fills kept per wallet per day
@@ -332,7 +333,8 @@ class Recorder:
         self.tasks = [("hl_market", self.hl_market), ("hl_wallets", self.hl_wallets), ("hl_fills", self.hl_fills),
                       ("news", self.news), ("news_ai", self.news_ai), ("listings", self.listings),
                       ("whales", self.whales_collect), ("liquidations", self.liquidations),
-                      ("longshort", self.longshort), ("context", self.context)]
+                      ("longshort", self.longshort), ("context", self.context),
+                      ("unlocks", self.unlocks)]
 
     # -- plumbing
     def get(self, url, **kw):
@@ -704,6 +706,25 @@ class Recorder:
                 n += 1
             time.sleep(0.6)  # OKX rubik limit: 5 requests / 2 s
         return n
+
+    def unlocks(self):
+        """Weekly snapshot of every upcoming cliff unlock (DefiLlama public emissions index), saved encrypted like all
+        records, so later unlock studies can use what was known at the time (Phase 10 REQ-1002)."""
+        if time.time() - self.cursor.d.get("unlock_snap_t", 0) < 7 * 86400:
+            return 0
+        d = self.get("https://defillama-datasets.llama.fi/emissionsIndex", timeout=120).json()
+        now_s, rows = time.time(), []
+        for q in d["data"]:
+            sym = ((q.get("tokenPrice") or [{}])[0].get("symbol") or "").upper()
+            for e in q.get("events") or []:
+                t = e.get("timestamp") or 0
+                if sym and e.get("unlockType") == "cliff" and now_s <= t <= now_s + 365 * 86400:
+                    rows.append([sym, int(t), round(sum(x or 0 for x in e.get("noOfTokens") or [0]), 6)])
+            if sym and q.get("circSupply"):
+                rows.append([sym, 0, round(float(q["circSupply"]), 6)])  # t = 0 row: circulating supply that day
+        self.store.add("unlocks", {"kind": "upcoming_cliffs", "rows": rows})
+        self.cursor.d["unlock_snap_t"] = now_s
+        return len(rows)
 
     def context(self):
         n, errs = 0, []

@@ -185,6 +185,7 @@ SETTINGS = {
     "CRASH_ALT_PCT": ("c", "crash_alt", _num(0.5, 80)), "CRASH_MARKET_PCT": ("c", "crash_market", _num(0.5, 50)),
     "CRASH_MARKET_COUNT": ("c", "crash_count", _num(2, 300, True)), "CRASH_OI_PCT": ("c", "crash_oi", _num(0.1, 90)),
     "AI_DAILY_BUDGET": ("c", "ai_budget", _num(1, 100000, True)), "FAST_TRADES": ("c", "fast_trades", _bool),
+    "CALENDAR": ("c", "calendar", _bool),
 }
 
 
@@ -238,6 +239,7 @@ class Config:
         self.rec_models = [env_str("REC_LLM_MODEL", DEFAULT_REC_LLM_MODEL)] + \
             [m.strip() for m in env_str("REC_LLM_FALLBACK").split(",") if m.strip()]
         self.ai_budget = AI_DAILY_BUDGET
+        self.calendar = True  # Phase 10: "📅 Coming up" block in the daily summary; BOT_SETTINGS CALENDAR
         self.fast_trades = False  # Phase 7: fast 5-minute trades off (they lost after fees); BOT_SETTINGS FAST_TRADES
         self.state_file = env_str("STATE_FILE", "state.json")
         self.dry_run = env_str("DRY_RUN") == "1"
@@ -1901,6 +1903,47 @@ class Bot:
             th.join(0.2 if self.scout["status"] is None else 0)  # first time: brief wait so the line isn't empty
         return self.scout["status"]
 
+    def maybe_calendar(self, now):
+        """Phase 10 REQ-1055: refresh the "📅 Coming up" sources in a background thread every 6 h; the scan cycle
+        never waits for them. Each source fails on its own (REQ-1053)."""
+        if self.cfg.dry_run or not getattr(self.cfg, "calendar", True):
+            return
+        th = getattr(self, "cal_thread", None)
+        if not hasattr(self, "state"):
+            self.state = {}
+        if getattr(self, "cal_new", None):  # results from the background thread, applied on the main thread
+            self.state["listing_watch"], self.state["cal_pairs"] = self.cal_new
+            self.cal_new = None
+        if (th is not None and th.is_alive()) or now - getattr(self, "cal_t", 0) < 6 * 3600:
+            return
+        self.cal_t = now
+        import coming_up
+        import listing_watch
+        watch0, pairs0 = dict(self.state.get("listing_watch") or {}), self.state.get("cal_pairs")
+
+        def http_text(url, params=None):
+            r = requests.get(url, params=params, timeout=30)
+            r.raise_for_status()
+            return r.text
+
+        def cal_work():
+            try:
+                self.cal_data = coming_up.fetch(http_text, now, pairs0)
+                w = listing_watch.update(watch0, self.cal_data["events"], now, http_text)
+                self.cal_new = (w, self.cal_data.get("pairs") or pairs0)
+            except Exception as e:
+                log(f"Calendar fetch failed: {type(e).__name__}")
+        self.cal_thread = threading.Thread(target=cal_work, name="calendar", daemon=True)
+        self.cal_thread.start()
+
+    def calendar_lines(self, now):
+        if not getattr(self.cfg, "calendar", True):
+            return []
+        import coming_up
+        import listing_watch
+        st = getattr(self, "state", {}) or {}
+        return [esc(x) for x in coming_up.block(getattr(self, "cal_data", None), now) + listing_watch.lines(st.get("listing_watch"), now)]
+
     def scout_lines(self, now):
         return [scout_line(self.scout_status(now))] if self.cfg.scout_status_url else []
 
@@ -2289,7 +2332,8 @@ class Bot:
         if last >= key:
             return
         extra = [recorder_line(self.recorder_status(now), now)] if self.cfg.recorder_status_url else []
-        extra += self.paper_watch_lines(now) + self.scout_watch_lines(now) + [self.healthcheck_line()] + self.scout_lines(now)
+        extra += self.paper_watch_lines(now) + self.scout_watch_lines(now) + [self.healthcheck_line()] + self.scout_lines(now) \
+            + self.calendar_lines(now)
         if self.cfg.crash_watch:
             import crash_watch
             extra.append(crash_watch.summary_line(self.state.get("crash"), now))
@@ -2542,6 +2586,7 @@ class Bot:
         self._safe("lock warning", self.maybe_lock_warning)
         self._safe("paper watch", self.maybe_paper_watch, now)
         self._safe("idea drop", self.maybe_idea_drop, now)
+        self._safe("calendar", self.maybe_calendar, now)
         scan = list(dict.fromkeys(self.coins + [t["symbol"] for t in self.state["active_trades"]]))
         avail = [s for s in scan if src.has(s)]
         self.unavailable = [s for s in scan if not src.has(s)]

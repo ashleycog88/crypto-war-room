@@ -216,6 +216,32 @@ A separate weekly bot that **hunts for strategy ideas and tests them honestly**.
    - Add them to the `BOT_SETTINGS` secret, e.g. `{"X_MONTHLY_BUDGET_USD": 2, "SCOUT_WEEKLY_TRIALS": 12}`.
    - Or add an Actions *variable* `SCOUT_WEEKLY_TRIALS`.
 
+## "📅 Coming up" calendar (`coming_up.py`, on by default)
+- The daily summary lists the next 7 days' big events, in India time:
+  - Fed decisions;
+  - US inflation (CPI) and jobs reports;
+  - big Bitcoin options expiries;
+  - token unlocks of at least 1% of a coin's supply;
+  - new Binance listings and futures launches;
+  - an open CME gap.
+- Each event type gets one "history:" line from the Event Lab, e.g. "not reliable enough to trade".
+- The block always ends with "Calendar only — not a trade signal."
+- Sources:
+  - the Fed calendar (a maintained table in `coming_up.py`; a test fails 30 days before it runs out);
+  - the free weekly economic calendar (CPI, jobs);
+  - DefiLlama's public unlock data;
+  - Binance announcements: the public Telegram channel preview (`t.me/s/binance_announcements`, no key) first, Binance's own page second, and as a last resort new USDT pairs on `data-api.binance.vision` ("🆕 New on Binance", shown for 7 days);
+  - Binance prices.
+- Fed / CPI / jobs days carry a "⚡ jumpy day" line (measured: Bitcoin moves ~52% more than normal, direction about 50/50).
+- "🔬 Listing short (near miss, not passed)": a quiet paper-only watch (`listing_watch.py`) of the Event Lab's best near miss, shorting new HODLer / Launchpool / Megadrop coins on day 1 for 30 days. No real orders; the rule comes from `event_rules.py`, the same definition the lab uses.
+- The recorder saves the upcoming token-unlock list once a week (encrypted), so later unlock tests can be point-in-time.
+- They are fetched in the background every 6 h, so the scan never waits. A source that fails shows "(… unavailable today)".
+- Turn it off: add `"CALENDAR": false` to the `BOT_SETTINGS` secret.
+- Event Lab (private research, `event_data.py` / `event_lab.py` / `event_report.py`):
+  - its outputs go to `backtest_data/event_v1/` and `private_reports/event_v1/` (both gitignored);
+  - only the history lines are saved, to `lab_meta/event_notes.json`.
+
+
 ## Data sources
 - Prices, candles and order books come from Binance public market data at `https://data-api.binance.vision`. It works from US GitHub runners, where `api.binance.com` is blocked.
 - If Binance is unreachable the bot tries KuCoin, then OKX, Kraken, Gate.io and Bybit. The alert then shows which exchange the data came from.
