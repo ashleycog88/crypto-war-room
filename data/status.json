@@ -1,24 +1,24 @@
 {
- "updated": 1796035762,
+ "updated": 1796036462,
  "encrypted": true,
  "cursor_locked": false,
  "hours_24": 24,
  "sources": {
   "hl_market": {
-   "last_ok": 1796035715,
-   "n24": 29300,
+   "last_ok": 1796036322,
+   "n24": 28300,
    "every_s": 300,
    "err": ""
   },
   "hl_leaderboard": {
    "last_ok": 1796032983,
-   "n24": 2400,
+   "n24": 2300,
    "every_s": 21600,
    "err": ""
   },
   "hl_wallets": {
    "last_ok": 1796035740,
-   "n24": 3202,
+   "n24": 3068,
    "every_s": 900,
    "err": "",
    "count": 100
@@ -30,28 +30,28 @@
    "err": ""
   },
   "news": {
-   "last_ok": 1796035741,
-   "n24": 41,
+   "last_ok": 1796036323,
+   "n24": 39,
    "every_s": 300,
    "err": ""
   },
   "news_ai": {
    "last_ok": 1796035741,
-   "n24": 41,
+   "n24": 39,
    "every_s": 900,
    "err": "",
    "disabled": false
   },
   "listings_okx": {
-   "last_ok": 1796035741,
-   "n24": 11134,
+   "last_ok": 1796036324,
+   "n24": 10754,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_binance": {
-   "last_ok": 1796035741,
-   "n24": 11720,
+   "last_ok": 1796036324,
+   "n24": 11320,
    "every_s": 300,
    "err": "",
    "optional": true
@@ -64,39 +64,39 @@
    "optional": true
   },
   "listings_kucoin": {
-   "last_ok": 1796035742,
-   "n24": 5215,
+   "last_ok": 1796036324,
+   "n24": 5033,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings": {
-   "last_ok": 1796035742,
+   "last_ok": 1796036324,
    "n24": 1,
    "every_s": 300,
    "err": ""
   },
   "whales": {
-   "last_ok": 1796035742,
-   "n24": 661,
+   "last_ok": 1796036462,
+   "n24": 638,
    "every_s": 300,
    "err": ""
   },
   "liquidations": {
-   "last_ok": 1796035754,
-   "n24": 1656,
+   "last_ok": 1796036336,
+   "n24": 1605,
    "every_s": 300,
    "err": ""
   },
   "longshort": {
    "last_ok": 1796035762,
-   "n24": 896,
+   "n24": 856,
    "every_s": 900,
    "err": ""
   },
   "context": {
    "last_ok": 1796033036,
-   "n24": 72,
+   "n24": 69,
    "every_s": 3600,
    "err": ""
   }
