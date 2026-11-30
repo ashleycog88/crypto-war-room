@@ -53,6 +53,8 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-42 | Telegram commands: /status /ideas /calendar /watch /plan /help, only from the user's chat | Trader | 11 |
 | F-43 | Scout discussion sources replacing Reddit (Medium, Substack, Telegram channels, PullPush best effort) | Trader | 11 |
 | F-44 | Real-money safety plan (PLAYBOOK.md, /plan) + trade tickets with size / stop / liquidation check for ✅-ready strategies | Trader | 11 |
+| F-45 | User's 31 videos read, grouped and honestly tested | Trader | 12 |
+| F-46 | Analyst Watch: follow analysts (Credible Crypto + up to 8), extract dated calls, scorecards vs random, /analysts | Trader | 12 |
 
 ## Phases
 - Phase 1 → working, hardened live bot on Binance data, top 50 coins, temporary hold times A 24h / B 4h (configurable), verified offline + real Telegram test messages → F-1..F-19, F-25
@@ -116,6 +118,10 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 - Phase 11 → (user picks) safer listing-short versions (≤ 8 trials), Telegram commands (/status /ideas /calendar /watch /plan /help), scout discussion sources replacing Reddit (Reddit closed new API keys 2026-10-31: Medium/Substack RSS, Telegram channel previews, PullPush best effort), real-money safety plan (PLAYBOOK.md, ACCOUNT_USD/RISK_PCT/MAX_LEVERAGE, trade tickets only for ✅-ready strategies). Recorded-data test waits for 4 weeks. → F-41, F-42, F-43, F-44
   - [phase11/requirement.md](phase11/requirement.md), [phase11/journeys.md](phase11/journeys.md)
   - Status 2026-12-02: DONE — all rejected (safer listing short V1–V8; Bollinger video; SMC video; "65 strategies" framework); trial count 1,340; commands, scout sources, link resolving, PLAYBOOK.md + tickets built; 864 tests ×3; e2e iteration 12 = 6/6 (offline). Waiting for user save; live Telegram replies need human check.
+  - 2026-12-02: user saved + merged Phase 11.
+- Phase 12 → user's 31 YouTube videos/shorts (read all, card, group, test concrete ones ≤ 60 trials) + "📺 Analyst Watch": follow Credible Crypto (YouTube + X) and up to 8 more analysts from KOL trackers, extract dated calls (target / invalidation / time frame), score vs matched random callers, 12-month backfill, /analysts; "genuine edge" only at ≥ 95th pct with ≥ 20 (rank) / ≥ 30 (paper-watch) scored calls → F-45, F-46
+  - [phase12/requirement.md](phase12/requirement.md), [phase12/journeys.md](phase12/journeys.md), [phase12/user_links.md](phase12/user_links.md)
+  - Status 2026-12-02: BUILT — 5 of 31 videos read (transcripts blocked from cloud IPs; Gemini free quota exhausted), 26 queued; 8 trials all REJECTED (1,348 total); Analyst Watch live in code: Credible Crypto + 6 analysts, 74-video backfill queue, 0 scored calls yet; X probe spent $0.50; 969 tests ×3; e2e iteration 13 = 7/7. Waiting for user save + decision on paid Gemini to speed up reading.
 
 ## UI/UX Rules
 - The only "UI" is Telegram messages (and reports relayed in chat). HTML-formatted, every dynamic value escaped, emojis kept.
