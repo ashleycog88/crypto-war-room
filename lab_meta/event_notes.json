@@ -1,0 +1,16 @@
+{
+ "jumpy": "⚡ jumpy day — Bitcoin usually moves ~52% more than normal, direction 54/46",
+ "fomc": "history: in the week after past Fed days, Bitcoin fell 38 of 70 times — not reliable enough to trade",
+ "cpi": "history: in the week after past inflation-report days, Bitcoin fell 52 of 108 times — not reliable enough to trade",
+ "jobs": "history: in the week after past jobs-report days, Bitcoin fell 57 of 106 times — not reliable enough to trade",
+ "expiry": "history: in the week after past monthly expiries, Bitcoin fell 26 of 62 times — not reliable enough to trade",
+ "unlock": "history: in the week after past big unlocks (≥ 1% of supply), the coin fell vs BTC 831 of 1412 times — not reliable enough to trade",
+ "listing": "history: in the week after past new Binance listings, the coin fell vs BTC 352 of 559 times — not reliable enough to trade",
+ "perp_launch": "history: in the week after past futures launches, the coin fell vs BTC 140 of 212 times — not reliable enough to trade",
+ "cme_gap": "history: in the week after past CME gaps, Bitcoin fell 102 of 198 times — not reliable enough to trade",
+ "listing_short": {
+  "n": 97,
+  "avg": 23.627595839225165,
+  "fails": "max drawdown > 35%; deflated Sharpe (active months) 0.11 < 0.95"
+ }
+}

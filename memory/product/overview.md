@@ -47,6 +47,8 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-36 | Scout bot: hunts strategy ideas on GitHub, papers, Reddit, test sites, YouTube, X; auto-tests them; weekly scout report | Trader | 8 |
 | F-37 | Deep Data Lab: all available history + ≥ 150 indicators + on-chain/derivatives/sentiment/macro; indicator scan with false-discovery control; adaptive ML model judged on purged walk-forward + sealed vault | Trader | 9 |
 | F-38 | Scout upgrades: exit kits for entry-only ideas, ⭐ top picks, Telegram idea drop (send the bot a link) | Trader | 9 |
+| F-39 | Event Lab + stock-playbook ports: event studies with placebo + FDR, rare high-conviction event trades, classic stock anomalies rebuilt for crypto, confluence with BTC momentum | Trader | 10 |
+| F-40 | "📅 Coming up" calendar in the daily summary (macro days, expiries, unlocks, listings, CME gap) with what history says | Trader | 10 |
 
 ## Phases
 - Phase 1 → working, hardened live bot on Binance data, top 50 coins, temporary hold times A 24h / B 4h (configurable), verified offline + real Telegram test messages → F-1..F-19, F-25
@@ -102,6 +104,10 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 - Phase 9 → Deep Data Lab (user: "take all the data and all the indicators"): BTC 2011+, ETH 2015+, all Binance spot 2017+, perps 2019+, HL, OI/long-short 2020-09+, Coin Metrics on-chain, Fear & Greed, stablecoins, FRED macro; ≥ 150-feature point-in-time factory; C1 indicator scan with false-discovery control; C2 LightGBM/logistic purged walk-forward retrained every 3 months, trade only when edge > 2× costs; sealed vault 2026-03→2026-11 opened once; + scout exit kits, ⭐ top picks, Telegram idea drop → F-37, F-38
   - [phase9/requirement.md](phase9/requirement.md), [phase9/journeys.md](phase9/journeys.md)
   - Status 2026-11-30: DONE — nothing passed (8 ML configs + 3 indicator rules REJECTED; best DSR 0.15; cumulative trials 1,263); BTC 7-day momentum is the only robust indicator finding and it is fading (IC 0.29 → 0.03); vault opened once on pre-fix data (disclosed); idea drop + exit kits + top picks built; 657 tests ×3; e2e iteration 10 = 7/7. First real Scout run on GitHub succeeded 2026-11-29 21:19 UTC. Waiting for user save.
+  - 2026-11-30: user saved + merged Phase 9.
+- Phase 10 → Event Lab (token unlocks w/ placebo, new-listing underperformance, perp launch = short-sale constraint removal, FOMC/CPI/jobs, Deribit expiries, CME weekend gaps, stablecoin mints, Coinbase listings) + stock-playbook ports (52-week high, MAX, short-term reversal, BAB, high-volume premium, residual momentum, calendar, sector momentum) + confluence with BTC 7-day momentum + live "📅 Coming up" calendar in the daily summary; auto paper-watch if anything passes (user: "if you find something, do it on your own") → F-39, F-40
+  - [phase10/requirement.md](phase10/requirement.md), [phase10/journeys.md](phase10/journeys.md)
+  - Status 2026-11-30: DONE — nothing passed (50 event rules + 28 port combos; trial count 1,316). Real patterns: new listings −6.1% vs BTC days 1–7; HODLer/Launchpool listings −40.7% days 1–30 (139 events 2020-09+); perp launches −9.3% days 1–30. Closest miss: listing short day 1–30 (97 trades, +23.6%/trade, $500→$2,107 at 1x, DD 61%, DSR 0.11) → added as quiet paper-watch near miss. CME gap 74% fill but loses after costs. Unlock effect mostly vanishes vs token-age placebo. Live adds: 📅 Coming up calendar, ⚡ jumpy-day tag, listing-short near-miss watch, weekly unlock snapshot. 783 tests ×3; e2e iteration 11 = 5/5. Waiting for user save.
 
 ## UI/UX Rules
 - The only "UI" is Telegram messages (and reports relayed in chat). HTML-formatted, every dynamic value escaped, emojis kept.

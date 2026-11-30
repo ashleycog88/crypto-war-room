@@ -80,3 +80,18 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - crash_watch tie order made deterministic. Tests 657 green 3×; testing agent iterations 27–28.
 - Backlog: scout trial count from the GitHub ledger into DSR; more metrics symbols (top 40–60); 200-feature target; FRED via another mirror.
 
+
+## Phase 10 — Event Lab + stock ports + "📅 Coming up" (2026-12-01)
+- event_data.py (FOMC from the Fed, CPI/jobs from ALFRED, Deribit rule, CME gaps on Chicago time incl. holidays, USDT+USDC mints, DefiLlama cliff unlocks [not point-in-time], Binance listings incl. HODLer/Launchpool, perp launches); event_lab.py (171 event tests with one BH, placebo, bootstrap bands, Q-100 entries, 22 event rules, 28 ports K1–K7, stand-aside); event_report.py.
+- Verdict: 0 of 50 passed (N = 1,316). Near miss: shorting HODLer/Launchpool listings 1–30 days (68 trades, fails unseen-window and DSR checks).
+- Live: coming_up.py block in the daily summary (India time, background fetch every 6 h, per-source failure lines, BOT_SETTINGS CALENDAR). lab_meta/event_notes.json holds the history lines.
+- Tests 713 green 3×; testing agent iteration 29 (9 defects fixed).
+- Backlog: quiet paper-watch of the HODLer-listing short; Binance announcements from US runners (451); point-in-time unlock snapshots.
+
+
+## Phase 10 follow-up (2026-11)
+- Two judging readings for sparse event rules (A = Phase 7/9 code; B = windows with ≥ 5 trades, DSR on active months = trial proxy). Both REJECT every rule.
+- Launchpool/HODLer/Megadrop sample extended with the public Telegram channel history (2019-11+) and CoinGecko launch categories: 70 → 139 events, 97 trades (2021-07+ engine). Same pre-registered rules (rules_v1.json), n_trials 1316.
+- listing_watch.py: quiet paper-watch "Listing short (near miss, not passed)", rule from event_rules.LISTING_SHORT (shared with event_lab).
+- Listing news chain: Telegram preview → Binance CMS → first-trade detection (data-api.binance.vision, first-seen kept 7 days).
+- recorder.py: weekly encrypted upcoming-unlock snapshot (optional source). Jumpy-day tag on FOMC/CPI/jobs (measured ~52%, 54/46).
