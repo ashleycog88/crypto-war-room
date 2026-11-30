@@ -1,24 +1,24 @@
 {
- "updated": 1796032233,
+ "updated": 1796032949,
  "encrypted": true,
  "cursor_locked": false,
  "hours_24": 24,
  "sources": {
   "hl_market": {
-   "last_ok": 1796032190,
-   "n24": 29300,
+   "last_ok": 1796032794,
+   "n24": 28300,
    "every_s": 300,
    "err": ""
   },
   "hl_leaderboard": {
    "last_ok": 1796029470,
-   "n24": 2400,
+   "n24": 2300,
    "every_s": 21600,
    "err": ""
   },
   "hl_wallets": {
    "last_ok": 1796032212,
-   "n24": 3199,
+   "n24": 3067,
    "every_s": 900,
    "err": "",
    "count": 100
@@ -30,28 +30,28 @@
    "err": ""
   },
   "news": {
-   "last_ok": 1796032213,
+   "last_ok": 1796032795,
    "n24": 37,
    "every_s": 300,
    "err": ""
   },
   "news_ai": {
    "last_ok": 1796032213,
-   "n24": 37,
+   "n24": 36,
    "every_s": 900,
    "err": "",
    "disabled": false
   },
   "listings_okx": {
-   "last_ok": 1796032213,
-   "n24": 11134,
+   "last_ok": 1796032795,
+   "n24": 10754,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_binance": {
-   "last_ok": 1796032214,
-   "n24": 11720,
+   "last_ok": 1796032795,
+   "n24": 11320,
    "every_s": 300,
    "err": "",
    "optional": true
@@ -64,39 +64,39 @@
    "optional": true
   },
   "listings_kucoin": {
-   "last_ok": 1796032214,
-   "n24": 5227,
+   "last_ok": 1796032796,
+   "n24": 5045,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings": {
-   "last_ok": 1796032214,
+   "last_ok": 1796032796,
    "n24": 1,
    "every_s": 300,
    "err": ""
   },
   "whales": {
-   "last_ok": 1796032214,
-   "n24": 666,
+   "last_ok": 1796032949,
+   "n24": 644,
    "every_s": 300,
    "err": ""
   },
   "liquidations": {
-   "last_ok": 1796032225,
-   "n24": 1686,
+   "last_ok": 1796032807,
+   "n24": 1614,
    "every_s": 300,
    "err": ""
   },
   "longshort": {
    "last_ok": 1796032233,
-   "n24": 900,
+   "n24": 860,
    "every_s": 900,
    "err": ""
   },
   "context": {
    "last_ok": 1796029516,
-   "n24": 72,
+   "n24": 69,
    "every_s": 3600,
    "err": ""
   }
