@@ -62,7 +62,7 @@ class HTTP:
 def cfg(tmp_path, **over):
     base = dict(out_dir=str(tmp_path / "sd"), push=False, dry_run=True, data_key="test-scout-key", llm_key="k",
                 ai_models=["gemini-3.5-flash"], yt_key="", x_token="", x_budget=5.0, x_per_query=50,
-                weekly_trials=12, site_delay=0, lab=True)
+                weekly_trials=12, site_delay=0, lab=True, analysts=False)
     base.update(over)
     return scout.Config(**base)
 

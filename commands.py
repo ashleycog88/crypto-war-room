@@ -13,6 +13,7 @@ HELP = ["🤖 Commands (read-only — none of them change anything):",
         "/calendar — the 📅 Coming up block",
         "/watch — the paper-watch results (after fees)",
         "/plan — the short real-money safety checklist",
+        "/analysts — the analysts' calls and how they scored (analyst views, not trade signals)",
         "/help — this list"]
 PLAN = ["🛟 Real-money checklist (full version: PLAYBOOK.md)",
         "1. Only a strategy marked ✅ Ready. Nothing else, ever.",
@@ -26,7 +27,7 @@ PLAN = ["🛟 Real-money checklist (full version: PLAYBOOK.md)",
         "9. Take profits off the exchange regularly.",
         "10. Binance: 2FA, anti-phishing code, withdrawal whitelist. Never share or create API keys for the bot.",
         "Your decision — the bot never places trades."]
-COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/help")
+COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/analysts", "/help")
 
 
 def parse(text):
@@ -81,6 +82,9 @@ def build(bot, cmd, now, fmt_time):
         return out or ["🔬 Nothing is being paper-watched right now."]
     if cmd == "/plan":
         return list(PLAN)
+    if cmd == "/analysts":  # REQ-1229: read-only, from the scout's published status (cached, no network here)
+        got = (v.scout_status(now) or {}).get("analysts") or []
+        return [html.escape(str(x), quote=False) for x in got] or ["📺 Analyst watch: nothing scored yet."]
     return list(HELP)
 
 

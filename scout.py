@@ -43,6 +43,9 @@ X_QUERIES = ("(crypto OR bitcoin) (backtest OR backtested) strategy -is:retweet 
 X_ACCOUNTS = ("quantpedia", "QuantConnect", "therobotjames", "KrisAbdelmessih")
 # Scout models: free tier ≈ 20 requests/day EACH (measured: gemini-3.5-flash quota value 20); no "-latest" aliases
 SCOUT_MODEL, SCOUT_FALLBACK = "gemini-3-flash-preview", "gemini-3.5-flash,gemini-3.7-flash,gemini-3.8-flash"
+YT_DAY_UNITS = 9000  # Phase 12: YouTube Data API ledger (the free quota is 10,000 units / day)
+ANALYST_PER_RUN = 6
+P12_PER_RUN = 4  # Phase 12: the user's waiting videos carded per daily run  # analyst videos read per scout run (Gemini free quota shared with the carding)
 X_PRICE = 0.005  # US$ per post read (X pay-per-use, posts returned)
 CRED = {"you": 4, "paper": 3, "site": 3, "github": 2, "substack": 2, "reddit": 1, "pullpush": 1, "medium": 1,
         "telegram": 1, "youtube": 1, "x": 1}
@@ -128,6 +131,7 @@ class Config:
         self.ai_cap = int(num("SCOUT_AI_DAILY_CAP", 80, int))
         self.videos = int(num("SCOUT_VIDEOS", 5, int))
         self.yt_key = env_str("YOUTUBE_API_KEY")
+        self.analysts = env_str("SCOUT_ANALYSTS", "1") != "0"  # Phase 12 analyst watch (on by default)
         self.yt_daily = min(90, int(num("SCOUT_YT_SEARCHES_DAY", 90, int)))
         self.yt_per_run = int(num("SCOUT_YT_SEARCHES_RUN", len(YT_QUERIES), int))
         self.x_token = env_str("X_BEARER_TOKEN")
@@ -503,6 +507,9 @@ VIDEO_TESTED = {  # Phase 11 (REQ-1142 / 1152 / Part G): the user's ideas alread
     "N4zv80t4UYw": "Phase 11 Part E: REJECTED",
     "7VA9zRGtKBw": "Phase 11 Part F: REJECTED",
     "R62PCrAR": "Phase 11 Part G: REJECTED (framework only — the author's system is private)",
+    "e-QmGJU1XYc": "Phase 12 P1 supply/demand: REJECTED",
+    "-4IPHZwse0M": "Phase 12 P2 CHoCH + FVG midpoint: REJECTED (and Phase 11 Part F)",
+    "AYO62d__Bog": "Phase 12 P3 break of structure + daily bias: REJECTED",
 }
 
 
@@ -608,6 +615,9 @@ class Scout:
         if self.d["history"]:
             doc["last_ok"] = self.d["history"][-1].get("date")
         doc["ideas"] = self.idea_statuses()  # Phase 11 /ideas: drop ids and statuses only, never the texts
+        if self.d.get("analysts"):  # Phase 12 /analysts: public analysts' public calls and their scorecards only
+            import analyst_watch as aw
+            doc["analysts"] = aw.report_lines(self.d["analysts"], now or time.time())
         self.store.health(doc)
 
     def idea_statuses(self):
@@ -866,6 +876,10 @@ class Scout:
         for q in YT_QUERIES[:self.cfg.yt_per_run]:
             if y["calls"] >= self.cfg.yt_daily:
                 break
+            try:
+                self.yt_units(100, now)  # Phase 12: one YouTube ledger (≤ 9,000 units/day) for every call
+            except SourceError:
+                break
             y["calls"] += 1  # counted (and saved) before the call
             self.save()
             r = self.get("https://www.googleapis.com/youtube/v3/search", params={
@@ -879,6 +893,10 @@ class Scout:
         stats = {}
         ids = list(vids)
         for k in range(0, len(ids), 50):
+            try:
+                self.yt_units(1, now)
+            except SourceError:
+                break  # keep the paid-for search results, just without view counts
             r = self.get("https://www.googleapis.com/youtube/v3/videos", params={
                 "key": self.cfg.yt_key, "part": "contentDetails,statistics", "id": ",".join(ids[k:k + 50])})
             for v in r.json().get("items", []):
@@ -950,6 +968,146 @@ class Scout:
             self.save()
             if r.status_code != 200:
                 raise SourceError(plain_reason(requests.HTTPError(response=r)))
+
+    # -- Phase 12 analyst watch (REQ-1220..1232)
+    def yt_units(self, n, now):
+        """YouTube Data API ledger: ≤ YT_DAY_UNITS per Pacific day, reserved before the call."""
+        u = self.d.setdefault("yt_units", {})
+        if u.get("day") != pacific_day(now):
+            u.update(day=pacific_day(now), used=0)
+        if u["used"] + n > YT_DAY_UNITS:
+            raise SourceError("YouTube daily units reached")
+        u["used"] += n
+
+    def analyst_uploads(self, st, now):
+        """Uploads of each followed channel from the last 12 months, queued oldest first (spread over days)."""
+        import analyst_watch as aw
+        for a, info in aw.ANALYSTS.items():
+            if not info.get("yt"):
+                continue
+            ch = st.setdefault("channels", {}).get(a)
+            if not ch:
+                self.yt_units(1, now)
+                j = self.get("https://www.googleapis.com/youtube/v3/channels", timeout=20, params={
+                    "part": "contentDetails", "forHandle": info["yt"], "key": self.cfg.yt_key}).json()
+                ch = st["channels"][a] = j["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+            tok, since, new = None, now - aw.BACKFILL_D.get(a, aw.BACKFILL_OTHER_D) * 86400, []
+            for _ in range(10):
+                self.yt_units(1, now)
+                j = self.get("https://www.googleapis.com/youtube/v3/playlistItems", timeout=20, params={
+                    "part": "contentDetails", "playlistId": ch, "maxResults": 50, "key": self.cfg.yt_key,
+                    **({"pageToken": tok} if tok else {})}).json()
+                stop = False
+                for it in j.get("items", []):
+                    vid, pub = it["contentDetails"]["videoId"], it["contentDetails"].get("videoPublishedAt")
+                    t = datetime.fromisoformat(pub.replace("Z", "+00:00")).timestamp() if pub else now
+                    if t < since:
+                        stop = True
+                        break
+                    if vid not in st["seen"] and vid not in {q["id"] for q in st["queue"]}:
+                        new.append({"id": vid, "t": int(t), "analyst": a})
+                tok = j.get("nextPageToken")
+                if stop or not tok:
+                    break
+            # Credible Crypto's backfill first (REQ-1225), then everyone oldest first
+            st["queue"] = sorted(st["queue"] + new, key=lambda q: (q["analyst"] != "CredibleCrypto", q["t"]))
+        bf = st.setdefault("backfill", {})
+        vids = [k for k, v in st["seen"].items() if len(k) == 11]  # YouTube ids (X post ids are longer)
+        bf["total"] = len(vids) + len(st["queue"])
+        bf["done"] = len(vids)
+
+    def src_analysts(self, now=None, per_run=None):
+        """Daily: queue uploads, read up to ANALYST_PER_RUN videos (oldest first) for calls, read the analysts' X posts
+        inside the X budget, and score every open call on Binance prices."""
+        import analyst_watch as aw
+        now = now or time.time()
+        st = self.d.setdefault("analysts", {"calls": [], "seen": {}, "queue": []})
+        if self.cfg.yt_key:
+            try:
+                self.analyst_uploads(st, now)
+            except (SourceError, requests.RequestException, KeyError, IndexError, ValueError) as e:
+                log(f"analyst uploads: {plain_reason(e)} — reading the existing queue")
+        for q in list(st["queue"])[:per_run or ANALYST_PER_RUN]:
+            if self.ai.available(now):
+                break
+            when = datetime.fromtimestamp(q["t"], timezone.utc).strftime("%Y-%m-%d %H:%M")
+            url = f"https://www.youtube.com/watch?v={q['id']}"
+            ans = self.ai.ask([{"file_data": {"file_uri": url}, "video_metadata": {"end_offset": "1800s"}},
+                               {"text": aw.CALL_PROMPT.format(kind="video", when=when)}], 3000)
+            if ans is None:
+                break
+            if "[" not in ans and q.get("tries", 0) < 1:  # unreadable reply (not even an empty list): one retry later
+                q["tries"] = q.get("tries", 0) + 1
+                continue
+            st["calls"] += [aw.make_call(r, q["analyst"], "youtube", url, q["t"]) for r in aw.parse_calls(ans)]
+            st["seen"][q["id"]] = int(now)
+            st["queue"].remove(q)
+        st.setdefault("backfill", {})["done"] = len([k for k in st["seen"] if len(k) == 11])
+        self.analyst_x(st, now)
+        aw.score(st["calls"], lambda u, p: self.get(u, params=p, timeout=20).text, now)
+        aw.update_follow(st, now)
+        self.save()
+
+    def analyst_x(self, st, now):
+        import analyst_watch as aw
+        if not self.cfg.x_token:
+            return
+        x = self.x_month(now)
+        accts = [i["x"] for i in aw.ANALYSTS.values() if i.get("x")]
+        n = min(10 * len(accts), int(math.floor((self.cfg.x_budget - x["spent"]) / X_PRICE + 1e-9)))
+        if n < 10 or self.ai.available(now):
+            return
+        x["spent"] = round(x["spent"] + n * X_PRICE, 4)  # Q-81: reserve and persist BEFORE the call
+        if not self.save(push=True):
+            return
+        r = self.http.get("https://api.x.com/2/tweets/search/recent", timeout=30,
+                          headers={"Authorization": f"Bearer {self.cfg.x_token}"},
+                          params={"query": "(" + " OR ".join(f"from:{a}" for a in accts) + ") -is:retweet -is:reply", "max_results": n,
+                                  "tweet.fields": "created_at,author_id", "expansions": "author_id", "user.fields": "username",
+                                  **({"since_id": st["x_since"]} if st.get("x_since") and
+                                     now * 1000 - ((int(st["x_since"]) >> 22) + 1288834974657) < 6.9 * 86_400_000 else {})})
+        posts = r.json().get("data", []) if r.status_code == 200 else []
+        if r.status_code == 400:
+            st.pop("x_since", None)  # e.g. since_id outside X's 7-day window: next run starts fresh
+        if posts:
+            st["x_since"] = max((p["id"] for p in posts), key=int)
+        x["spent"] = round(x["spent"] - (n - min(n, len(posts))) * X_PRICE, 4)
+        x["posts"] = x.get("posts", 0) + len(posts)
+        users = {u["id"]: u["username"] for u in (r.json().get("includes", {}).get("users", []) if posts else [])}
+        by = {i["x"].lower(): a for a, i in aw.ANALYSTS.items() if i.get("x")}
+        posts = [p for p in posts if p["id"] not in st["seen"]]
+        if not posts:
+            return
+        # one batched AI request for all posts (free quota); each call names the post number it came from
+        body = "\n\n".join(f"Post {i} (published {p['created_at']}):\n{p['text']}" for i, p in enumerate(posts))
+        ans = self.ai.ask([{"text": aw.CALL_PROMPT.format(kind="posts", when="as given per post") +
+                            '\nAdd "post": <post number> to every call.\n\n' + body}], 3000)
+        if ans is None:
+            return
+        for c in aw.parse_calls(ans):
+            if type(c.get("post")) is int and 0 <= c["post"] < len(posts):
+                p = posts[c["post"]]
+                t = datetime.fromisoformat(p["created_at"].replace("Z", "+00:00")).timestamp()
+                a = by.get(users.get(p.get("author_id"), "").lower(), "CredibleCrypto")
+                st["calls"].append(aw.make_call(c, a, "x", f"https://x.com/i/status/{p['id']}", t))
+        for p in posts:
+            st["seen"][p["id"]] = int(now)
+
+    def p12_videos(self, now):
+        """Phase 12 REQ-1205: the user's shared videos still 'waiting' (Gemini quota) are carded by the daily job."""
+        import phase12_videos as pv
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lab_meta", "phase12_queue.json")
+        if not os.path.exists(p):
+            return
+        st = self.d.setdefault("p12", {})
+        for vid in [v for v in json.load(open(p)) if v not in st][:P12_PER_RUN]:
+            if self.ai.available(now):
+                break
+            ans = self.ai.ask([{"file_data": {"file_uri": f"https://www.youtube.com/watch?v={vid}"},
+                                "video_metadata": {"end_offset": "1200s"}}, {"text": pv.PROMPT}], 3000)
+            if ans is None:
+                break
+            st[vid] = pv.parse(ans) or {"summary": "unreadable reply"}
 
     def resolve(self, url):
         """Real page behind a wrapper link: youtu.be → youtube.com/watch (no fetch); others follow redirects, and if
@@ -1103,6 +1261,7 @@ class Scout:
         self.make_cards()
         n1 = sum(1 for i in self.d["items"].values() if not i["carded"])
         log(f"daily carding: {n0 - n1} items handled, {n1} still queued, AI: {self.ai.available() or 'ok'}")
+        self.analyst_daily(time.time())  # after the user's own drops: they get today's quota first
         self.save(push=True)
         return 0
 
@@ -1183,6 +1342,17 @@ class Scout:
              f" · disproven elsewhere {cnt('disproven')} · needs other data {cnt('not_testable')})"]
         L += [f"⚠️ couldn't read {wr.esc(h)} — send the text or a screenshot description instead"
               for h in self.d.pop("unreadable", [])]
+        if self.d.get("analysts"):
+            import analyst_watch as aw
+            L += [""] + [wr.esc(x) for x in aw.report_lines(self.d["analysts"], time.time())]
+        if self.d.get("p12"):
+            n = len(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lab_meta", "phase12_queue.json"))))
+            L.append(f"📼 Your shared videos: {len(self.d['p12'])} of {n} waiting ones read by the daily job")
+            import phase12_report as pr  # REQ-1202/1203: each read card with its strategy group and tag
+            for vid, c in list(self.d["p12"].items())[-8:]:
+                g = pr.GROUPS[pr.VIDEO_GROUP.get(vid, "EDU")]
+                L.append(wr.esc(f"  • youtu.be/{vid}: {str(c.get('summary', ''))[:120]} — {c.get('timeframe') or '?'} — "
+                                f"{g[0]}: {g[1]}" + (" — says it works on 4h/daily" if c.get("higher_tf_ok") else "")))
         tested = [cards[i] for i in r["tested"] if i in cards]
         L.append(f"🧪 Tested this week: {len(tested)} cards, {self.week_trials()} of {self.cfg.weekly_trials} trials"
                  + (":" if tested else ""))
@@ -1235,12 +1405,23 @@ class Scout:
             log(f"Telegram: {type(e).__name__}")
             return False
 
+    def analyst_daily(self, now):
+        """Phase 12: every run (daily light job included) — waiting shared videos, analyst backfill, call scoring."""
+        if not self.cfg.analysts:
+            return
+        try:
+            self.p12_videos(now)
+            self.src_analysts(now)
+        except Exception as e:
+            log(f"analyst watch: {plain_reason(e)}")
+
     # -- run
     def run(self, now=None):
         if self.store.locked:
             log("scout memory locked (wrong DATA_KEY?) — not running")
             return 2
         now = now or time.time()
+        self.analyst_daily(now)
         wk = week_key(now)
         r = self.d["run"]
         if r.get("week") and r.get("week") != wk and r.get("stage") not in (None, "done"):

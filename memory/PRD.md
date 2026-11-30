@@ -103,3 +103,8 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - Part D: PLAYBOOK.md, ACCOUNT_USD / RISK_PCT / MAX_LEVERAGE settings, trade tickets (ticket.py, shared liq_math.py) only for ✅ Ready strategies.
 - Part E/F: the user's two videos (Bollinger reversal candle; SMC/ICT): 6 + 6 trials on 4h/1d, both REJECTED, and the links are tagged "already tested". Trials now 1,336.
 - Part G: the TradingView "65 strategies" framework (W3 pullback 4h + 1d, W5 rule regime, half at 1R → breakeven → 3×ATR runner, 14 d): 4 trials, REJECTED (trials now 1,340). Idea drops resolve share.google / goo.gl / t.co / bit.ly / youtu.be links, and unreadable pages are listed in the SCOUT REPORT.
+
+## Phase 12 (2026-11-30)
+- Part A: 31 shared videos — metadata via YouTube Data API; transcripts are blocked from the pod (cloud IP); Gemini video reading carded 5 before the free daily quota ran out, the other 26 are "waiting" (lab_meta/phase12_queue.json, read by the daily scout job). 8 distinct strategies tagged (phase12_report.py).
+- Part B: 8 hash-locked trials (rules_p12.json; 1,340 → 1,348): P1 supply/demand + structure (TradingLab, daily), P2 CHoCH + FVG midpoint 4R, P3 break of structure + daily bias on 4h. All REJECTED (both readings); closest P1 1d 2.5R.
+- Part C: Analyst Watch (analyst_watch.py + scout.py): Credible Crypto (YouTube + X) and 6 tracker-picked analysts (YouTube), call extraction (primary scenario only), Binance 1h scoring with no look-ahead, matched random-caller baseline, ranking/genuine/follow thresholds, 📺 ANALYST WATCH report section, /analysts command. First scorecard: 0 scorable calls (100 X posts had no concrete calls; videos wait for Gemini quota).
