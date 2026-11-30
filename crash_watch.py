@@ -48,16 +48,16 @@ def scan(st, now, falls, oi, th, top):
     st["sent"] = [t for t in st["sent"] if now - t <= 86400 + 3600]
     if sum(1 for t in st["sent"] if now - t < 3600) >= MAX_PER_HOUR:
         return None
-    wide = sorted((b for b in top if b in falls and falls[b][0] <= -th["market"]), key=lambda b: falls[b][0])
+    wide = sorted((b for b in top if b in falls and falls[b][0] <= -th["market"]), key=lambda b: (falls[b][0], b))
     hits = [b for b in falls if (b in top or b in BIG) and falls[b][0] <= -thr_for(b, th)
             and _cool_ok(st, b, falls[b][1], thr_for(b, th), now)]
     if len(wide) >= th["count"] and now - st.get("market_t", 0) >= COOLDOWN:
         # one message for the whole crash: also the coins past their own bar but not the market bar (BTC −4%)
-        both = sorted(set(wide) | set(hits), key=lambda b: falls[b][0])
+        both = sorted(set(wide) | set(hits), key=lambda b: (falls[b][0], b))  # name breaks ties: same text every run
         return "market", [_item(b, falls, oi) for b in both]
     if not hits:
         return None
-    return "coins", [_item(b, falls, oi) for b in sorted(hits, key=lambda b: falls[b][0])]
+    return "coins", [_item(b, falls, oi) for b in sorted(hits, key=lambda b: (falls[b][0], b))]
 
 
 def _item(b, falls, oi):

@@ -43,9 +43,13 @@ X_ACCOUNTS = ("quantpedia", "QuantConnect", "therobotjames", "KrisAbdelmessih")
 # Scout models: free tier ≈ 20 requests/day EACH (measured: gemini-3.5-flash quota value 20); no "-latest" aliases
 SCOUT_MODEL, SCOUT_FALLBACK = "gemini-3-flash-preview", "gemini-3.5-flash,gemini-3.7-flash,gemini-3.8-flash"
 X_PRICE = 0.005  # US$ per post read (X pay-per-use, posts returned)
-CRED = {"paper": 3, "site": 3, "github": 2, "reddit": 1, "youtube": 1, "x": 1}
+CRED = {"you": 4, "paper": 3, "site": 3, "github": 2, "reddit": 1, "youtube": 1, "x": 1}
 SRC_NAMES = {"github": "GitHub", "paper": "Papers", "reddit": "Reddit", "site": "Testing sites", "youtube": "YouTube",
-             "x": "X"}
+             "x": "X", "you": "From you"}
+EXIT_KITS = ({"stop_atr": 2.0, "target_r": 3.0, "trail_atr": None, "hold": 14},  # REQ-940, pre-registered
+             {"stop_atr": None, "target_r": None, "trail_atr": 3.0, "hold": 30},
+             {"stop_atr": None, "target_r": None, "trail_atr": None, "hold": 7})
+KIT_NAMES = ("2×ATR stop + 3R target + 14-day", "3×ATR trailing", "7-day time exit")
 PAPER_ONLY = "Paper only — nothing here is ready for real money yet."
 STATUS_TXT = {"testable": "testable", "not_concrete": "not a concrete rule", "too_fast": "too fast for us"}
 # Strategies already tested in Phases 2–7 (fingerprint = timeframe + building-block families with periods)
@@ -338,6 +342,8 @@ RX_SLOW = _Rx(r"\b(4h|4[- ]hour|daily|1d|weekly|swing|days|multi[- ]day|position
 def prefilter(it):
     """(keep, reason) from regex screens only. Items that state concrete rules are always kept."""
     t = f"{it.get('title', '')}\n{it.get('text', '')}"
+    if it.get("src") == "you":
+        return True, "kept: from you"
     if RX_RULE.search(t) and RX_IND.search(t):
         return True, "kept: concrete rule terms"
     if RX_JUNK.search(t):
@@ -427,12 +433,18 @@ def make_card(o, item):
          "side": o.get("side") if o.get("side") in ("long", "short", "both") else "?",
          **{k: str(o.get(k) or "")[:400] for k in ("timeframe", "hold", "entry", "exit", "claimed")},
          "concrete": o.get("concrete") is True, "site_verdict": o.get("site_verdict") if item["src"] == "site" else None,
-         "items": [item["id"]], "sources": [item["url"]], "created": int(time.time())}
+         "items": [item["id"]], "sources": [item["url"]], "created": int(time.time()), "from_you": bool(item.get("from_you"))}
     tfm, hd = o.get("tf_minutes"), o.get("hold_days_min")
     fast = (isinstance(tfm, (int, float)) and not isinstance(tfm, bool) and 0 < tfm < 240) or \
            (isinstance(hd, (int, float)) and not isinstance(hd, bool) and 0 <= hd < 1)
     needs = [str(x)[:40] for x in (o.get("needs") or []) if isinstance(x, str)][:3]
     c["rule"], why = None, None
+    r0 = o.get("rule")
+    ex = r0.get("exit") if isinstance(r0, dict) else "x"  # a malformed exit (list, number…) stays rejected
+    if isinstance(r0, dict) and (ex is None or (isinstance(ex, dict) and not ex.get("hold_days"))) \
+            and (r0.get("long") or r0.get("short")):
+        o = dict(o, rule=dict(r0, exit={"hold_days": 14}))  # entry-only: tested with the 3 exit kits (REQ-940)
+        c["entry_only"] = True
     if o.get("rule") is not None:
         try:
             c["rule"] = sr.validate(o["rule"])
@@ -795,9 +807,56 @@ class Scout:
             if r.status_code != 200:
                 raise SourceError(plain_reason(requests.HTTPError(response=r)))
 
+    def ingest_inbox(self):
+        """Idea drops uploaded encrypted by the live bot (scout/inbox/*.json.enc): text kept as data only."""
+        d = os.path.join(self.store.dir, "inbox")
+        if not os.path.isdir(d):
+            return 0
+        n = 0
+        for f in sorted(os.listdir(d)):
+            fp = os.path.join(d, f)
+            if self.key is None and f.endswith(".enc"):
+                continue  # no DATA_KEY here: leave the encrypted drops for a correctly configured run
+            try:
+                drop = json.loads(datalock.read_plain(fp, self.key))
+                if not isinstance(drop, dict):
+                    raise ValueError("drop is not an object")
+                text = str(drop.get("text", ""))[:4000]
+                links = [u for u in drop.get("links", []) if isinstance(u, str) and u.startswith(("http://", "https://"))]
+                url = links[0] if links else f"drop:{drop.get('id')}"
+                body = text
+                host = re.sub(r"^https?://", "", url).split("/")[0].split(":")[0].lower()
+                yt = host in ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be")
+                if links and not yt:
+                    try:
+                        body += "\n---\n" + html_text(self.get(url, timeout=25).text)[:5000]
+                    except requests.RequestException:
+                        pass
+                elif links and not self.ai.available():
+                    ans = self.ai.ask([{"file_data": {"file_uri": url}}, {"text": "List the exact trading rules this "
+                                       "video teaches (timeframe, entry, exit, hold, results claimed). Max 200 words."}], 1500)
+                    body += f"\n[Gemini read the video] {ans}" if ans else ""
+                if self.add_item("you", url, text[:100], body, {"from_you": True}):
+                    n += 1
+                else:  # already known: keep it, but mark it as yours and let it be carded/reported again (REQ-944)
+                    it = self.d["items"].get(item_id(url)) or next(
+                        (i for i in self.d["items"].values() if url in i.get("also", [])), None)
+                    if it:
+                        it.update(from_you=True, carded=False)
+                        for c in self.d["cards"].values():
+                            if it["id"] in c["items"]:
+                                c["from_you"] = True
+                                self.d["fresh_cards"] = sorted(set(self.d.get("fresh_cards", [])) | {c["id"]})
+            except (datalock.LockError, ValueError, OSError, KeyError, TypeError, AttributeError):
+                pass
+            finally:
+                if os.path.exists(fp):
+                    os.remove(fp)
+        return n
+
     def collect(self):
         r = self.d["run"]
-        plan = [("github", self.src_github), ("paper", self.src_paper), ("reddit", self.src_reddit)] + \
+        plan = [("you", self.ingest_inbox), ("github", self.src_github), ("paper", self.src_paper), ("reddit", self.src_reddit)] + \
                [(f"site:{d}", (lambda d=d: self.src_site(d))) for d in SITES] + \
                [("youtube", self.src_youtube), ("x", self.src_x)]
         for name, fn in plan:
@@ -854,6 +913,7 @@ class Scout:
             return 2
         if not self.d["run"]:
             self.d["run"] = {"stage": None}
+        self.ingest_inbox()
         n0 = sum(1 for i in self.d["items"].values() if not i["carded"])
         self.make_cards()
         n1 = sum(1 for i in self.d["items"].values() if not i["carded"])
@@ -879,7 +939,8 @@ class Scout:
             started = [e for e in self.d["ledger"] if e["card"] == c["id"]]
             if left <= 0 and not started:
                 break
-            cmb = [e["combo"] for e in started] or scout_lab.combos(c["rule"], min(4, left))
+            kits = c.get("entry_only")
+            cmb = [e["combo"] for e in started] or (list(EXIT_KITS[:left]) if kits else scout_lab.combos(c["rule"], min(4, left)))
             if not cmb:
                 break
             if not started:  # REQ-831/JRN-229: trials are counted when they START (a crash can't hide or repeat them)
@@ -891,8 +952,19 @@ class Scout:
                 if not self.d["sr_trials"]:
                     self.d["sr_trials"] = self.lab.prior_sr()
             try:
-                res, srs = (self.tester or scout_lab.test_card)(self.lab, c, cmb, self.total_trials(),
-                                                                self.d["sr_trials"])
+                if kits:  # each kit is its own trial with its own result page
+                    runs = [(self.tester or scout_lab.test_card)(self.lab, c, [k], self.total_trials(), self.d["sr_trials"])
+                            for k in cmb]
+                    for (rk, _), k in zip(runs, cmb):
+                        self.store.page(f"{c['id']}-kit{EXIT_KITS.index(k) + 1}", scout_lab.page(c, rk))
+                    best = max(range(len(runs)), key=lambda i: (runs[i][0]["verdict"] == "PASS v2", runs[i][0].get("dsr", 0)))
+                    res, srs = runs[best][0], [x for _, sr_ in runs for x in sr_]
+                    res = dict(res, kits=[{"kit": KIT_NAMES[EXIT_KITS.index(k)], "verdict": rk["verdict"],
+                                           "dsr": rk.get("dsr", 0), "avg": rk.get("u", {}).get("avg")}
+                                          for (rk, _), k in zip(runs, cmb)])
+                else:
+                    res, srs = (self.tester or scout_lab.test_card)(self.lab, c, cmb, self.total_trials(),
+                                                                    self.d["sr_trials"])
             except Exception as e:  # one broken card must not block the week; its trials stay counted
                 log(f"card {c['id']}: test failed ({type(e).__name__})")
                 res, srs = {"verdict": f"error ({type(e).__name__})", "fails": ["lab error"], "u": {}, "dsr": 0.0,
@@ -940,6 +1012,14 @@ class Scout:
         q = rank(cards)
         L.append(f"⏭️ Queued for next week: {len(q)} card(s)" + (f" — {wr.esc(', '.join(c['name'] for c in q[:3]))}"
                                                                  if q else ""))
+        picks = (q + near)[:3]
+        if picks:
+            L.append("⭐ Top picks:")
+            for i, c in enumerate(picks, 1):
+                st_ = c["result"]["verdict"] + " (near miss)" if c.get("result") else "untested"
+                L.append(f"{i}. {wr.esc(c['name'])} — {st_} — {wr.esc(c['url'])}")
+        for c in [c for c in cards.values() if c.get("from_you") and (c["id"] in r["new_cards"] or c["id"] in r["tested"])]:
+            L.append(f"💡 From you: {wr.esc(c['name'])} — {wr.esc(status_text(c))}")
         for w in self.d["watch"]:
             if not w.get("reported"):
                 L.append(f"🧪 New candidate: {wr.esc(w['name'])} — passed the 6-year test, now paper-watching. "
