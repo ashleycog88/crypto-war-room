@@ -84,6 +84,7 @@ def update(st, cards, now, coins, get_klines):
     for cid, c in live.items():
         w = st["cards"].setdefault(cid, {"name": c["name"], "started": int(now), "open": {}, "closed": [], "n": 0,
                                          "tot": 0.0, "announced": False, "paths": c["paths"], "seen": {}})
+        w["lev"] = c.get("rec_lev") or w.get("lev") or 1  # lab-recommended leverage for tickets (1x if none)
         rule, ex = c["rule"], c["rule"]["exit"]
         for coin, (s, nxt) in data.items():
             t = w["open"].get(coin)
@@ -120,7 +121,7 @@ def due(st, now):
     return not st or (now * 1000 - 120_000) // H4 > (st.get("last_ok", 0) * 1000 - 120_000) // H4
 
 
-def summary_lines(st, now):
+def summary_lines(st, now, cfg=None):
     out = []
     for w in (st or {}).get("cards", {}).values():
         name = w["name"]
@@ -138,4 +139,9 @@ def summary_lines(st, now):
             out.append(f"⚠️ {name} is doing worse than its test — not ready")
         elif rng and days >= 30 and w["n"] >= 10:
             out.append(f"✅ Ready for a small real-money trial: {name}")
+            if cfg is not None:  # REQ-1132: every signal of a ready strategy in the last day gets a ticket
+                import ticket
+                for coin, t in sorted(w.get("open", {}).items()):
+                    if t.get("stop") and now * 1000 - t["entry_t"] < 86_400_000:
+                        out += ticket.lines(name, coin, t["side"], t["entry"], t["stop"], cfg, w.get("lev") or 1)
     return out

@@ -563,7 +563,8 @@ def run():
     for k, v in judged.items():
         log(k, v["verdict"], v.get("n"), f"avg {v.get('u', {}).get('avg')}", f"dsr {v.get('dsr', 0):.2f}")
     out = {"n_trials": n_trials, "q100_violations": q100, "gap": gstat, "stand_aside": sa, "judged": judged,
-           "rule_keys": list(rules), "port_keys": list(port_tr)}
+           "rule_keys": list(rules), "port_keys": list(port_tr),
+           "sr_trials": sr_trials}  # Phase 11 adds its trials on top of these
     json.dump(out, open(os.path.join(OUT, "rules.json"), "w"), default=float)
     write_notes(res, judged)
     return out

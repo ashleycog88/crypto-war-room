@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.robotparser
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -43,9 +44,18 @@ X_ACCOUNTS = ("quantpedia", "QuantConnect", "therobotjames", "KrisAbdelmessih")
 # Scout models: free tier ≈ 20 requests/day EACH (measured: gemini-3.5-flash quota value 20); no "-latest" aliases
 SCOUT_MODEL, SCOUT_FALLBACK = "gemini-3-flash-preview", "gemini-3.5-flash,gemini-3.7-flash,gemini-3.8-flash"
 X_PRICE = 0.005  # US$ per post read (X pay-per-use, posts returned)
-CRED = {"you": 4, "paper": 3, "site": 3, "github": 2, "reddit": 1, "youtube": 1, "x": 1}
-SRC_NAMES = {"github": "GitHub", "paper": "Papers", "reddit": "Reddit", "site": "Testing sites", "youtube": "YouTube",
-             "x": "X", "you": "From you"}
+CRED = {"you": 4, "paper": 3, "site": 3, "github": 2, "substack": 2, "reddit": 1, "pullpush": 1, "medium": 1,
+        "telegram": 1, "youtube": 1, "x": 1}
+SRC_NAMES = {"github": "GitHub", "paper": "Papers", "reddit": "Reddit", "pullpush": "Reddit archive (PullPush)",
+             "medium": "Medium", "substack": "Substack", "telegram": "Telegram channels", "site": "Testing sites",
+             "youtube": "YouTube", "x": "X", "you": "From you"}
+REDDIT_CLOSED = "Reddit no longer gives new free access"  # new API keys closed 2026-10-31; keyless .json/.rss blocked
+# Phase 11 (REQ-1121): free discussion sources instead of Reddit, all RSS / public previews, robots.txt respected
+MEDIUM_TAGS = ("algorithmic-trading", "crypto-trading-strategy", "quantitative-trading")
+SUBSTACKS = ("www.quantitativo.com", "www.quantseeker.com", "www.algos.org", "robotjames.substack.com",
+             "moontowermeta.com")  # crypto / systematic-quant writers with public research posts
+TG_CHANNELS = ("quantpedia", "glassnode", "cryptoquant_official", "kaikodata", "amberdata")  # quant / on-chain research
+PULLPUSH_SUBS = ("algotrading", "quant")
 EXIT_KITS = ({"stop_atr": 2.0, "target_r": 3.0, "trail_atr": None, "hold": 14},  # REQ-940, pre-registered
              {"stop_atr": None, "target_r": None, "trail_atr": 3.0, "hold": 30},
              {"stop_atr": None, "target_r": None, "trail_atr": None, "hold": 7})
@@ -489,6 +499,33 @@ def merge_card(cards, c):
     return old
 
 
+VIDEO_TESTED = {  # Phase 11 (REQ-1142 / 1152 / Part G): the user's ideas already tested by the lab, by video / post id
+    "N4zv80t4UYw": "Phase 11 Part E: REJECTED",
+    "7VA9zRGtKBw": "Phase 11 Part F: REJECTED",
+    "R62PCrAR": "Phase 11 Part G: REJECTED (framework only — the author's system is private)",
+}
+
+
+def video_hit(c):
+    urls = " ".join([c.get("url") or ""] + list(c.get("sources") or []))
+    return next((v for k, v in VIDEO_TESTED.items() if k in urls), None)
+
+
+WRAPPERS = ("share.google", "goo.gl", "t.co", "bit.ly", "youtu.be")  # REQ-1162: link wrappers resolved before carding
+WRAP_SKIP = ("google.", "gstatic.", "googleusercontent.", "share.google", "goo.gl", "t.co", "schema.org", "w3.org")
+LOGIN_RX = re.compile(r"\b(sign in|log in|login|create an account|subscribe to continue)\b", re.I)
+
+
+def skip_host(h):
+    """Google / wrapper hosts: whole host or dot-suffix for domains ('t.co' must not match 'reddit.com'); prefix
+    entries ('google.', 'gstatic.') match any of their country / service domains."""
+    return any((h.startswith(k) or f".{k}" in f".{h}") if k.endswith(".") else (h == k or h.endswith("." + k)) for k in WRAP_SKIP)
+
+
+def host_of(url):
+    return re.sub(r"^https?://", "", url).split("/")[0].split(":")[0].lower()
+
+
 def tag_all(cards):
     """'already tested' (Phases 2–7 or earlier scout tests) and 'already disproven elsewhere: <site>'."""
     dis = [(fingerprint(c["rule"]), c["url"].split("/")[2] if "//" in c["url"] else c["url"])
@@ -497,6 +534,9 @@ def tag_all(cards):
             if c.get("result")]
     for c in cards.values():
         c["seen"] = len({norm_url(u) for u in c["sources"]})
+        if (v := video_hit(c)) and not c.get("result"):
+            c["status"], c["detail"] = "already_tested", v
+            continue
         if c["status"] not in ("testable", "tested", "already_tested", "disproven") or c.get("result"):
             continue
         fp = fingerprint(c["rule"])
@@ -567,7 +607,25 @@ class Scout:
                "stage": r.get("stage"), "encrypted": self.key is not None, "locked": self.store.locked}
         if self.d["history"]:
             doc["last_ok"] = self.d["history"][-1].get("date")
+        doc["ideas"] = self.idea_statuses()  # Phase 11 /ideas: drop ids and statuses only, never the texts
         self.store.health(doc)
+
+    def idea_statuses(self):
+        out = []
+        for it in self.d["items"].values():
+            if not it.get("drop_id"):
+                continue
+            c = next((c for c in self.d["cards"].values() if it["id"] in c.get("items", [])), None)
+            if c and c.get("result"):
+                st = f"tested: {(c.get('result') or {}).get('verdict', '?')}"
+            elif c:
+                st = {"too_fast": "carded: too fast to test", "not_concrete": "carded: not concrete enough",
+                      "already_tested": f"already tested ({c.get('detail', '')})",
+                      "disproven": f"already disproven: {c.get('detail', '')}"}.get(c.get("status"), "carded: waiting for a test")
+            else:
+                st = "queued"
+            out.append({"drop": it["drop_id"], "status": st})
+        return out[-30:]
 
     # -- items
     def add_item(self, src, url, title, text, extra=None):
@@ -635,6 +693,9 @@ class Scout:
                           re.sub(r"\s+", " ", e.findtext("a:title", "", ns)), e.findtext("a:summary", "", ns))
 
     def src_reddit(self):
+        raise SourceError(REDDIT_CLOSED)  # REQ-1120: no retries against blocked endpoints
+
+    def src_reddit_legacy(self):  # kept for reference only (not in the plan): Reddit's old keyless feeds
         blocked = []
         for sub in REDDIT:
             try:
@@ -656,11 +717,94 @@ class Scout:
         if len(blocked) == len(REDDIT):
             raise SourceError(blocked[0])
 
+    def _rss(self, src, url):
+        """One RSS/Atom feed → items (title + summary as data); robots.txt and the polite delay apply."""
+        dom = url.split("/")[2]
+        rp = self._robots(dom)
+        if not rp.can_fetch(UA, url):
+            raise SourceError("robots.txt disallows")
+        r = self.get(url, timeout=20)
+        time.sleep(max(self.cfg.site_delay, float(rp.crawl_delay(UA) or 0)))
+        n, tag = 0, lambda e: e.tag.split("}")[-1]
+        for e in ET.fromstring(r.content).iter():
+            if tag(e) not in ("item", "entry"):
+                continue
+            kids = {tag(k): k for k in e}
+            link = kids.get("link")
+            u = ((link.text or link.get("href")) if link is not None else "") or ""
+            body = " ".join((kids[k].text or "") for k in ("description", "summary", "encoded", "content") if k in kids)
+            n += bool(self.add_item(src, u.strip(), (kids["title"].text or "") if "title" in kids else "", html_text(body)[:6000]))
+        return n
+
+    def _many(self, src, urls):
+        bad = []
+        for u in urls:
+            try:
+                self._rss(src, u)
+            except Exception as e:
+                bad.append(plain_reason(e))
+        if len(bad) == len(urls):
+            raise SourceError(bad[0])
+
+    def src_medium(self):
+        self._many("medium", [f"https://medium.com/feed/tag/{t}" for t in MEDIUM_TAGS])
+
+    def src_substack(self):
+        self._many("substack", [f"https://{d}/feed" for d in SUBSTACKS])
+
+    def src_telegram(self):
+        """Public channel previews (t.me/s/<channel>): each post is one item, link t.me/<channel>/<id>."""
+        bad = []
+        for ch in TG_CHANNELS:
+            try:
+                rp = self._robots("t.me")
+                url = f"https://t.me/s/{ch}"
+                if not rp.can_fetch(UA, url):
+                    raise SourceError("robots.txt disallows")
+                page = self.get(url, timeout=20).text
+                for post, body in re.findall(r'data-post="([^"]+)".*?tgme_widget_message_text[^>]*>(.*?)</div>', page, re.S):
+                    text = html_text(body)
+                    self.add_item("telegram", f"https://t.me/{post}", text[:100], text[:6000])
+                time.sleep(max(self.cfg.site_delay, float(rp.crawl_delay(UA) or 0)))
+            except Exception as e:
+                bad.append(plain_reason(e))
+        if len(bad) == len(TG_CHANNELS):
+            raise SourceError(bad[0])
+
+    def src_pullpush(self):
+        """REQ-1122 best effort: PullPush's free Reddit archive (r/algotrading, r/quant), only when it answers."""
+        bad = []
+        if not self._robots("api.pullpush.io").can_fetch(UA, "https://api.pullpush.io/reddit/search/submission/"):
+            raise SourceError("robots.txt disallows")
+        for sub in PULLPUSH_SUBS:
+            try:
+                r = self.get("https://api.pullpush.io/reddit/search/submission/",
+                             params={"subreddit": sub, "size": 25, "sort": "desc", "sort_type": "score",
+                                     "after": int(time.time()) - 7 * 86400}, timeout=25)
+                for p in r.json().get("data") or []:
+                    if p.get("permalink"):
+                        self.add_item("pullpush", "https://www.reddit.com" + p["permalink"], p.get("title", ""),
+                                      p.get("selftext", "")[:6000])
+                time.sleep(max(2.0, self.cfg.site_delay))
+            except Exception as e:
+                bad.append(plain_reason(e))
+        if len(bad) == len(PULLPUSH_SUBS):
+            raise SourceError(bad[0])
+
     def _robots(self, dom):
+        cache = self.__dict__.setdefault("_rp_cache", {})
+        if dom not in cache:
+            cache[dom] = self._robots_fetch(dom)
+        return cache[dom]
+
+    def _robots_fetch(self, dom):
         rp = urllib.robotparser.RobotFileParser()
         try:
             r = self.http.get(f"https://{dom}/robots.txt", timeout=15)
-            rp.parse(r.text.splitlines() if r.status_code == 200 else [])
+            if r.status_code in (401, 403):
+                rp.disallow_all = True  # like RobotFileParser.read(): a forbidden robots.txt means "keep out"
+            else:
+                rp.parse(r.text.splitlines() if r.status_code == 200 else [])
         except requests.RequestException as e:
             raise SourceError(plain_reason(e))
         return rp
@@ -807,6 +951,44 @@ class Scout:
             if r.status_code != 200:
                 raise SourceError(plain_reason(requests.HTTPError(response=r)))
 
+    def resolve(self, url):
+        """Real page behind a wrapper link: youtu.be → youtube.com/watch (no fetch); others follow redirects, and if
+        the reply is still a Google / wrapper page, take the first outside link in its HTML (share.google's q=…)."""
+        h = host_of(url)
+        if h not in WRAPPERS:
+            return url
+        if h == "youtu.be":
+            vid = re.sub(r"^https?://youtu\.be/", "", url).split("?")[0].split("/")[0]
+            return f"https://www.youtube.com/watch?v={vid}" if vid else url
+        try:
+            r = self.get(url, timeout=20)
+        except requests.RequestException:
+            return url
+        final = getattr(r, "url", "") or url
+        if not skip_host(host_of(final)):
+            return final
+        q = re.search(r"[?&](?:q|url)=(https?%3A%2F%2F[^&\"'\s<>]+|https?://[^&\"'\s<>]+)", final + " " + (r.text or ""))
+        if q and not skip_host(host_of(urllib.parse.unquote(q.group(1)))):
+            return urllib.parse.unquote(q.group(1))
+        out = next((u for u in re.findall(r"https?://[^\"'<>\s\\]+", r.text or "") if not skip_host(host_of(u))), None)
+        return out or url
+
+    def read_page(self, url):
+        """(text, None) or ("", reason) — robots.txt, a block (401/403/429/451/503) or a login wall (REQ-1163)."""
+        h = host_of(url)
+        try:
+            if not self._robots(h).can_fetch(UA, url):
+                return "", "robots.txt"
+            r = self.http.get(url, timeout=25)
+        except (requests.RequestException, SourceError):
+            return "", "block"
+        if r.status_code in (401, 403, 429, 451, 503) or r.status_code >= 400:
+            return "", "block"
+        text = html_text(r.text)
+        if len(text) < 600 and LOGIN_RX.search(text):
+            return "", "login wall"
+        return text, None
+
     def ingest_inbox(self):
         """Idea drops uploaded encrypted by the live bot (scout/inbox/*.json.enc): text kept as data only."""
         d = os.path.join(self.store.dir, "inbox")
@@ -822,27 +1004,28 @@ class Scout:
                 if not isinstance(drop, dict):
                     raise ValueError("drop is not an object")
                 text = str(drop.get("text", ""))[:4000]
-                links = [u for u in drop.get("links", []) if isinstance(u, str) and u.startswith(("http://", "https://"))]
+                links = [self.resolve(u) for u in drop.get("links", []) if isinstance(u, str) and u.startswith(("http://", "https://"))]
                 url = links[0] if links else f"drop:{drop.get('id')}"
                 body = text
                 host = re.sub(r"^https?://", "", url).split("/")[0].split(":")[0].lower()
                 yt = host in ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be")
                 if links and not yt:
-                    try:
-                        body += "\n---\n" + html_text(self.get(url, timeout=25).text)[:5000]
-                    except requests.RequestException:
-                        pass
+                    page, why = self.read_page(url)
+                    if why:
+                        self.d["unreadable"] = sorted(set(self.d.get("unreadable", [])) | {host.replace("www.", "")})
+                        log(f"idea drop: couldn't read {host} ({why})")
+                    body += "\n---\n" + page[:5000] if page else ""
                 elif links and not self.ai.available():
                     ans = self.ai.ask([{"file_data": {"file_uri": url}}, {"text": "List the exact trading rules this "
                                        "video teaches (timeframe, entry, exit, hold, results claimed). Max 200 words."}], 1500)
                     body += f"\n[Gemini read the video] {ans}" if ans else ""
-                if self.add_item("you", url, text[:100], body, {"from_you": True}):
+                if self.add_item("you", url, text[:100], body, {"from_you": True, "drop_id": str(drop.get("id"))}):
                     n += 1
                 else:  # already known: keep it, but mark it as yours and let it be carded/reported again (REQ-944)
                     it = self.d["items"].get(item_id(url)) or next(
                         (i for i in self.d["items"].values() if url in i.get("also", [])), None)
                     if it:
-                        it.update(from_you=True, carded=False)
+                        it.update(from_you=True, carded=False, drop_id=str(drop.get("id")))
                         for c in self.d["cards"].values():
                             if it["id"] in c["items"]:
                                 c["from_you"] = True
@@ -856,7 +1039,9 @@ class Scout:
 
     def collect(self):
         r = self.d["run"]
-        plan = [("you", self.ingest_inbox), ("github", self.src_github), ("paper", self.src_paper), ("reddit", self.src_reddit)] + \
+        plan = [("you", self.ingest_inbox), ("github", self.src_github), ("paper", self.src_paper), ("reddit", self.src_reddit),
+                ("pullpush", self.src_pullpush), ("medium", self.src_medium), ("substack", self.src_substack),
+                ("telegram", self.src_telegram)] + \
                [(f"site:{d}", (lambda d=d: self.src_site(d))) for d in SITES] + \
                [("youtube", self.src_youtube), ("x", self.src_x)]
         for name, fn in plan:
@@ -996,6 +1181,8 @@ class Scout:
              f"🃏 New cards: {len(new)} · testable: {sum(1 for c in new if c['status'] in ('testable', 'tested'))} "
              f"(too fast {cnt('too_fast')} · not concrete {cnt('not_concrete')} · already tested {cnt('already_tested')}"
              f" · disproven elsewhere {cnt('disproven')} · needs other data {cnt('not_testable')})"]
+        L += [f"⚠️ couldn't read {wr.esc(h)} — send the text or a screenshot description instead"
+              for h in self.d.pop("unreadable", [])]
         tested = [cards[i] for i in r["tested"] if i in cards]
         L.append(f"🧪 Tested this week: {len(tested)} cards, {self.week_trials()} of {self.cfg.weekly_trials} trials"
                  + (":" if tested else ""))

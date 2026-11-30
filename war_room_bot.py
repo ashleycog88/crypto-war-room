@@ -185,7 +185,8 @@ SETTINGS = {
     "CRASH_ALT_PCT": ("c", "crash_alt", _num(0.5, 80)), "CRASH_MARKET_PCT": ("c", "crash_market", _num(0.5, 50)),
     "CRASH_MARKET_COUNT": ("c", "crash_count", _num(2, 300, True)), "CRASH_OI_PCT": ("c", "crash_oi", _num(0.1, 90)),
     "AI_DAILY_BUDGET": ("c", "ai_budget", _num(1, 100000, True)), "FAST_TRADES": ("c", "fast_trades", _bool),
-    "CALENDAR": ("c", "calendar", _bool),
+    "CALENDAR": ("c", "calendar", _bool), "ACCOUNT_USD": ("c", "account_usd", _num(10, 10 ** 7)),
+    "RISK_PCT": ("c", "risk_pct", _num(0.1, 5)), "MAX_LEVERAGE": ("c", "max_leverage", _num(1, 20, True)),
 }
 
 
@@ -239,6 +240,7 @@ class Config:
         self.rec_models = [env_str("REC_LLM_MODEL", DEFAULT_REC_LLM_MODEL)] + \
             [m.strip() for m in env_str("REC_LLM_FALLBACK").split(",") if m.strip()]
         self.ai_budget = AI_DAILY_BUDGET
+        self.account_usd, self.risk_pct, self.max_leverage = 500.0, 1.0, 2  # Phase 11 trade tickets (REQ-1131)
         self.calendar = True  # Phase 10: "📅 Coming up" block in the daily summary; BOT_SETTINGS CALENDAR
         self.fast_trades = False  # Phase 7: fast 5-minute trades off (they lost after fees); BOT_SETTINGS FAST_TRADES
         self.state_file = env_str("STATE_FILE", "state.json")
@@ -1848,6 +1850,7 @@ class Bot:
             self.state["ai_quota"] = {}
         self.ai.q = self.state["ai_quota"]
         self.first_now = None
+        self.run_started = time.time()  # Phase 11 REQ-1117: commands sent before this were sent while no run was active
         self.cache = {}
         self.coins = []
         self.coin_source = "?"
@@ -1940,9 +1943,7 @@ class Bot:
         if not getattr(self.cfg, "calendar", True):
             return []
         import coming_up
-        import listing_watch
-        st = getattr(self, "state", {}) or {}
-        return [esc(x) for x in coming_up.block(getattr(self, "cal_data", None), now) + listing_watch.lines(st.get("listing_watch"), now)]
+        return [esc(x) for x in coming_up.block(getattr(self, "cal_data", None), now)] + Bot.listing_watch_lines(self, now)
 
     def scout_lines(self, now):
         return [scout_line(self.scout_status(now))] if self.cfg.scout_status_url else []
@@ -1952,7 +1953,7 @@ class Bot:
             return []
         import scout_watch
         try:
-            return [esc(x) for x in scout_watch.summary_lines(self.state["scout_watch"], now)]
+            return [esc(x) for x in scout_watch.summary_lines(self.state["scout_watch"], now, self.cfg)]
         except Exception as e:
             log(f"Scout paper-watch summary skipped: {type(e).__name__}")
             return []
@@ -2452,6 +2453,7 @@ class Bot:
             if self.idea_box.pop("err", None):
                 log("Idea drop: Telegram read failed; retrying next minute")
             self.idea_thread = None
+            Bot.answer_commands(self, now)  # before the next poll copies the state: no lost or doubled commands
             self.save()
         if now - getattr(self, "idea_t", 0) < 60:
             return
@@ -2481,6 +2483,30 @@ class Bot:
             self.idea_box["st"] = st
         self.idea_thread = threading.Thread(target=idea_work, name="idea-drop", daemon=True)
         self.idea_thread.start()
+
+    def answer_commands(self, now):
+        """Phase 11 REQ-1110..1118: build replies on the main thread (local data only), send them in the background."""
+        import commands
+        if not (self.state.get("idea_drop") or {}).get("cmds"):
+            return
+        if not hasattr(self, "cmd_sent"):
+            self.cmd_sent = []
+        fmt = lambda t: datetime.fromtimestamp(t, INDIA).strftime("%a %d %b %H:%M") + " India time"
+        replies = commands.take(self, now, getattr(self, "run_started", None) or now, fmt, self.cmd_sent)
+        if replies:
+            texts = [r["text"] for r in replies]
+            log(f"Commands: answering {', '.join(r['cmd'] for r in replies)}")
+            threading.Thread(target=lambda: [self.tg.send(t) for t in texts], name="commands", daemon=True).start()
+
+    def status_text(self, now):
+        text = format_heartbeat(self.heartbeat_info(now))
+        if self.cfg.recorder_status_url:
+            text += "\n" + recorder_line(self.recorder_status(now), now)
+        return text
+
+    def listing_watch_lines(self, now):
+        import listing_watch
+        return [esc(x) for x in listing_watch.lines((getattr(self, "state", {}) or {}).get("listing_watch"), now)]
 
     def maybe_paper_watch(self, now):
         """Paper-watch the Phase 3 near misses in a background thread, so the scan cycle is never slowed."""
@@ -2622,6 +2648,7 @@ class Bot:
         if self.cfg.fast_trades:
             self._safe("scan", self.scan_and_alert, src, market, prices, deriv_data, now)
         self._safe("outbox", self.flush_outbox)
+        self._safe("commands", self.maybe_idea_drop, time.time())  # Q-111: answer this cycle's poll before sleeping
         self.state["last_cycle_time"] = int(now)
         self.state["cycle_times"] = [t for t in self.state["cycle_times"] if now - t <= 3600] + [int(now)]
         self.save()
