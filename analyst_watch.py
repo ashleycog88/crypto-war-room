@@ -12,6 +12,28 @@ EXPIRY_D = 60
 MIN_RANKED, MIN_FOLLOW, PCT_EDGE = 20, 30, 95.0
 BACKFILL_D = {"CredibleCrypto": 365}  # REQ-1225; the extra analysts post daily: 14 days back, then forward only
 BACKFILL_OTHER_D = 14
+PRIORITY = "CredibleCrypto"  # every queued and new video read in full, first in line
+OTHER_EVERY_D, OTHER_SECONDS = 14, 600  # the others: ≤ 1 video per 14 days, first 10 minutes only
+ANALYST_SHARE = 0.40  # analyst reading may use at most 40% of the scout's monthly money share
+TOKENS_PER_S = 92  # measured: 47,416 tokens for 516 s of video at low resolution (gemini-3-flash-preview)
+COINS = r"bitcoin|btc|ethereum|eth|solana|sol|xrp|ripple|altcoins?|doge|dogecoin|bnb|cardano|ada|link|crypto"
+CALL_WORDS = r"target|prediction|predict|next move|price|\$\d|\d+k\b|ath|all[- ]time high|bottom|top|by (?:20\d\d|" \
+             r"january|february|march|april|may|june|july|august|september|october|november|december|q[1-4])|crash|pump"
+
+
+def title_score(title):
+    """How much a title looks like a dated call: a coin + price/target/prediction words."""
+    t = (title or "").lower()
+    coin = bool(re.search(rf"\b(?:{COINS})\b", t))
+    words = len(set(re.findall(CALL_WORDS, t)))
+    return (coin + min(words, 3)) if coin and words else 0
+
+
+def est_cost(seconds, full):
+    import gemini_cost as gc
+    p_in, _, p_out = gc.price("gemini-3-flash-preview")
+    s = seconds if full else min(seconds, OTHER_SECONDS)
+    return (s * TOKENS_PER_S + 600) * p_in / 1e6 + 1500 * p_out / 1e6
 VIEW = "analyst view — not a trade signal"
 ANALYSTS = {"CredibleCrypto": {"name": "Credible Crypto", "yt": "@CredibleCrypto", "x": "CredibleCrypto"},
             # REQ-1226: followed on YouTube only (handles from their Oracle Check pages); X stays for Credible Crypto (budget)
@@ -34,7 +56,9 @@ CANDIDATES = {
 TRACKER_NOTE = ("Oracle Check: Credible Crypto has 0 dated calls resolved in the last 12 months (33 all time) and a 46% "
                 "30-day direction record on 94 calls — he rarely gives deadlines, so most of his calls use our 60-day expiry.")
 CALL_PROMPT = """You extract trading CALLS from a crypto analyst's {kind} published {when} (UTC). Use ONLY what is said
-in it; never use later knowledge. Reply ONLY with a JSON array (empty if none), one object per call:
+in it; never use later knowledge. A call is the analyst's OWN view of where a market goes from its price at that time.
+Skip hypothetical or teaching examples ("say you enter at 50k with a stop at 48.5k"), other people's trades, and
+recaps of old calls. Reply ONLY with a JSON array (empty if none), one object per call:
 {{"asset": ticker like "BTC", "direction": "long"|"short", "targets": [prices] or [],
  "invalidation": price or null, "timeframe": as said or "none", "tf_days": days or null,
  "primary": true only if this scenario is stated as the main / primary / expected one (false for alternates,
@@ -150,6 +174,11 @@ def score(calls, get, now=None):
             continue
         t0 = c["t"] * 1000
         st, e, rt, r7, r30 = outcome(b, t0, c["direction"], c["target"], c["invalidation"], exp, now_ms)
+        if e and not (c["invalidation"] < e < c["target"] if c["direction"] == "long" else c["target"] < e < c["invalidation"]):
+            # e.g. a teaching example "entry 50k, stop 48.5k, target 53k" said while BTC was at 89k: not a call on the price
+            c.update(scorable=False, why="levels don't fit the price when it was public", status="not scorable", entry=e)
+            c.pop("mirror", None)
+            continue
         if c["status"] in ("win", "loss", "expired"):  # a resolved outcome is never rewritten; only missing returns fill in
             st, e, rt = c["status"], c["entry"], c["resolved_t"]
             r7, r30 = (c.get("r7") if c.get("r7") is not None else r7), (c.get("r30") if c.get("r30") is not None else r30)
@@ -246,6 +275,8 @@ def report_lines(st, now, closest=3):
     """'📺 ANALYST WATCH' for the SCOUT REPORT / the /analysts command (plain text)."""
     calls = st.get("calls", [])
     L = ["📺 ANALYST WATCH (" + VIEW + ", unless marked ✅ genuine edge)"]
+    if st.get("paused") == time.strftime("%Y-%m", time.gmtime(now)):
+        L.append("📺 analyst reading paused (money share) — back next month")
     edge = {a for a in ANALYSTS if scorecard([c for c in calls if c["analyst"] == a]).get("genuine")}
     week = [c for c in calls if c["scorable"] and now - c["t"] < 7 * 86400]
     L += [f"• new: {'✅ genuine edge · ' if c['analyst'] in edge else ''}{call_line(c)}" for c in week[-8:]] or \

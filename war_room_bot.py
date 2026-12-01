@@ -40,6 +40,7 @@ AI_TIMEOUT_S = 20
 AI_BUDGET_S = 30
 AI_MAX_PER_MIN = 8
 AI_MIN_GAP_S = 4
+BOT_AI_RESERVE = 0.002  # USD held back per review call (≈ 2k tokens in, 512 out on flash-lite)
 AI_BACKOFF_S = 300
 CYCLE_AI_BUDGET_S = 35  # latest second (from cycle start) at which an AI review may still start
 TG_GAP_S = 1.05
@@ -967,10 +968,16 @@ class AIReviewer:
             return "unavailable (no key)"
         if self.paused_until():
             return "daily limit reached, paused"
+        if self.money_cap(time.time()):
+            return f"{self.money_cap(time.time())} — no trades opened or alerts sent until the AI can check them again"
         if time.time() < self.backoff_until:
             return "rate-limited, pausing"
         s = self.stats
         return f"{self.last} (calls {s['calls']}, ok {s['ok']}, rejected {s['rejected']}, failed {s['failed']})"
+
+    def money_cap(self, now):
+        import gemini_cost as gc
+        return gc.blocked(self.q.setdefault("usd", {}), "bot", now, BOT_AI_RESERVE)
 
     def heartbeat_line(self, now=None):
         """(BOT ALIVE AI line, is_problem)."""
@@ -981,6 +988,8 @@ class AIReviewer:
         if until:
             hm = datetime.fromtimestamp(until, INDIA).strftime("%H:%M")
             return f"⏸️ AI: daily free limit reached — back at {hm} India time (no trades opened meanwhile)", False
+        if self.money_cap(now):
+            return f"⏸️ AI: {self.money_cap(now)} — no trades opened or alerts sent until the AI can check them again", False
         if self.fail_since and now - self.fail_since >= 1800:
             mins = int((now - self.fail_since) // 60)
             return f"❌ AI: not working for {mins} min — {AI_PLAIN.get(self.fail_reason, AI_PLAIN['error'])}", True
@@ -998,6 +1007,10 @@ class AIReviewer:
         if self.reasoning_ok:
             kw["reasoning_effort"] = "low"
         now = time.time()
+        import gemini_cost as gc  # lazy: the bot file also runs alone (watchdog, --commit-state sandboxes)
+        why = gc.blocked(self.q.setdefault("usd", {}), "bot", now, BOT_AI_RESERVE)
+        if why:
+            raise gc.MoneyCap(why)
         self.calls.append(now)
         self.stats["calls"] += 1
         self.allowance(now)
@@ -1013,6 +1026,9 @@ class AIReviewer:
                 res = _call_with_timeout(lambda: client.chat.completions.create(**kw), timeout)
             else:
                 raise
+        u = getattr(res, "usage", None)
+        if u is not None:
+            gc.add(self.q["usd"], gc.cost(model, gc.openai_usage(u), now), now)
         if not res or not getattr(res, "choices", None):
             return ""
         return (res.choices[0].message.content or "").strip()
@@ -1041,6 +1057,10 @@ class AIReviewer:
             return "UNAVAILABLE", "AI unavailable (rate-limited, pausing)"
         if self.allowance(now) < 1:
             return "LIMIT", "not checked (daily AI limit)"
+        import gemini_cost as gc
+        money = gc.blocked(self.q.setdefault("usd", {}), "bot", now, BOT_AI_RESERVE)
+        if money:  # a deliberate money cap: shown like the daily limit, never as an AI failure
+            return "LIMIT", f"not checked ({money})"
         wait = self.throttle_wait(now)
         if wait > 0:
             if start_by is not None and now + wait > start_by:
@@ -1049,7 +1069,7 @@ class AIReviewer:
             now = time.time()
         deadline = now + AI_BUDGET_S
         prompt = build_ai_prompt(setup)
-        rate_limited, reason = False, "error"
+        rate_limited, reason, txt = False, "error", ""
         for model in self.models():
             remaining = deadline - time.time()
             if remaining < 1 or self.allowance(time.time()) < 1:
@@ -1072,6 +1092,13 @@ class AIReviewer:
                 self.last, reason = f"empty reply ({model})", "empty"
                 log(f"AI {model}: empty reply")
             except Exception as e:
+                if type(e).__name__ == "MoneyCap":  # cap reached mid-review: keep a paid reply, else a LIMIT
+                    if txt:
+                        verdict, note = parse_ai_reply(txt)
+                        self.stats["ok"] += 1
+                        self.fail_since = None
+                        return verdict, note[:600]
+                    return "LIMIT", f"not checked ({e})"
                 self.last = f"error {type(e).__name__}"
                 if _status_code(e) == 429 or "RateLimit" in type(e).__name__:
                     if quota_kind(e) == "day":
@@ -2502,7 +2529,15 @@ class Bot:
         text = format_heartbeat(self.heartbeat_info(now))
         if self.cfg.recorder_status_url:
             text += "\n" + recorder_line(self.recorder_status(now), now)
-        return text
+        return text + "\n" + self.ai_spend_line(now)
+
+    def ai_spend_line(self, now):
+        """All three jobs: the bot's own ledger + what the scout and recorder last published (cached, no wait)."""
+        import gemini_cost as gc
+        mine = gc.month_usd((self.state.get("ai_quota") or {}).get("usd"), now)
+        docs = [getattr(self, f, lambda n: None)(now) or {} for f in ("scout_status", "recorder_status")
+                if getattr(self.cfg, f + "_url", "")]
+        return gc.spend_line(mine + sum(gc.published(d, now) for d in docs))
 
     def listing_watch_lines(self, now):
         import listing_watch

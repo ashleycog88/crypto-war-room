@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import requests
 
 import datalock
+import gemini_cost as gc
 import war_room_bot as wr
 from war_room_bot import dlog, env_num, env_str, err_text, log
 
@@ -167,13 +168,14 @@ def status_doc(cursor, now, encrypted):
     for name, s in cursor.d["status"].items():
         out[name] = {"last_ok": s.get("last_ok", 0), "n24": sum(n for t, n in s.get("counts", []) if t > now - 86400),
                      "every_s": EVERY.get(name, 300), "err": s.get("err", "")}
-        for k in ("count", "disabled"):
+        for k in ("count", "disabled", "capped"):
             if k in s:
                 out[name][k] = s[k]
         if name in OPTIONAL:
             out[name]["optional"] = True
     return {"updated": int(now), "encrypted": encrypted, "cursor_locked": cursor.locked, "hours_24": len(hours),
-            "sources": out}
+            "sources": out, "ai_spend_month": round(gc.month_usd((cursor.d.get("ai") or {}).get("usd"), now), 4),
+            "ai_spend_key": gc.month_key(now)}
 
 
 class DataBranch:
@@ -311,9 +313,15 @@ def ai_prompt(titles):
             f"{json.dumps(CATEGORIES)}, \"urgency\": \"low\"|\"medium\"|\"high\"}}.\nHeadlines:\n{lines}")
 
 
+REC_AI_BATCH = 20  # headlines per Gemini call (measured: $0.000078/headline at 10, $0.000056 at 20)
+REC_AI_RESERVE = 0.003  # USD held back per 20-headline rating call
+
 def _ai_call(cfg, model, prompt):
     client = wr._make_openai_client(cfg.llm_key, cfg.llm_url, 25)
-    r = client.chat.completions.create(model=model, messages=[{"role": "user", "content": prompt}], max_tokens=1500)
+    r = client.chat.completions.create(model=model, messages=[{"role": "user", "content": prompt}], max_tokens=3000)
+    u, led = getattr(r, "usage", None), getattr(cfg, "ai_led", None)  # the cost ledger news_ai hands over
+    if led is not None and u is not None:
+        gc.add(led, gc.cost(model, gc.openai_usage(u)), time.time())
     return r.choices[0].message.content
 
 
@@ -570,15 +578,24 @@ class Recorder:
         if ai.get("date") != day:
             ai.update(date=day, n=0)
         n, pend, failed = 0, self.cursor.d["pending_ai"], False
-        while pend and ai["n"] < self.cfg.ai_cap and n < 60:
-            batch = pend[:10]
+        capped = gc.blocked(ai.setdefault("usd", {}), "recorder", time.time(), REC_AI_RESERVE)
+        if capped:  # a deliberate money cap, not an error: headlines wait in the backlog
+            self.mark("news_ai", True, 0, disabled=False, backlog=len(pend), calls_today=ai["n"], capped=capped)
+            return None
+        while pend and ai["n"] < self.cfg.ai_cap and n < 6 * REC_AI_BATCH:
+            batch = pend[:REC_AI_BATCH]
             rated, model = None, None
             for model in self.cfg.ai_models:
                 if ai["n"] >= self.cfg.ai_cap:
                     break
+                why = gc.blocked(ai.setdefault("usd", {}), "recorder", time.time(), REC_AI_RESERVE)
+                if why:
+                    log(f"news AI: {why}")
+                    break
                 time.sleep(max(0.0, self.ai_last + 4 - time.time()))
                 self.ai_last, ai["n"] = time.time(), ai["n"] + 1
                 try:
+                    self.cfg.ai_led = ai["usd"]
                     rated = parse_ai_ratings(_ai_call(self.cfg, model, ai_prompt([b["title"] for b in batch])), len(batch))
                     break
                 except Exception as e:
@@ -594,7 +611,7 @@ class Recorder:
             pend.extend(b for i, b in enumerate(batch) if i not in rated)  # unrated ones go to the back
         if failed and not n:
             raise RuntimeError(f"AI rating failed ({len(pend)} unrated waiting)")
-        self.mark("news_ai", True, n, disabled=False, backlog=len(pend), calls_today=ai["n"])
+        self.mark("news_ai", True, n, disabled=False, backlog=len(pend), calls_today=ai["n"], capped="")
         return None
 
     def listings(self):

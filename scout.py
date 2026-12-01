@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 import datalock
+import gemini_cost as gc
 import scout_rules as sr
 import war_room_bot as wr
 
@@ -45,7 +46,8 @@ X_ACCOUNTS = ("quantpedia", "QuantConnect", "therobotjames", "KrisAbdelmessih")
 SCOUT_MODEL, SCOUT_FALLBACK = "gemini-3-flash-preview", "gemini-3.5-flash,gemini-3.7-flash,gemini-3.8-flash"
 YT_DAY_UNITS = 9000  # Phase 12: YouTube Data API ledger (the free quota is 10,000 units / day)
 ANALYST_PER_RUN = 6
-P12_PER_RUN = 4  # Phase 12: the user's waiting videos carded per daily run  # analyst videos read per scout run (Gemini free quota shared with the carding)
+P12_PER_RUN = 4
+VIDEO_RESERVE, TEXT_RESERVE = 0.08, 0.01  # USD held back before a call (a 20-minute video ≈ $0.06 on 3-flash at low res)  # Phase 12: the user's waiting videos carded per daily run  # analyst videos read per scout run (Gemini free quota shared with the carding)
 X_PRICE = 0.005  # US$ per post read (X pay-per-use, posts returned)
 CRED = {"you": 4, "paper": 3, "site": 3, "github": 2, "substack": 2, "reddit": 1, "pullpush": 1, "medium": 1,
         "telegram": 1, "youtube": 1, "x": 1}
@@ -80,6 +82,15 @@ KNOWN = [
 def log(*a):
     print(f"[scout {datetime.now(timezone.utc):%H:%M:%S}]", *[wr.redact(str(x)) for x in a], flush=True)
 
+
+
+def iso_seconds(d):
+    """ISO-8601 duration (YouTube 'PT1H2M3S') → seconds."""
+    m = re.match(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$", d or "")
+    if not m:
+        return 1800
+    dd, h, mi, sec = (int(x or 0) for x in m.groups())
+    return dd * 86400 + h * 3600 + mi * 60 + sec
 
 class SourceError(Exception):
     """Plain reason shown as "⚠️ <source>: skipped (<reason>)"."""
@@ -128,7 +139,7 @@ class Config:
             m.strip() for m in env_str("SCOUT_LLM_FALLBACK", SCOUT_FALLBACK).split(",") if m.strip()]
         self.shared_models = bot | rec
         self.ai_models = [m for m in dict.fromkeys(want) if m not in self.shared_models]  # Q-85: never the bot's
-        self.ai_cap = int(num("SCOUT_AI_DAILY_CAP", 80, int))
+        self.ai_cap = int(num("SCOUT_AI_DAILY_CAP", 400, int))  # pay-as-you-go: the money caps bind first
         self.videos = int(num("SCOUT_VIDEOS", 5, int))
         self.yt_key = env_str("YOUTUBE_API_KEY")
         self.analysts = env_str("SCOUT_ANALYSTS", "1") != "0"  # Phase 12 analyst watch (on by default)
@@ -240,7 +251,7 @@ class ScoutAI:
             return "daily cap reached"
         if all(m in self.q["pause"] for m in self.cfg.ai_models):
             return "daily free limit reached, paused"
-        return None
+        return gc.blocked(self.q.setdefault("usd", {}), "scout", now, TEXT_RESERVE)
 
     def ask(self, parts, max_tokens=4000):
         """Text answer or None. Each request is counted before it is sent (pessimistic)."""
@@ -248,6 +259,9 @@ class ScoutAI:
             now = time.time()
             if self.available(now) or m in self.q["pause"]:
                 continue
+            video = any("file_data" in p for p in parts)
+            if gc.blocked(self.q["usd"], "scout", now, VIDEO_RESERVE if video else TEXT_RESERVE):
+                return None
             self.q["used"] += 1
             self.q["total"] = self.q.get("total", 0) + 1
             think = {"thinkingLevel": "low"} if m.startswith("gemini-3") else {"thinkingBudget": 1024}
@@ -275,9 +289,11 @@ class ScoutAI:
                 log(f"AI {m}: HTTP {r.status_code}")
                 continue
             try:
-                ps = r.json()["candidates"][0]["content"]["parts"]
+                j = r.json()
+                gc.add(self.q["usd"], gc.cost(m, (j.get("usageMetadata") if isinstance(j, dict) else None) or {}, now), now)
+                ps = j["candidates"][0]["content"]["parts"]
                 return "".join(p.get("text", "") for p in ps if not p.get("thought"))
-            except (KeyError, IndexError, ValueError):
+            except (KeyError, IndexError, ValueError, TypeError):
                 continue
         return None
 
@@ -510,6 +526,12 @@ VIDEO_TESTED = {  # Phase 11 (REQ-1142 / 1152 / Part G): the user's ideas alread
     "e-QmGJU1XYc": "Phase 12 P1 supply/demand: REJECTED",
     "-4IPHZwse0M": "Phase 12 P2 CHoCH + FVG midpoint: REJECTED (and Phase 11 Part F)",
     "AYO62d__Bog": "Phase 12 P3 break of structure + daily bias: REJECTED",
+    "qpnf41eYv4g": "Phase 12 E1 10/20 EMA cross: REJECTED",
+    "ppuEOzpEYlg": "Phase 12 E2 9/20 EMA pullback: REJECTED",
+    "pBPSt_u2pmQ": "Phase 12 E2 9/20 EMA pullback: REJECTED",
+    "XBcMiYK7qYY": "Phase 12 E3 200 EMA + RSI + engulfing: REJECTED",
+    "QIIhBtiGhEc": "Phase 12 E4 outside bar retracement: REJECTED",
+    "EF9idMwhoYg": "Phase 12 E5 support/resistance 1:2: REJECTED",
 }
 
 
@@ -614,6 +636,8 @@ class Scout:
                "stage": r.get("stage"), "encrypted": self.key is not None, "locked": self.store.locked}
         if self.d["history"]:
             doc["last_ok"] = self.d["history"][-1].get("date")
+        doc["ai_spend_month"] = round(gc.month_usd(self.ai.q.get("usd"), time.time()), 4)  # for the bot's /status total
+        doc["ai_spend_key"] = gc.month_key(time.time())
         doc["ideas"] = self.idea_statuses()  # Phase 11 /ideas: drop ids and statuses only, never the texts
         if self.d.get("analysts"):  # Phase 12 /analysts: public analysts' public calls and their scorecards only
             import analyst_watch as aw
@@ -980,10 +1004,15 @@ class Scout:
         u["used"] += n
 
     def analyst_uploads(self, st, now):
-        """Uploads of each followed channel from the last 12 months, queued oldest first (spread over days)."""
+        """Credible Crypto: every upload of the last 12 months + new ones, queued oldest first, read in full.
+        The others: no queue — every 14 days the newest upload whose title looks most like a dated call is picked
+        (first 10 minutes only); the rest are skipped, never queued forever."""
         import analyst_watch as aw
         for a, info in aw.ANALYSTS.items():
             if not info.get("yt"):
+                continue
+            prio = a == aw.PRIORITY
+            if not prio and now - st.setdefault("picked", {}).get(a, 0) < aw.OTHER_EVERY_D * 86400:
                 continue
             ch = st.setdefault("channels", {}).get(a)
             if not ch:
@@ -991,11 +1020,12 @@ class Scout:
                 j = self.get("https://www.googleapis.com/youtube/v3/channels", timeout=20, params={
                     "part": "contentDetails", "forHandle": info["yt"], "key": self.cfg.yt_key}).json()
                 ch = st["channels"][a] = j["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
-            tok, since, new = None, now - aw.BACKFILL_D.get(a, aw.BACKFILL_OTHER_D) * 86400, []
-            for _ in range(10):
+            since = now - (aw.BACKFILL_D.get(a, 365) if prio else aw.OTHER_EVERY_D) * 86400
+            tok, new = None, []
+            for _ in range(10 if prio else 1):
                 self.yt_units(1, now)
                 j = self.get("https://www.googleapis.com/youtube/v3/playlistItems", timeout=20, params={
-                    "part": "contentDetails", "playlistId": ch, "maxResults": 50, "key": self.cfg.yt_key,
+                    "part": "snippet,contentDetails", "playlistId": ch, "maxResults": 50, "key": self.cfg.yt_key,
                     **({"pageToken": tok} if tok else {})}).json()
                 stop = False
                 for it in j.get("items", []):
@@ -1005,20 +1035,45 @@ class Scout:
                         stop = True
                         break
                     if vid not in st["seen"] and vid not in {q["id"] for q in st["queue"]}:
-                        new.append({"id": vid, "t": int(t), "analyst": a})
+                        new.append({"id": vid, "t": int(t), "analyst": a,
+                                    "title": (it.get("snippet") or {}).get("title", "")})
                 tok = j.get("nextPageToken")
                 if stop or not tok:
                     break
-            # Credible Crypto's backfill first (REQ-1225), then everyone oldest first
-            st["queue"] = sorted(st["queue"] + new, key=lambda q: (q["analyst"] != "CredibleCrypto", q["t"]))
+            if not prio:
+                best = max(new, key=lambda q: (aw.title_score(q["title"]), q["t"]), default=None)
+                if not best or aw.title_score(best["title"]) == 0:
+                    continue  # nothing call-like yet: look again next run
+                st["picked"][a] = int(now)
+                sk = st.setdefault("skipped", {})
+                sk[a] = sk.get(a, 0) + len(new) - 1
+                for q in new:
+                    if q is not best:
+                        st["seen"][q["id"]] = -1  # skipped, not read
+                new = [best]
+            self.video_seconds(new, now)
+            # Credible Crypto first (the user's priority), then everyone oldest first
+            st["queue"] = sorted(st["queue"] + new, key=lambda q: (q["analyst"] != aw.PRIORITY, q["t"]))
         bf = st.setdefault("backfill", {})
-        vids = [k for k, v in st["seen"].items() if len(k) == 11]  # YouTube ids (X post ids are longer)
-        bf["total"] = len(vids) + len(st["queue"])
+        vids = [k for k, v in st["seen"].items() if len(k) == 11 and v != -1]  # read YouTube ids
+        bf["total"] = len(vids) + len([q for q in st["queue"] if q["analyst"] == aw.PRIORITY])
         bf["done"] = len(vids)
 
+    def video_seconds(self, items, now):
+        """Video lengths for the money estimate (videos.list: 1 unit per 50 ids)."""
+        for k in range(0, len(items), 50):
+            part = items[k:k + 50]
+            self.yt_units(1, now)
+            j = self.get("https://www.googleapis.com/youtube/v3/videos", timeout=20, params={
+                "part": "contentDetails", "id": ",".join(q["id"] for q in part), "key": self.cfg.yt_key}).json()
+            secs = {it["id"]: iso_seconds(it["contentDetails"].get("duration", "")) for it in j.get("items", [])}
+            for q in part:
+                q["sec"] = secs.get(q["id"], 1800)
+
     def src_analysts(self, now=None, per_run=None):
-        """Daily: queue uploads, read up to ANALYST_PER_RUN videos (oldest first) for calls, read the analysts' X posts
-        inside the X budget, and score every open call on Binance prices."""
+        """Daily: queue uploads, read queued videos (Credible Crypto first, in full; the others' 10-minute picks)
+        inside the analyst money allowance (40% of the scout's monthly share), read X posts inside the X budget,
+        and score every open call on Binance prices."""
         import analyst_watch as aw
         now = now or time.time()
         st = self.d.setdefault("analysts", {"calls": [], "seen": {}, "queue": []})
@@ -1027,13 +1082,28 @@ class Scout:
                 self.analyst_uploads(st, now)
             except (SourceError, requests.RequestException, KeyError, IndexError, ValueError) as e:
                 log(f"analyst uploads: {plain_reason(e)} — reading the existing queue")
+        mk = gc.month_key(now)
+        led = st.setdefault("usd", {})
+        if led.get("month") != mk:
+            led.update(month=mk, usd=0.0)
+            st.pop("paused", None)
+        allowance = aw.ANALYST_SHARE * gc.caps("scout")[1]
         for q in list(st["queue"])[:per_run or ANALYST_PER_RUN]:
+            full = q["analyst"] == aw.PRIORITY
+            if led["usd"] + aw.est_cost(q.get("sec", 1800), full) > allowance:
+                st["paused"] = mk
+                log(f"analyst reading paused until next month: ${led['usd']:.2f} of the ${allowance:.2f} analyst share used")
+                break
             if self.ai.available(now):
                 break
             when = datetime.fromtimestamp(q["t"], timezone.utc).strftime("%Y-%m-%d %H:%M")
             url = f"https://www.youtube.com/watch?v={q['id']}"
-            ans = self.ai.ask([{"file_data": {"file_uri": url}, "video_metadata": {"end_offset": "1800s"}},
-                               {"text": aw.CALL_PROMPT.format(kind="video", when=when)}], 3000)
+            vid = {"file_data": {"file_uri": url}}
+            if not full:
+                vid["video_metadata"] = {"end_offset": f"{aw.OTHER_SECONDS}s"}
+            before = gc.month_usd(self.ai.q.get("usd"), now)
+            ans = self.ai.ask([vid, {"text": aw.CALL_PROMPT.format(kind="video", when=when)}], 3000)
+            led["usd"] = round(led["usd"] + max(0.0, gc.month_usd(self.ai.q.get("usd"), now) - before), 6)
             if ans is None:
                 break
             if "[" not in ans and q.get("tries", 0) < 1:  # unreadable reply (not even an empty list): one retry later
@@ -1042,7 +1112,7 @@ class Scout:
             st["calls"] += [aw.make_call(r, q["analyst"], "youtube", url, q["t"]) for r in aw.parse_calls(ans)]
             st["seen"][q["id"]] = int(now)
             st["queue"].remove(q)
-        st.setdefault("backfill", {})["done"] = len([k for k in st["seen"] if len(k) == 11])
+        st.setdefault("backfill", {})["done"] = len([k for k, v in st["seen"].items() if len(k) == 11 and v != -1])
         self.analyst_x(st, now)
         aw.score(st["calls"], lambda u, p: self.get(u, params=p, timeout=20).text, now)
         aw.update_follow(st, now)
@@ -1384,6 +1454,8 @@ class Scout:
                 w["reported"] = True
         L.append(f"🤖 AI checks used: {r.get('ai_used', 0)} this run (scout's own model "
                  f"{wr.esc(self.cfg.ai_models[0] if self.cfg.ai_models else 'none')}, cap {self.cfg.ai_cap}/day)")
+        m = gc.month_usd(self.ai.q.get("usd"), time.time())
+        L.append(f"{gc.spend_line(m)} (scout's share ${gc.caps('scout')[1]:.2f}; /status adds the bot and recorder)")
         x = self.x_month(time.time())
         L.append(f"🐦 X spend this month: ${x['spent']:.2f} of ${self.cfg.x_budget:g}")
         L.append(f"🧮 Trial count (all phases): {self.total_trials()}")
@@ -1421,7 +1493,6 @@ class Scout:
             log("scout memory locked (wrong DATA_KEY?) — not running")
             return 2
         now = now or time.time()
-        self.analyst_daily(now)
         wk = week_key(now)
         r = self.d["run"]
         if r.get("week") and r.get("week") != wk and r.get("stage") not in (None, "done"):
@@ -1430,6 +1501,8 @@ class Scout:
         if r.get("week") != wk or r.get("stage") == "done":
             if r.get("week") == wk and r.get("stage") == "done":
                 log(f"week {wk} already reported")
+                self.analyst_daily(now)
+                self.save(push=True)
                 return 0
             self.d["run"] = r = {"week": wk, "started": int(now), "stage": "collect", "done": [], "skipped": {},
                                  "new_items": {}, "new_cards": [], "tested": [], "ai_start": self.d["ai"].get("total", 0)}
@@ -1462,6 +1535,7 @@ class Scout:
         self.d["history"] = (self.d["history"] + [{"week": wk, "date": datetime.fromtimestamp(now, timezone.utc)
                                                    .strftime("%Y-%m-%d"), "tested": len(r["tested"]),
                                                    "trials": self.week_trials()}])[-60:]
+        self.analyst_daily(now)  # after the weekly report: the week's own AI work gets today's money share first
         self.health(True, now)
         self.save(push=True)
         return 0

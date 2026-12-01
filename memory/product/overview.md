@@ -55,6 +55,13 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-44 | Real-money safety plan (PLAYBOOK.md, /plan) + trade tickets with size / stop / liquidation check for ✅-ready strategies | Trader | 11 |
 | F-45 | User's 31 videos read, grouped and honestly tested | Trader | 12 |
 | F-46 | Analyst Watch: follow analysts (Credible Crypto + up to 8), extract dated calls, scorecards vs random, /analysts | Trader | 12 |
+| F-47 | Spot program: spot version of every test, spot quick grabs after big events, spot-core DCA section in the playbook | Trader | 13 |
+| F-48 | HODLer airdrops in the calendar + data from the "7 websites" reel (Coinalyze etc.) | Trader | 13 |
+| F-49 | Reel follow-ups: hype-fade test (Santiment), 🚩 red-flag line on new listings/airdrops, exchange-gap check (measure only), Polymarket Fed odds in the calendar | Trader | 13 |
+| F-50 | Kronos candle-AI test on data after its June 2024 training cutoff (futures + spot) | Trader | 13 |
+| F-51 | Bot-style spot strategies from the OctoBot reel: grid, DCA bot with extra buys, top-10 basket | Trader | 13 |
+| F-53 | TradingView mass screen: 449 community strategies (pynecore-strategies) tested as written in a sandbox, re-priced with our costs, every one counted | Trader | 13b |
+| F-52 | Trade engine, OFF by default: modes OFF / Paper / Testnet / Live; Binance spot + Hyperliquid futures; tap ✅ in Telegram per trade first, automatic later; hard limits (risk per trade, max leverage, daily loss stop, max open trades), exchange-side stop on every position, /kill; trading-only keys (no withdrawals) via secure secrets; Live only for a ✅-ready strategy and only on an always-on non-US server | Trader | 14 |
 
 ## Phases
 - Phase 1 → working, hardened live bot on Binance data, top 50 coins, temporary hold times A 24h / B 4h (configurable), verified offline + real Telegram test messages → F-1..F-19, F-25
@@ -122,6 +129,13 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 - Phase 12 → user's 31 YouTube videos/shorts (read all, card, group, test concrete ones ≤ 60 trials) + "📺 Analyst Watch": follow Credible Crypto (YouTube + X) and up to 8 more analysts from KOL trackers, extract dated calls (target / invalidation / time frame), score vs matched random callers, 12-month backfill, /analysts; "genuine edge" only at ≥ 95th pct with ≥ 20 (rank) / ≥ 30 (paper-watch) scored calls → F-45, F-46
   - [phase12/requirement.md](phase12/requirement.md), [phase12/journeys.md](phase12/journeys.md), [phase12/user_links.md](phase12/user_links.md)
   - Status 2026-12-02: BUILT — 5 of 31 videos read (transcripts blocked from cloud IPs; Gemini free quota exhausted), 26 queued; 8 trials all REJECTED (1,348 total); Analyst Watch live in code: Credible Crypto + 6 analysts, 74-video backfill queue, 0 scored calls yet; X probe spent $0.50; 969 tests ×3; e2e iteration 13 = 7/7. Waiting for user save + decision on paid Gemini to speed up reading.
+  - 2026-11-30: merged PR #14; user turned on Gemini pay-as-you-go (Default Gemini Project, $5 prepaid, $3/month cap), new LLM_API_KEY (pod + GitHub). Builder finishing the reading + scorecards with a Gemini $ ledger.
+- Phase 13 (queued after Phase 12) → spot program: buy-only spot version of every test, spot quick grabs (crash dip, extreme fear, liquidation flush, listing pop), HODLer airdrops in the calendar, "🧺 Spot core" DCA playbook section backed by a lab comparison, tools from Robin Ritter's "7 websites" reel (Coinalyze free API, Fear & Greed, VC data best effort) → F-47, F-48
+  - 2026-12-01 additions from later reels (Alphagate, "top 3 sites", "10 GitHub repos", "6 repos quant desk", OctoBot, Pythia): hype-fade test (needs SANTIMENT_API_KEY), red-flag line, exchange-gap check, Polymarket odds, Kronos test, grid / DCA-bot / basket spot tests → F-49, F-50, F-51. User: skip meme-coin plays. COINALYZE_API_KEY saved (pod); user adding it to GitHub.
+- New direction 2026-12-01 (user): "add an option for our bot to trade in future — keep that in mind and build". User picks: venues Binance spot + Hyperliquid futures (build for both); tap-to-approve each trade in Telegram first, switch to automatic later; country not shared (user said "proceed") → results show a generic before-tax note, no country tax model; testnet question skipped → default = its own phase right after Phase 13. Facts: Binance blocks US (GitHub runner) IPs → Live cannot run on GitHub Actions; Binance futures are restricted in some countries (user checks own account); Hyperliquid API ("agent") wallets can trade but cannot withdraw. Phase 13 adds the standard "trade intent" record (REQ-1390..1392) so Phase 14 plugs in without rework. Standing rule unchanged until Phase 14 ships: the bot sends no orders.
+- Phase 13b (queued after Phase 13, before Phase 14) → TradingView mass screen: the 449 community strategies in theonetrade/pynecore-strategies (MIT; ported from TradingView's 1,000 most-liked scripts) run as written, default settings, in a locked-down lab sandbox (no network, no secrets, time limit); their trade lists re-priced with our fees/slippage/funding; repainting/look-ahead scripts excluded; futures + buy-only spot versions; 4h/1d on BTC/ETH/SOL + point-in-time top-10; every script × version counted as a trial; PASS v2 + deflated Sharpe → F-53. Orchestrator best judgment (user keeps saying "proceed"). Docs written right before kickoff.
+- Phase 14 (queued after Phase 13b) → trade engine OFF by default + exchange testnet practice (Binance Spot Testnet; Hyperliquid testnet needs a prior mainnet deposit) → F-52. Docs written right before kickoff.
+  - [phase13/requirement.md](phase13/requirement.md), [phase13/journeys.md](phase13/journeys.md)
 
 ## UI/UX Rules
 - The only "UI" is Telegram messages (and reports relayed in chat). HTML-formatted, every dynamic value escaped, emojis kept.
@@ -141,6 +155,11 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | GitHub Actions (public repo) | runner, watchdog, diagnostics | free, unlimited for public repos | built-in GITHUB_TOKEN |
 | Healthchecks.io (optional) | outside dead-man switch | free tier | HEALTHCHECK_URL (optional) |
 | Phase 3 (later): crypto news RSS feeds, Binance aggTrades, Hyperliquid leaderboard + clearinghouseState | edge watchers | free | none |
+| Coinalyze API (Phase 13) | aggregated OI, funding, liquidations, long/short history | free (40 calls/min) | COINALYZE_API_KEY |
+| Santiment SanAPI free tier (Phase 13) | social volume / dominance for the hype-fade test (1 year, 30-day delay) | free (1,000 calls/month) | SANTIMENT_API_KEY (pending from user) |
+| Polymarket public read API (Phase 13) | Fed-decision crowd odds in the calendar | free, no account | none |
+| CoinGecko free API (Phase 13) | circulating vs total supply for the red-flag line | free | none |
+| Kronos (github.com/shiyu-coder/Kronos, Hugging Face weights) (Phase 13) | lab-only candle forecasting test, pinned revision | free, runs locally | none |
 
 User directive: spend nothing unless absolutely essential; keep every free alternative.
 

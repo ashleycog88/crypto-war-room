@@ -181,7 +181,7 @@ def test_jrn102_news_ai_batches_and_unrated_backlog(mkrec, monkeypatch):
     mode["fail"] = False
     sizes.clear()
     r.news_ai()
-    assert max(n for _, n in sizes) <= 10 and sum(n for _, n in sizes) == 25 and not r.cursor.d["pending_ai"]
+    assert max(n for _, n in sizes) <= rc.REC_AI_BATCH == 20 and sum(n for _, n in sizes) == 25 and not r.cursor.d["pending_ai"]
     rated = r.store.buf["news_ai"]
     assert len(rated) == 25 and rated[0]["model"] == "gemini-3.1-flash-lite"
     assert {"coins", "sentiment", "category", "urgency"} <= set(rated[0])
@@ -189,7 +189,7 @@ def test_jrn102_news_ai_batches_and_unrated_backlog(mkrec, monkeypatch):
     r.cfg.ai_cap = r.cursor.d["ai"]["n"] + 1
     sizes.clear()
     r.news_ai()
-    assert len(sizes) == 1 and len(r.cursor.d["pending_ai"]) == 20  # cap reached → rest stays unrated for later
+    assert len(sizes) == 1 and len(r.cursor.d["pending_ai"]) == 30 - rc.REC_AI_BATCH  # cap reached → rest stays unrated for later
     with pytest.raises(ValueError):
         rc.parse_ai_ratings("I think it's bullish", 3)
 
