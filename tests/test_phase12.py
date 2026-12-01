@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 import analyst_watch as aw
+import gemini_cost as gc
 import commands
 import phase12_lab as pl
 import phase12_report as pr
@@ -60,7 +61,8 @@ def test_waiting_videos_are_read_by_the_daily_job_within_quota(tmp_path, monkeyp
 
 
 def test_tested_videos_tagged_already_tested():
-    for vid in ("e-QmGJU1XYc", "-4IPHZwse0M", "AYO62d__Bog"):
+    for vid in ("e-QmGJU1XYc", "-4IPHZwse0M", "AYO62d__Bog", "qpnf41eYv4g", "ppuEOzpEYlg", "pBPSt_u2pmQ", "XBcMiYK7qYY",
+                "QIIhBtiGhEc", "EF9idMwhoYg"):
         c = {"id": "v", "name": "x", "status": "testable", "rule": {"tf": "4h", "long": [], "exit": {}},
              "url": f"https://www.youtube.com/watch?v={vid}", "sources": [], "src": "you"}
         scout.tag_all({"v": c})
@@ -193,36 +195,83 @@ def test_random_callers_keep_the_direction_mix():
 
 
 # ---------------------------------------------------------------- Part C: scout wiring + ledgers
-def uploads_routes(n_pages=1):
+def uploads_routes(n_pages=1, title="BTC price prediction: 120k target"):
     def pl_items(u, kw):
-        return Resp(200, {"items": [{"contentDetails": {"videoId": f"vid{i:08d}", "videoPublishedAt":
-                                                       time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(NOW - i * 86400))}}
-                                    for i in range(1, 400, 30)]})
-    return {"youtube/v3/channels": lambda u, kw: Resp(200, {"items": [{"contentDetails": {"relatedPlaylists": {"uploads": "UU1"}}}]}),
-            "youtube/v3/playlistItems": pl_items}
+        return Resp(200, {"items": [{"contentDetails": {"videoId": __import__("hashlib").md5(f"{kw['params']['playlistId']}{i}".encode()).hexdigest()[:11],
+                                                        "videoPublishedAt": time.strftime(
+                                                            "%Y-%m-%dT%H:%M:%SZ", time.gmtime(NOW - i * 86400))},
+                                     "snippet": {"title": title if i % 2 else "My morning routine"}}
+                                    for i in range(1, 400, 3)]})
+
+    def vids(u, kw):
+        return Resp(200, {"items": [{"id": i, "contentDetails": {"duration": "PT45M"}} for i in kw["params"]["id"].split(",")]})
+    return {"youtube/v3/channels": lambda u, kw: Resp(200, {"items": [{"contentDetails": {"relatedPlaylists": {
+        "uploads": kw["params"]["forHandle"].strip("@")}}}]}),
+        "youtube/v3/playlistItems": pl_items, "youtube/v3/videos": vids}
 
 
-def test_backfill_oldest_first_progress_and_youtube_ledger(tmp_path):
+def test_backfill_cc_in_full_others_one_pick_per_14_days(tmp_path):
     s = scout.Scout(cfg(tmp_path, yt_key="yk"), http=HTTP(uploads_routes()))
     st = {"calls": [], "seen": {}, "queue": []}
     s.analyst_uploads(st, NOW)
-    ts = [q["t"] for q in st["queue"]]
-    assert ts == sorted(ts) and all(NOW - t <= 365 * 86400 for t in ts)  # last 12 months, oldest first
-    assert st["backfill"] == {"total": len(ts), "done": 0}
-    assert s.d["yt_units"]["used"] == 2 * len(aw.ANALYSTS)  # channel id once + one uploads page each
+    cc = [q for q in st["queue"] if q["analyst"] == aw.PRIORITY]
+    oth = [q for q in st["queue"] if q["analyst"] != aw.PRIORITY]
+    assert st["queue"][:len(cc)] == cc and [q["t"] for q in cc] == sorted(q["t"] for q in cc)
+    assert all(NOW - q["t"] <= 365 * 86400 for q in cc) and all(q["sec"] == 2700 for q in cc)
+    assert len(oth) == len(aw.ANALYSTS) - 1  # one pick each
+    assert all(aw.title_score(q["title"]) > 0 and NOW - q["t"] <= 14 * 86400 for q in oth)
+    assert all(q["t"] == max(x["t"] for x in oth if x["analyst"] == q["analyst"]) for q in oth)
+    assert st["backfill"] == {"total": len(cc), "done": 0}
+    n = len(st["queue"])
+    s.analyst_uploads(st, NOW + 86400)  # inside 14 days: no new pick for the others
+    assert len([q for q in st["queue"] if q["analyst"] != aw.PRIORITY]) == len(oth) and len(st["queue"]) == n
     s.d["yt_units"]["used"] = scout.YT_DAY_UNITS
     with pytest.raises(scout.SourceError):
-        s.analyst_uploads({"calls": [], "seen": {}, "queue": []}, NOW)
+        s.analyst_uploads({"calls": [], "seen": {}, "queue": []}, NOW + 86400)
 
 
-def test_src_analysts_reads_oldest_first_within_quota(tmp_path):
+def test_others_skip_when_no_title_looks_like_a_call(tmp_path):
+    s = scout.Scout(cfg(tmp_path, yt_key="yk"), http=HTTP(uploads_routes(title="Q&A with friends")))
+    st = {"calls": [], "seen": {}, "queue": []}
+    s.analyst_uploads(st, NOW)
+    assert {q["analyst"] for q in st["queue"]} == {aw.PRIORITY} and not st.get("picked")
+
+
+def test_title_score():
+    assert aw.title_score("Bitcoin price prediction: $120k by March") >= 3
+    assert aw.title_score("ETH next move!") == 2
+    assert aw.title_score("My trading setup tour") == 0 and aw.title_score("Price action basics") == 0
+
+
+def test_src_analysts_full_for_cc_10_minutes_for_others_and_40pct_allowance(tmp_path, monkeypatch):
+    monkeypatch.delenv("GEMINI_SHARES", raising=False)
     s = scout.Scout(cfg(tmp_path, yt_key="yk"), http=HTTP({**uploads_routes(), "klines": lambda u, kw: Resp(200, [])}))
     asked = []
-    s.ai.ask = lambda parts, n: asked.append(parts[0]["file_data"]["file_uri"]) or json.dumps([RAW])
-    s.src_analysts(NOW, per_run=2)
+
+    def ask(parts, n):
+        asked.append(parts[0])
+        gc.add(s.ai.q.setdefault("usd", {}), 0.13 if "video_metadata" not in parts[0] else 0.03, NOW)
+        return json.dumps([RAW])
+    s.ai.ask = ask
+    s.ai.available = lambda now=None: None
+    s.src_analysts(NOW, per_run=50)
     st = s.d["analysts"]
-    assert len(asked) == 2 and st["backfill"]["done"] == 2 and len(st["calls"]) == 2
-    assert st["calls"][0]["t"] < st["calls"][1]["t"]
+    allowance = aw.ANALYST_SHARE * gc.caps("scout")[1]
+    assert st["usd"]["usd"] <= allowance + 1e-9 and st["paused"] == gc.month_key(NOW)
+    assert all("video_metadata" not in p for p in asked[:3])  # Credible Crypto first, read in full
+    assert st["queue"] and st["queue"][0]["analyst"] == aw.PRIORITY
+    assert "📺 analyst reading paused (money share) — back next month" in aw.report_lines(st, NOW)
+    n = len(asked)
+    s.src_analysts(NOW + 3600)
+    assert len(asked) == n  # paused for the rest of the month
+    s.src_analysts(NOW + 32 * 86400)
+    assert len(asked) > n and st.get("paused") != gc.month_key(NOW + 32 * 86400)
+
+
+def test_other_analyst_reads_stop_at_10_minutes():
+    q = {"file_data": {"file_uri": "u"}}
+    assert aw.est_cost(3600, False) == pytest.approx(aw.est_cost(600, True))
+    assert aw.est_cost(2700, True) > aw.est_cost(2700, False) and q
 
 
 def test_x_reads_stay_inside_the_budget_and_batch_one_ai_request(tmp_path):
@@ -325,3 +374,37 @@ def test_iter36_fixes_returns_mirror_no_pair_report(tmp_path, monkeypatch):
     monkeypatch.setattr(pr, "D", str(d))
     sec = "\n".join(pr.analyst_section())
     assert '"scored": 1' in sec and "UTC | youtube | BTC | long" in sec
+
+
+def test_levels_that_do_not_fit_the_public_price_are_not_scorable():
+    s = (T0 * 1000 // H + 1) * H
+    b = bars([(89000, 89500, 88000, 89400)] * 5, s)
+    ex = aw.make_call({**RAW, "targets": [53000], "invalidation": 48500}, "CredibleCrypto", "youtube", "v", T0)
+    aw.score([ex], fake_get(b), now=T0 + 5 * 3600)
+    assert not ex["scorable"] and ex["status"] == "not scorable" and "fit the price" in ex["why"] and "mirror" not in ex
+    assert "teaching examples" in aw.CALL_PROMPT
+
+
+def test_phase12b_rules_hash_locked_budget_and_no_look_ahead(tmp_path, monkeypatch):
+    import phase12b_lab as pb
+    monkeypatch.setattr(pb, "REG", str(tmp_path / "r.json"))
+    monkeypatch.setattr(pb, "OUT", str(tmp_path))
+    reg = pb.register()
+    assert reg["prior_trials"] == 1348 and reg["new_trials"] == len(pb.COMBOS) <= 52
+    assert all(v[1] in ("4h", "1d") for v in pb.COMBOS.values())
+    per = {}
+    for k in pb.COMBOS:
+        per[k[:2]] = per.get(k[:2], 0) + 1
+    assert max(per.values()) <= 4
+    monkeypatch.setitem(pb.COMBOS, "E9 sneaky", ("cross", "1d"))
+    with pytest.raises(SystemExit):
+        pb.register()
+    rng = np.random.default_rng(1)
+    c = 100 * np.exp(np.cumsum(rng.normal(0.0005, 0.02, 1500)))
+    o = np.r_[c[0], c[:-1]] * (1 + rng.normal(0, 0.003, 1500))
+    h, lo = np.maximum(o, c) * (1 + abs(rng.normal(0, 0.01, 1500))), np.minimum(o, c) * (1 - abs(rng.normal(0, 0.01, 1500)))
+    for kind in ("cross", "pull", "engulf", "outside", "sr"):
+        full, part = pb.signals(kind, o, h, lo, c), pb.signals(kind, o[:1000], h[:1000], lo[:1000], c[:1000])
+        assert full and [x[:2] for x in full if x[0] < 990] == [x[:2] for x in part if x[0] < 990]
+    for k, sg, (lvl, stop, tgt) in pb.signals("sr", o, h, lo, c):
+        assert stop == pytest.approx(lvl * (1 - sg * 0.05)) and tgt == pytest.approx(lvl * (1 + sg * 0.10))
