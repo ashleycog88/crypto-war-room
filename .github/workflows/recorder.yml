@@ -37,6 +37,7 @@ jobs:
           DATA_KEY: ${{ secrets.DATA_KEY }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          COINALYZE_API_KEY: ${{ secrets.COINALYZE_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}

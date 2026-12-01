@@ -268,6 +268,8 @@ class Config:
         self.watch_s6 = self.watch_s8 = self.watch_s12 = True
         self.earn_apr = 5.0
         self.crash_watch = True
+        self.allcoin = env_str("ALLCOIN", "1") != "0"  # Phase 13 Part K: all-coin watch (2 all-symbol calls a scan)
+        self.allcoin_floor = env_num("ALLCOIN_MIN_VOL_USD", 300e6)  # REQ-1412: 2026 replay, lowest floor ≤ 30/month
         self.crash_big, self.crash_alt, self.crash_market, self.crash_count, self.crash_oi = 4.0, 12.0, 5.0, 15, 5.0
         self.msg_prefix = env_str("MSG_PREFIX")
         self.tg_max_sends = env_num("TG_MAX_SENDS", 0, int)
@@ -1604,7 +1606,8 @@ def format_heartbeat(info):
     sent = f"📝 Paper trades opened (not sent): {info['alerts']}" if quiet else f"📨 Alerts sent: {info['alerts']}"
     lines = [f"💓 <b>BOT ALIVE</b>{' (quiet mode)' if quiet else ''} — "
              f"{'working fine' if ok else 'working, but see the ❌/⚠️ below'} ({VERSION})",
-             f"🔍 Checked {info['coins']} coins {info['cycles']} times in the last {info['minutes']} minutes",
+             (f"{info['watch']} · {info['cycles']} scans in the last {info['minutes']} minutes" if info.get("watch")
+              else f"🔍 Checked {info['coins']} coins {info['cycles']} times in the last {info['minutes']} minutes"),
              f"{sent} (AI blocked {info['ai_rejected']}"
              + (f", AI unclear {info['ai_unclear']}" if info.get("ai_unclear") else "") + ")",
              f"📂 Open trades ({len(info['open_trades'])}): {opens}",
@@ -1716,7 +1719,10 @@ def recorder_line(status, now):
     parts = (f"news {n('news')} · wallets {(src.get('hl_wallets') or {}).get('count', 0)} · "
              f"whales {'✅' if 'whales' not in bad else '❌'} · listings {n('listings')}")
     head = "✅" if not bad else f"❌ {esc(', '.join(bad))} failing"
-    return f"📼 Recorder: {head} {status.get('hours_24', 0)}/24 hours recorded ({parts})"
+    gap = (src.get("gaps") or {}).get("days")
+    gap = f" · Gap check: collecting — {min(gap, 28)} of 28 days" if gap is not None and gap < 28 else \
+        (" · Gap check: 28 days recorded (report in the lab)" if gap else "")
+    return f"📼 Recorder: {head} {status.get('hours_24', 0)}/24 hours recorded ({parts}){gap}"
 
 
 def format_daily_summary(state, now, max_lines=12, extra=(), fast_off=False):
@@ -2013,6 +2019,8 @@ class Bot:
         if getattr(self, "cal_new", None):  # results from the background thread, applied on the main thread
             self.state["listing_watch"], self.state["cal_pairs"] = self.cal_new
             self.cal_new = None
+            if getattr(self, "cal_odds_src", None):
+                self.state["cal_odds_src"] = self.cal_odds_src
         if (th is not None and th.is_alive()) or now - getattr(self, "cal_t", 0) < 6 * 3600:
             return
         self.cal_t = now
@@ -2030,6 +2038,8 @@ class Bot:
                 self.cal_data = coming_up.fetch(http_text, now, pairs0)
                 w = listing_watch.update(watch0, self.cal_data["events"], now, http_text)
                 self.cal_new = (w, self.cal_data.get("pairs") or pairs0)
+                for o in [e for e in self.cal_data["events"] if e["type"] == "odds"][:1]:  # private (encrypted state)
+                    self.cal_odds_src = {"title": o["title"][:80], "url": o["url"], "markets": o["src"], "t": now}
             except Exception as e:
                 log(f"Calendar fetch failed: {type(e).__name__}")
         self.cal_thread = threading.Thread(target=cal_work, name="calendar", daemon=True)
@@ -2039,7 +2049,10 @@ class Bot:
         if not getattr(self.cfg, "calendar", True):
             return []
         import coming_up
-        return [esc(x) for x in coming_up.block(getattr(self, "cal_data", None), now)] + Bot.listing_watch_lines(self, now)
+        checks = {w["sym"]: w.get("verdict") for w in ((getattr(self, "state", {}) or {}).get("dossier") or {}).get("watch", [])
+                  if w.get("verdict")}
+        return [esc(x) for x in coming_up.block(getattr(self, "cal_data", None), now, checks=checks)] + \
+            Bot.listing_watch_lines(self, now)
 
     def scout_lines(self, now):
         if not self.cfg.scout_status_url:
@@ -2383,6 +2396,7 @@ class Bot:
         src = self.spot.src
         win = min(3600, max(60, now - (self.first_now or now) + 60))  # this run's share of the last hour
         return {"cycles": len([t for t in self.state["cycle_times"] if now - t < win]), "coins": len(self.coins),
+                "watch": Bot.allcoin_line(self, now),
                 "minutes": round(win / 60), "ai_line": self.ai.heartbeat_line(),
                 "near_misses": nm, "exchange": src.name if src else "none", "deriv_src": self.deriv_used,
                 "regime": self.regime, "open_trades": self.state["active_trades"], "totals": self.state["totals"],
@@ -2458,6 +2472,11 @@ class Bot:
         if self.cfg.crash_watch:
             import crash_watch
             extra.append(crash_watch.summary_line(self.state.get("crash"), now))
+        if getattr(self.cfg, "allcoin", True):
+            import allcoin
+            mv = allcoin.movers_line(getattr(self, "ac_state", None), now)
+            if mv:
+                extra.append(esc(mv))
         if self.state.get("ai_cleanup_removed"):
             extra.append(f"🧹 Removed {self.state['ai_cleanup_removed']} unchecked practice trades from the scoreboard "
                          "(the AI couldn't check them).")
@@ -2475,6 +2494,36 @@ class Bot:
                 if "s12" in pw and self.cfg.watch_s12:
                     pw["announced5"] = True
             self.save()
+
+    def maybe_allcoin(self, now):
+        """Part K: merge the last background poll, start the next one; the scan never waits (REQ-1410/1416)."""
+        if self.cfg.dry_run or not getattr(self.cfg, "allcoin", True):
+            return
+        import allcoin
+        th = getattr(self, "ac_thread", None)
+        if th is not None and th.is_alive():
+            return
+        if th is not None:
+            self.ac_falls, self.ac_thread = self.ac_box.pop("falls", {}), None
+        if not hasattr(self, "ac_state"):
+            self.ac_state = allcoin.new_state()
+        src = self.spot.src
+        excl_b = STABLES | FIAT | WRAPPED | COMMODITY | set(getattr(self.cfg, "exclude_coins", None) or ())
+        excl_s = set(getattr(src, "stock_tokens", set()) or ())
+        top, alt, floor = [norm_base(c) for c in self.coins], self.cfg.crash_alt, self.cfg.allcoin_floor
+        self.ac_box = {}
+
+        def poll_all():
+            self.ac_box["falls"] = allcoin.poll(self.ac_state, requests.get, requests.post, now, excl_b, excl_s, top,
+                                                alt, floor)
+        self.ac_thread = threading.Thread(target=poll_all, name="allcoin", daemon=True)
+        self.ac_thread.start()
+
+    def allcoin_line(self, now):
+        import allcoin
+        if not getattr(self.cfg, "allcoin", True):
+            return None
+        return allcoin.watch_line(getattr(self, "ac_state", None), now, len(self.coins))
 
     def crash_thresholds(self):
         c = self.cfg
@@ -2500,7 +2549,11 @@ class Bot:
             if x is not None:
                 oi[b] = x
         cw.fill_later(st, now, {norm_base(s): p for s, p in prices.items() if p})
-        res = cw.scan(st, now, falls, oi, th, [norm_base(s) for s in self.coins])
+        extra = {b: r for b, r in (getattr(self, "ac_falls", None) or {}).items()
+                 if b not in falls and now_ms - cw.FRESH_MS <= r[2] <= now_ms}  # all-coin, 5m-confirmed
+        falls.update(extra)
+        self.ac_falls = {}
+        res = cw.scan(st, now, falls, oi, th, [norm_base(s) for s in self.coins], extra=extra)
         if not res:
             return
         text = cw.format_message(res[0], res[1], th, fmt_price, lambda b: esc(coin_name(b + "/USDT")), n_top=len(self.coins))
@@ -2845,6 +2898,7 @@ class Bot:
         self._safe("calendar", self.maybe_calendar, now)
         self._safe("scout backstop", self.maybe_scout_backstop, now)
         self._safe("dossiers", self.maybe_dossiers, time.time())
+        self._safe("all-coin watch", self.maybe_allcoin, now)
         scan = list(dict.fromkeys(self.coins + [t["symbol"] for t in self.state["active_trades"]]))
         avail = [s for s in scan if src.has(s)]
         self.unavailable = [s for s in scan if not src.has(s)]

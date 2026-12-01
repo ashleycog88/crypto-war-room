@@ -127,3 +127,9 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - Gap-risk line in tickets + /plan (2× stop-distance gap; liquidation beyond it).
 - Follow-ups (2026-12-01): AI split default scout 0.56 / bot 0.16 / recorder 0.28 (bot $0.40/month for dossiers); labeled wallets from Binance announcements / project docs (role word next to a full address, docs sitemap) and whale-tracker X posts with a full address ("probable …", source link); Part J airdrop table counts post-listing HODLer announcements (2026 format) + catalog 128; CoinGecko 429 backoff (Retry-After) + CoinPaprika contract fallback (platform ids fixed, circulating = mcap ÷ price).
 
+## 2026-12-01 — Phase 13 STEP 1 (live parts, info only, 0 orders)
+- All-coin watch (allcoin.py): 2 all-symbol calls a scan in a background thread, 5m-confirmed crash alerts for non-top-50 coins at ≥ $300M 24h volume (2026 replay: lowest floor ≤ 30/month), 🌊 movers line, /status watch line / "paused".
+- Calendar: 🎁 HODLer line + 13a history, 🔍 dossier check line per listing/HODLer, 🎲 Polymarket Fed odds.
+- Recorder: hourly 7-venue bid/ask gap snapshots (gapcheck.py, "collecting — N of 28 days"), Coinalyze hourly aggregates (coinalyze.py, COINALYZE_API_KEY in workflows).
+- Scout: GitHub deep sweep on every run (github_sweep.py; resumable, text only, malware list, ≤ 10 repos per AI call).
+- Trade intents (intents.py) for paper-watch signals + before-tax note. Santiment one-time pod harvest (lab only).

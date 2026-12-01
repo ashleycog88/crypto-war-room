@@ -32,8 +32,8 @@ WALLET_RULE = ("Hyperliquid leaderboard: account value >= $100k, 30-day PnL > 0 
 EVERY = {"hl_leaderboard": 21600, "hl_market": 300, "hl_wallets": 900, "hl_fills": 86400, "news": 300, "news_ai": 900, "listings": 300,
          "listings_okx": 300, "listings_binance": 300, "listings_upbit": 300, "listings_kucoin": 300,
          "whales": 300, "liquidations": 300, "longshort": 900, "context": 3600,
-         "unlocks": 3600, "wallets": 3600}  # unlocks: checked hourly, saved once a week (Phase 10 point-in-time unlock snapshots)
-OPTIONAL = {"unlocks", "wallets", "listings_okx", "listings_binance", "listings_upbit", "listings_kucoin"}  # summarised by "listings"
+         "unlocks": 3600, "wallets": 3600, "gaps": 3600, "coinalyze": 3600}  # unlocks: checked hourly, saved once a week (Phase 10 point-in-time unlock snapshots)
+OPTIONAL = {"unlocks", "wallets", "gaps", "coinalyze", "listings_okx", "listings_binance", "listings_upbit", "listings_kucoin"}  # summarised by "listings"
 DAY_MS = 86_400_000
 HL_MARKET_TOP = 100  # most-traded Hyperliquid perps (keeps the data branch small)
 FILLS_PER_WALLET = 300  # newest fills kept per wallet per day
@@ -88,8 +88,9 @@ class RecConfig:
         self.gh_token, self.gh_repo = env_str("GITHUB_TOKEN"), env_str("GITHUB_REPOSITORY")
         self.gh_ref, self.gh_api = env_str("GITHUB_REF_NAME", "main"), env_str("GITHUB_API_URL", "https://api.github.com")
         self.chain_at_minute = env_num("CHAIN_AT_MINUTE", 50)
+        self.coinalyze_key = env_str("COINALYZE_API_KEY")
         self.__dict__.update(over)
-        for v in (self.data_key, self.llm_key, self.gh_token):
+        for v in (self.data_key, self.llm_key, self.gh_token, self.coinalyze_key):
             wr.register_secret(v)
             if gha and v and len(v) >= 5:
                 print(f"::add-mask::{v}", flush=True)
@@ -168,7 +169,7 @@ def status_doc(cursor, now, encrypted):
     for name, s in cursor.d["status"].items():
         out[name] = {"last_ok": s.get("last_ok", 0), "n24": sum(n for t, n in s.get("counts", []) if t > now - 86400),
                      "every_s": EVERY.get(name, 300), "err": s.get("err", "")}
-        for k in ("count", "disabled", "capped"):
+        for k in ("count", "disabled", "capped", "days"):
             if k in s:
                 out[name][k] = s[k]
         if name in OPTIONAL:
@@ -342,7 +343,8 @@ class Recorder:
                       ("news", self.news), ("news_ai", self.news_ai), ("listings", self.listings),
                       ("whales", self.whales_collect), ("liquidations", self.liquidations),
                       ("longshort", self.longshort), ("context", self.context),
-                      ("unlocks", self.unlocks), ("wallets", self.wallets_task)]
+                      ("unlocks", self.unlocks), ("wallets", self.wallets_task), ("gaps", self.gaps),
+                      ("coinalyze", self.coinalyze)]
 
     # -- plumbing
     def get(self, url, **kw):
@@ -746,6 +748,39 @@ class Recorder:
         self.store.add("unlocks", {"kind": "upcoming_cliffs", "rows": rows})
         self.cursor.d["unlock_snap_t"] = now_s
         return len(rows)
+
+    def gap_coins(self):
+        return list(dict.fromkeys(["BTC", "ETH", "SOL"] + [c.split("/")[0] for c in self.coins[:20]]))
+
+    def gaps(self):
+        """REQ-1358: hourly best bid / ask on 7 free venues (encrypted like every record); days counted for 1359."""
+        import gapcheck
+        rec = gapcheck.snapshot(self.get, self.s.post, self.gap_coins())
+        if not rec["rows"]:
+            raise RuntimeError("no venue answered")
+        self.store.add("gaps", rec)
+        days = self.cursor.d.setdefault("gap_days", [])
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        if today not in days:
+            days.append(today)
+        self.cursor.d["status"].setdefault("gaps", {})["days"] = len(days)
+        return len(rec["rows"])
+
+    def coinalyze(self):
+        """REQ-1340: Coinalyze aggregated OI / funding / liquidations / long-short, BTC / ETH / SOL + top-20."""
+        if not self.cfg.coinalyze_key:
+            self.cursor.d["status"].setdefault("coinalyze", {})["disabled"] = True
+            return None
+        import coinalyze
+        ca = coinalyze.Coinalyze(self.s.get, self.cfg.coinalyze_key)
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        cache = self.cursor.d.get("coinalyze_syms") or {}
+        if cache.get("day") != day:
+            cache = {"day": day, "map": ca.symbols(set(self.gap_coins()))}
+            self.cursor.d["coinalyze_syms"] = cache
+        snap = ca.snapshot(cache["map"])
+        self.store.add("coinalyze", {"kind": "agg_1h", "rows": snap, "calls": ca.calls})
+        return len(snap)
 
     def wallets_task(self):
         """Phase 13a: wallet alerts + labeled fund / market-maker flows (needs ETHERSCAN_API_KEY; BNB Chain via public

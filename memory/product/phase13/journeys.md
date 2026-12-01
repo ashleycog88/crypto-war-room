@@ -37,8 +37,8 @@
   expected: With key: ≤ 4 futures combos + spot "step aside" version, trials counted, verdict, $500 result, the 30-day-delay note; ≤ 1,000 Santiment calls logged. Without key: "H1 skipped — no Santiment key" and the rest of the report still builds.
 
 - id: JRN-329
-  steps: Mock a new listing whose CoinGecko circulating supply is 12% of total and which has 2 known VC backers; build the daily summary. Then mock a listing with no supply or VC data.
-  expected: First: "🚩 Red flags: low float (12% of supply trading) · VC-backed: <name>, <name> — info only — not a trade signal". Second: "🚩 Red flags: no data — info only — not a trade signal". No wording calls either token safe.
+  steps: Mock a new listing whose Phase 13a dossier has 3 🚩 (top: "11% of supply trading"), 1 ⚠️, 2 ❔; build the daily summary. Then mock a listing whose dossier is still building.
+  expected: First: "🔍 Check: 🚩 3 · ⚠️ 1 · ❔ 2 — top flag: 11% of supply trading — /check <coin> for the full report — info only — not a trade signal". Second: "🔍 Check: building — /check <coin> — info only — not a trade signal". No investor names; no wording calls either token safe.
 
 - id: JRN-330
   steps: Run the recorder with mocked quotes from 3 exchanges (one with a 0.8% gap); read the gap-check section with 5 days recorded, then with 28.

@@ -158,6 +158,8 @@ class Config:
         self.site_delay = float(num("SCOUT_SITE_DELAY_S", 2))
         self.site_pages = int(num("SCOUT_SITE_PAGES", 4, int))
         self.lab = env_str("SCOUT_LAB", "1") == "1"
+        self.gh_sweep = env_str("SCOUT_GH_SWEEP", "1") == "1"  # Phase 13 Part J deep sweep (text only, resumable)
+        self.gh_sweep_min = float(num("SCOUT_GH_SWEEP_MIN", 15))
         self.__dict__.update(over)
         for v in (self.data_key, self.llm_key, self.yt_key, self.x_token, self.gh_token, self.tg_token):
             wr.register_secret(v)
@@ -198,6 +200,17 @@ class Store:
 
     def watch(self):
         self._write("watch.json", json.dumps(self.d["watch"], default=float).encode())
+
+    def gh_sweep(self):
+        p = os.path.join(self.dir, "gh_sweep.json" + (".enc" if self.key else ""))
+        try:
+            return json.loads(datalock.read_plain(p, self.key)) if os.path.exists(p) else None
+        except (datalock.LockError, ValueError):
+            return None
+
+    def save_gh_sweep(self, st, report):
+        self._write("gh_sweep.json", json.dumps(st, separators=(",", ":")).encode())
+        self._write("gh_sweep_report.md", report.encode())  # private sweep report (REQ-1401), encrypted
 
     def whales(self, doc):
         self._write("whales.json", json.dumps(doc, default=float).encode())
@@ -1327,6 +1340,23 @@ class Scout:
             self.save()
         tag_all(self.d["cards"])
 
+    def gh_sweep(self):
+        """Part J: some sweep progress on EVERY scout run (weekly, daily, backstop) — GitHub cron is unreliable."""
+        if not self.cfg.gh_sweep or self.store.locked:
+            return None
+        import github_sweep as gs
+        st = self.store.gh_sweep() or gs.new_state()
+        sw = gs.Sweep(lambda url, **kw: self.http.get(url, **kw), self.cfg.gh_token, st,
+                      lambda: self.store.save_gh_sweep(st, gs.report(st)), ai=self.ai, budget_s=self.cfg.gh_sweep_min * 60)
+        try:
+            sw.step()
+        except Exception as e:
+            log(f"GitHub sweep stopped ({plain_reason(e)}); resumes next run")
+        self.store.save_gh_sweep(st, gs.report(st))
+        self.d["gh_sweep_line"] = gs.line(st)
+        log(self.d["gh_sweep_line"])
+        return st
+
     def card_only(self):
         """Daily light job: card queued items within today's quota. No collecting, testing or report."""
         if self.store.locked:
@@ -1334,6 +1364,7 @@ class Scout:
         if not self.d["run"]:
             self.d["run"] = {"stage": None}
         self.ingest_inbox()
+        self.gh_sweep()
         n0 = sum(1 for i in self.d["items"].values() if not i["carded"])
         self.make_cards()
         n1 = sum(1 for i in self.d["items"].values() if not i["carded"])
@@ -1430,6 +1461,8 @@ class Scout:
                 g = pr.GROUPS[pr.VIDEO_GROUP.get(vid, "EDU")]
                 L.append(wr.esc(f"  • youtu.be/{vid}: {str(c.get('summary', ''))[:120]} — {c.get('timeframe') or '?'} — "
                                 f"{g[0]}: {g[1]}" + (" — says it works on 4h/daily" if c.get("higher_tf_ok") else "")))
+        if self.d.get("gh_sweep_line"):
+            L.append(wr.esc(self.d["gh_sweep_line"]))
         tested = [cards[i] for i in r["tested"] if i in cards]
         L.append(f"🧪 Tested this week: {len(tested)} cards, {self.week_trials()} of {self.cfg.weekly_trials} trials"
                  + (":" if tested else ""))
@@ -1549,6 +1582,7 @@ class Scout:
         if r.get("week") != wk or r.get("stage") == "done":
             if r.get("week") == wk and r.get("stage") == "done":
                 log(f"week {wk} already reported")
+                self.gh_sweep()
                 self.analyst_daily(now)
                 self.save(push=True)
                 return 0
@@ -1572,6 +1606,9 @@ class Scout:
                 self.test_cards()
             r["stage"] = "report"
             self.save(push=True)
+        if not r.get("swept"):
+            self.gh_sweep()
+            r["swept"] = True
         r["ai_used"] = self.d["ai"].get("total", 0) - r.get("ai_start", 0)
         if self.ai.available() and self.ai.available() != "daily cap reached":
             r["skipped"].setdefault("AI", self.ai.available())
