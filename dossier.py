@@ -351,6 +351,14 @@ def build(src, query, now=None, as_of=None, history=None, listing=None):
     return {"found": True, "coin": coin, "items": items, "text": render(coin, items, as_of, src)}
 
 
+def verdict_counts(items):
+    """For the calendar check line: counts + the first red flag (else warning) in plain text, no investor names."""
+    n = {m: sum(1 for i in items if i["mark"] == m) for m in (RED, WARN, UNK)}
+    top = next((i for m in (RED, WARN) for i in items if i["mark"] == m and i.get("key") != "backers"), None)
+    txt = re.sub(r"<[^>]+>", "", top["text"]).split(" (")[0].split(" · ")[0][:80] if top else None
+    return {"red": n[RED], "warn": n[WARN], "unk": n[UNK], "top": html.unescape(txt) if txt else None}
+
+
 def verdict(items):
     n = {m: sum(1 for i in items if i["mark"] == m) for m in (RED, WARN, UNK)}
     return f"🚩 {n[RED]} red flags · ⚠️ {n[WARN]} warnings · ❔ {n[UNK]} unknown — {END}"

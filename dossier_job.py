@@ -116,7 +116,7 @@ def work(bot_cfg, jobs, seen, scan, now, ai, get, history, send, labels=None):
                 found = {}
                 res["errors"].append(f"doc wallets {c['symbol']}: {dd.why(e)}")
             res["watch"].append({"sym": c["symbol"].upper(), "name": c["name"], "id": c["id"], "t": now,
-                                 "wallets": found,
+                                 "wallets": found, "verdict": dd.verdict_counts(d["items"]),
                                  "platforms": {k: v for k, v in c.get("platforms", {}).items() if v},
                                  "circ": (c.get("market_data") or {}).get("circulating_supply"),
                                  "price": (c.get("market_data") or {}).get("price")})

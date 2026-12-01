@@ -22,11 +22,13 @@ def clean_env(monkeypatch):
               "MAX_HOLD_B_HOURS", "TOP_N_COINS", "USE_DERIV_SCORE", "HEALTHCHECK_URL", "MSG_PREFIX", "TG_MAX_SENDS",
               "GITHUB_ACTIONS", "CHECKPOINT_PUSH", "GITHUB_WORKSPACE", "QUIET_MODE", "DAILY_SUMMARY_UTC", "DAILY_SUMMARY_TIME", "DAILY_SUMMARY_TZ", "GITHUB_TOKEN", "GITHUB_REPOSITORY", "GITHUB_REF_NAME",
               "GITHUB_API_URL", "CHAIN_AT_MINUTE", "SPOT_SOURCES", "DATA_KEY", "BOT_SETTINGS", "LOG_DETAIL",
-              "RECORDER_STATUS_URL", "REC_DIR", "REC_PUSH", "REC_LLM_MODEL", "REC_LLM_FALLBACK", "REC_AI_DAILY_CAP", "PAPER_WATCH"]:
+              "RECORDER_STATUS_URL", "REC_DIR", "REC_PUSH", "REC_LLM_MODEL", "REC_LLM_FALLBACK", "REC_AI_DAILY_CAP", "PAPER_WATCH",
+              "COINALYZE_API_KEY", "SANTIMENT_API_KEY"]:
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("PAPER_WATCH", "0")  # paper-watch tests switch it on themselves (no network in tests)
     monkeypatch.setenv("SCOUT_BACKSTOP", "0")  # missed-scout-run tests switch it on themselves
     monkeypatch.setenv("DOSSIERS", "0")  # Phase 13a tests switch the dossier thread on themselves
+    monkeypatch.setenv("ALLCOIN", "0")  # Phase 13 tests switch the all-coin watch on themselves
     monkeypatch.setattr(wr, "TG_GAP_S", 0.0)
     yield
 

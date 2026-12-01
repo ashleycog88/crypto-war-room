@@ -92,11 +92,19 @@ def unlocks(get, now):
     return sorted([x for x in out.values() if x["pct"] >= 1], key=lambda x: -x["pct"])[:5]
 
 
+HODLER_RE = re.compile(r"HODLer Airdrops", re.I)
+HIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lab_meta", "dossier_history.json")
+CMS = "https://www.binance.com/bapi/composite/v1/public/cms/article"
+POLY = "https://gamma-api.polymarket.com/events"
+
+
 def _news_rows(items, now):
     out = []
     for t, title in items:
         if t < now * 1000 - 7 * DAY:
             continue
+        if HODLER_RE.search(title):  # Part C: its own line (REQ-1320), details read from the announcement
+            out += [{"type": "hodler", "t": t, "coin": c, "title": title} for c in dict.fromkeys(er.TICKER_RE.findall(title))]
         coins, launch = er.listing_coins(title)
         out += [{"type": "listing", "t": t, "coin": c, "launch": launch} for c in coins]
         m = PERP_RE.search(title)
@@ -133,6 +141,75 @@ def new_pairs(get, now, known):
         pairs = {**known, **{s_: known.get(s_, t) for s_ in sorted(syms)}}  # a pair missing from one reply stays known
     return [{"type": "listing", "t": ft, "coin": s_[:-4], "launch": False, "first_trade": True}
             for s_, ft in sorted(pairs.items()) if ft and t - ft < 7 * DAY], pairs
+
+
+def utc_ms(x):
+    return int(datetime.strptime(x, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+
+def hodler_details(get, ev):
+    """Snapshot window and listing time from the Binance announcement itself (catalog 48, then 128)."""
+    for cat in (48, 128):
+        arts = json.loads(get(f"{CMS}/list/query", {"type": 1, "catalogId": cat, "pageNo": 1, "pageSize": 50})
+                          )["data"]["catalogs"][0]["articles"]
+        hit = [a for a in arts if f"({ev['coin']})" in a["title"] and HODLER_RE.search(a["title"])]
+        if hit:
+            break
+    else:
+        return ev
+    import dd_sources
+    txt = dd_sources.article_text(json.loads(get(f"{CMS}/detail/query", {"articleCode": hit[0]["code"]}))["data"].get("body"))
+    snap = re.search(r"from (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \(UTC\) to (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \(UTC\)", txt)
+    lst = re.search(r"will (?:then )?list \S+ at (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \(UTC\)", txt)
+    return dict(ev, snap=[utc_ms(snap.group(1)), utc_ms(snap.group(2))] if snap else None,
+                list_t=utc_ms(lst.group(1)) if lst else None)
+
+
+def polymarket(get, now):
+    """Crowd odds for the next Fed decision (public read-only gamma API, no account) -> [event] or []."""
+    nxt = [e["t"] for e in fomc(now) if e["t"] >= now * 1000]
+    if not nxt:
+        return []
+    evs = json.loads(get(POLY, {"closed": "false", "limit": 100, "tag_slug": "fed-rates"}))
+    for e in evs:
+        end = datetime.fromisoformat(e.get("endDate", "").replace("Z", "+00:00")).timestamp() * 1000 if e.get("endDate") else 0
+        if not e.get("slug", "").startswith("fed-decision-in-") or not 0 <= end - nxt[0] <= 2 * DAY:
+            continue
+        odds, src = {"cut": 0.0, "hold": 0.0, "hike": 0.0}, []
+        for m in e.get("markets") or []:
+            title = m.get("groupItemTitle") or m.get("question") or ""
+            b = odds_bucket(title)
+            if b is None:
+                continue
+            px = float(json.loads(m.get("outcomePrices") or '["0"]')[0])  # the "Yes" price
+            odds[b] += px
+            src.append([title, b, px])
+        tot = sum(odds.values())
+        if tot > 0:
+            return [dict({k: v / tot * 100 for k, v in odds.items()}, type="odds", t=nxt[0], title=e.get("title") or e["slug"],
+                         url=f"https://polymarket.com/event/{e['slug']}", src=src)]
+    return []
+
+
+def odds_bucket(title):
+    """Map one Polymarket outcome by its own title text, never by its position."""
+    t = title.lower()
+    if re.search(r"\b(decrease|cut|lower)", t):
+        return "cut"
+    if re.search(r"\b(increase|hike|raise)", t):
+        return "hike"
+    if re.search(r"no change|unchanged|\bhold\b|pause", t):
+        return "hold"
+    return None
+
+
+def hodler_history():
+    try:
+        line = json.load(open(HIST))["flags"]["type_hodler"]["line"]
+        line = line.replace("vs other listings over 30 days, BTC-relative", "vs BTC over 30 days").split(" — ")[0]
+        return f"history: HODLer listings {line.replace('-', '−', 1)}; value per 1 BNB ❔ (Binance doesn't publish the BNB in the pool)"
+    except Exception:
+        return "history: not measured yet"
 
 
 def cme_gap(get, now):
@@ -182,6 +259,16 @@ def fetch(get, now, known=None):
             evs += ft
     except Exception:
         pass
+    for i, e in enumerate(evs):
+        if e["type"] == "hodler":
+            try:
+                evs[i] = hodler_details(get, e)
+            except Exception:
+                pass
+    try:  # REQ-1361: no odds line and no error text when Polymarket is unreachable
+        evs += polymarket(get, now)
+    except Exception:
+        pass
     return {"events": evs, "failed": failed, "t": now, "pairs": pairs}
 
 
@@ -204,6 +291,11 @@ def _line(e):
         return f"🗓️ Big {e['what']} Bitcoin options expiry (Deribit) — {ist(e['t'])}"
     if typ == "unlock":
         return f"🔓 {e['coin']}: {e['pct']:.1f}% of its supply unlocks — {ist(e['t'], False)}"
+    if typ == "hodler":
+        snap = f"snapshot {ist(e['snap'][0], False)} – {ist(e['snap'][1], False)}" if e.get("snap") else "snapshot ❔"
+        when = f"listing {ist(e['list_t'])}" if e.get("list_t") else "listing: already trading on Binance"
+        return (f"🎁 HODLer airdrop: {e['coin']} — free tokens for BNB held in Simple Earn; {snap}; {when} — info only "
+                "— holding BNB has its own price risk")
     if typ == "listing" and e.get("first_trade"):
         return f"🆕 New on Binance: {e['coin']} started trading ({ist(e['t'], False)})"
     if typ == "listing":
@@ -216,14 +308,31 @@ def _line(e):
             f"(now {abs(diff):.1f}% {'above' if diff > 0 else 'below'} it)")
 
 
-def block(data, now, nts=None, ready=False):
-    """Lines for the daily summary. Past announcements (listings / perp launches) are kept for 7 days."""
-    nts = nts or notes()
+def check_line(coin, v):
+    """REQ-1355..1357: the coin's Phase 13a dossier verdict in one line (never implies the token is safe)."""
+    if not v:
+        return f"   🔍 Check: building — /check {coin} — info only — not a trade signal"
+    top = f" — top flag: {v['top']}" if v.get("top") else ""
+    return (f"   🔍 Check: 🚩 {v['red']} · ⚠️ {v['warn']} · ❔ {v['unk']}{top} — /check {coin} for the full report — "
+            "info only — not a trade signal")
+
+
+def odds_line(o):
+    return (f"   🎲 Crowd odds (Polymarket): cut {o['cut']:.0f}% · hold {o['hold']:.0f}% · hike {o['hike']:.0f}% — "
+            "crowd guess, not a forecast")
+
+
+def block(data, now, nts=None, ready=False, checks=None):
+    """Lines for the daily summary. Past announcements (listings / perp launches) are kept for 7 days.
+    `checks` = {coin: dossier verdict} for the listing / HODLer check lines."""
+    nts = dict(nts or notes(), hodler=hodler_history())
     if not data:
         return ["📅 Coming up: calendar not loaded yet."]
     t0, t1 = now * 1000, now * 1000 + 7 * DAY
-    keep = [e for e in data["events"] if (t0 - 7 * DAY <= e["t"] <= t1 if e["type"] in ("listing", "perp_launch", "cme_gap")
-                                          else t0 <= e["t"] <= t1)]
+    odds = [e for e in data["events"] if e["type"] == "odds"]
+    hod = {e["coin"] for e in data["events"] if e["type"] == "hodler"}  # the HODLer line replaces its listing line
+    keep = [e for e in data["events"] if e["type"] != "odds" and not (e["type"] == "listing" and e.get("coin") in hod) and (
+        t0 - 7 * DAY <= e["t"] <= t1 if e["type"] in ("listing", "perp_launch", "cme_gap", "hodler") else t0 <= e["t"] <= t1)]
     keep = sorted({json.dumps(e, sort_keys=True): e for e in keep}.values(), key=lambda e: e["t"])
     out = []
     if not keep:
@@ -233,6 +342,10 @@ def block(data, now, nts=None, ready=False):
         seen = set()
         for e in keep:
             out.append("• " + _line(e))
+            if e["type"] == "fomc":
+                out += [odds_line(o) for o in odds if abs(o["t"] - e["t"]) < DAY][:1]
+            if e["type"] in ("listing", "hodler") and checks is not None:
+                out.append(check_line(e["coin"], checks.get(e["coin"])))
             if e["type"] in ("fomc", "cpi", "jobs"):
                 out.append("   " + nts.get("jumpy", JUMPY))
             if e["type"] not in seen:

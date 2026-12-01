@@ -42,14 +42,15 @@ def _cool_ok(st, base, px, thr, now):
     return not c or now - c["t"] >= COOLDOWN or px <= c["px"] * (1 - thr / 100)
 
 
-def scan(st, now, falls, oi, th, top):
-    """falls: {base: (pct, price, close_ms)}; oi: {base: 1h OI change %}; top: the bot's top-50 bases.
+def scan(st, now, falls, oi, th, top, extra=()):
+    """falls: {base: (pct, price, close_ms)}; oi: {base: 1h OI change %}; top: the bot's top-50 bases; extra: other
+    coins of the all-coin watch (5m-confirmed, ≥ volume floor) — they can alert but never count market-wide.
     Returns (kind, items) to send now, or None. Nothing in the state changes until commit()."""
     st["sent"] = [t for t in st["sent"] if now - t <= 86400 + 3600]
     if sum(1 for t in st["sent"] if now - t < 3600) >= MAX_PER_HOUR:
         return None
     wide = sorted((b for b in top if b in falls and falls[b][0] <= -th["market"]), key=lambda b: (falls[b][0], b))
-    hits = [b for b in falls if (b in top or b in BIG) and falls[b][0] <= -thr_for(b, th)
+    hits = [b for b in falls if (b in top or b in BIG or b in extra) and falls[b][0] <= -thr_for(b, th)
             and _cool_ok(st, b, falls[b][1], thr_for(b, th), now)]
     if len(wide) >= th["count"] and now - st.get("market_t", 0) >= COOLDOWN:
         # one message for the whole crash: also the coins past their own bar but not the market bar (BTC −4%)

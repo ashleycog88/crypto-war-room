@@ -42,14 +42,14 @@ Pre-registered, ≤ 4 combinations each, counted as trials; spot fees; holds 1�
 
 ## Part F — Follow-ups from the later reels
 User 2026-12-01 picked: hype-fade test + red-flag line; skip meme-coin "get in early" plays. Orchestrator best judgment (user said "proceed"): add the exchange-gap check and Polymarket odds; do NOT add a Freqtrade community-strategy sweep this phase (trial budget).
-- REQ-1350 [optional] Where SANTIMENT_API_KEY is set, the lab shall pull Santiment free-tier daily social volume and social dominance for BTC, ETH, SOL and the top-20 (free tier = 1 year, 30-day delay), within 1,000 calls/month.
+- REQ-1350 [optional] Where SANTIMENT_API_KEY is set (user bought Sanbase Pro 2026-12-01: 5,000 API calls/month, 1,000/hour, 100/minute; restricted metrics limited to ~1 year of history and a 30-day lag on this plan — confirm per metric with getAccessRestrictions), the lab shall pull daily social volume and social dominance for BTC, ETH, SOL and the top-20, within ≤ 4,000 calls/month.
 - REQ-1351 [always] H1 hype-fade: when a coin's daily social dominance closes above its own trailing-90-day 95th / 99th percentile (past data only), the lab shall test a futures short held 5 / 30 days (≤ 4 combos), counted as trials.
 - REQ-1352 [always] The spot version of H1 shall be "hold the coin but step aside during hype windows" compared with plain holding, counted as its own trial (interpreted).
 - REQ-1353 [unwanted] If SANTIMENT_API_KEY is not set, then the report shall show "H1 skipped — no Santiment key".
 - REQ-1354 [always] The H1 result shall state that the free tier's 30-day delay means even a pass could not run live without a paid plan or our own chatter measure (interpreted).
-- REQ-1355 [event] When the "📅 Coming up" block shows a new listing or a HODLer airdrop, the system shall add a line "🚩 Red flags: <flags>" listing each flag free data supports: "low float (<N>% of supply trading)" when CoinGecko circulating ÷ total supply < 20%, "VC-backed: <up to 3 investor names>" from crypto-fundraising.info / DropsTab where allowed, "unlock within 30 days" where known (interpreted).
-- REQ-1356 [unwanted] If no red-flag data is available for a token, then the line shall read "🚩 Red flags: no data" (never implying the token is safe).
-- REQ-1357 [always] The red-flag line shall end with "info only — not a trade signal".
+- REQ-1355 [event] When the "📅 Coming up" block shows a new listing or a HODLer airdrop, the system shall add the coin's Phase 13a dossier verdict as one line: "🔍 Check: 🚩 <n> · ⚠️ <n> · ❔ <n> — top flag: <highest flag> — /check <coin> for the full report" (rebuilt on Phase 13a; replaces the earlier stand-alone red-flag line; investor names never shown).
+- REQ-1356 [unwanted] If the dossier is not ready yet, then the line shall read "🔍 Check: building — /check <coin>" (never implying the token is safe).
+- REQ-1357 [always] The check line shall end with "info only — not a trade signal".
 - REQ-1358 [always] The recorder shall store hourly, encrypted, the best bid/ask for BTC, ETH, SOL and the top-20 on each free public exchange reachable from the runner (Binance spot data-api, KuCoin, OKX, Gate, Kraken, Bybit, Hyperliquid), with each venue's taker fee and withdrawal fee noted (interpreted).
 - REQ-1359 [always] The gap-check report shall state how often a cross-exchange gap beat round-trip taker fees + withdrawal cost, the median net gap, and the largest net gap — measurement only, no trading; until 28 days are recorded it shall say "Gap check: collecting — <N> of 28 days".
 - REQ-1360 [always] The "📅 Coming up" block shall show Polymarket crowd odds (public read-only data, no account) for the next Fed rate decision as "🎲 Crowd odds (Polymarket): cut <x>% · hold <y>% · hike <z>% — crowd guess, not a forecast".
@@ -114,7 +114,7 @@ Q-134 Tag: Trust.ModelContamination
 Q-135 Tag: Cost.FreeTiers
      Scale: Santiment calls per month / Coinalyze calls per minute
      Meter: call ledger in the run log
-     Must: ≤ 1,000 / ≤ 40   Plan: ≤ 600 / ≤ 30
+     Must: ≤ 4,000 / ≤ 40   Plan: ≤ 2,500 / ≤ 30
 Q-136 Tag: Clarity.SummaryLength
      Scale: extra lines Phase 13 adds to the daily summary on a normal day (no listing, no Fed week)
      Meter: snapshot test

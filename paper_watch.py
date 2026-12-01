@@ -6,6 +6,7 @@ import numpy as np
 import requests
 
 import factors as fx
+import intents
 import research as rs
 
 BINANCE = "https://data-api.binance.vision"
@@ -135,6 +136,11 @@ def s1_update(st, p, bars, funding, start_ms, now):
                     continue
                 side = "LONG" if L[i] else "SHORT"
                 t = make(i, side)
+                if side == "LONG":  # REQ-1390 (shorts are shadow trades that only block the coin)
+                    intents.add(st, intents.make(
+                        "S1 4h breakout (paper watch)", "hyperliquid_perp", base, "LONG", "next 4h open", t["entry"],
+                        stop=t.get("stop"), size_rule="1% risk per trade, 1/20 of capital", leverage=1,
+                        max_hold_h=rs.S1_MAX_BARS * 4, signal_t=int(a[i, 0]) + 4 * 3_600_000, created_t=now))
                 if _closed(t, n):
                     _record(st, t, now)
                 else:
@@ -163,6 +169,12 @@ def s5_update(st, p, daily, nxt_open, start_ms, now):
             st["equity"] *= 1 + net / 100
         top, _ = rs.s5_top(C, d, np.isfinite(O[:, d + 1]), btc, sma50, p["k"])
         new = {coins[x].base: {"w": 1 / p["k"], "px": float(O[x, d + 1])} for x in top}
+        for b in sorted(set(new) - set(held)) + sorted(set(held) - set(new)):
+            intents.add(st, intents.make("S5 top-3 momentum (paper watch)", "binance_spot", b,
+                                         "BUY" if b in new else "SELL", "next daily open",
+                                         new[b]["px"] if b in new else float(O[idx[b], d + 1]) if b in idx else None,
+                                         size_rule=f"1/{p['k']} of the spot money", max_hold_h=24,
+                                         signal_t=int(days[d]) + DAY, created_t=now))
         st["turn"] = sum(abs(new.get(b, {}).get("w", 0) - held.get(b, {}).get("w", 0)) for b in set(new) | set(held))
         st["events"] = (st["events"] + [{"t": int(days[d + 1]), "at": int(now), "bought": sorted(set(new) - set(held)),
                                          "sold": sorted(set(held) - set(new)), "net_prev": net}])[-KEEP:]
@@ -210,6 +222,14 @@ def port_update(st, fam, daily, nxt_open, fund, now, eligible=None):
         if out:
             add_note(st, f"{bt_iso(days[d])}: {', '.join(out)} left the top 50 — sold")
         new = {dec_bases[x]: v for x, v in fx.weights(L, S, scale).items() if v}
+        for b in sorted(set(new) | set(st["w"])):
+            if new.get(b, 0) != st["w"].get(b, 0):
+                w = new.get(b, 0)
+                intents.add(st, intents.make(f"{fam.upper()} {PORT[fam][1]} (paper watch)", "hyperliquid_perp", b,
+                                             "LONG" if w > st["w"].get(b, 0) else "SHORT", "next daily open",
+                                             nxt_open.get(b) if d + 1 == len(days) - 1 else None,
+                                             size_rule=f"target weight {w:+.2%} of capital", leverage=1,
+                                             max_hold_h=24 * step, signal_t=int(days[d]) + DAY, created_t=now))
         st["events"] = (st["events"] + [{"t": int(days[d + 1]), "bought": sorted(set(new) - set(st["w"])),
                                          "sold": sorted(set(st["w"]) - set(new)), "net_prev": net}])[-KEEP:]
         st["w_prev"], st["w"], st["d_t"], st["last_day"], st["scale"] = st["w"], new, int(days[d]), int(days[d]), scale
@@ -428,4 +448,5 @@ def summary_lines(st, now, coin_name=str):
                    f"{int((now - b['started']) // 86400) + 1}")
     if st["last_ok"] and now - st["last_ok"] > 8 * 3600:
         out.append(f"  ⚠️ Watch data not updated for {int((now - st['last_ok']) // 3600)} h (positions kept)")
+    out.append(f"  ↳ All results {intents.TAX_NOTE}.")
     return out
