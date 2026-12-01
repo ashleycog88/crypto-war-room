@@ -2530,6 +2530,11 @@ class Bot:
         text, _ = recap.build(self.state.get("paper_watch"), self.state["closed_trades"], at, px_at,
                               self.cfg.earn_apr, late, on, f"week to Sunday {key}",  # windows end at the recap time
                               final_line=None if self.cfg.fast_trades else final_scoreboard(self.state["totals"]))
+        import bigplayers
+        bp = (self.state.get("dossier") or {}).get("bp") or {}
+        big = bigplayers.section(bp.get("flows"), bp.get("whales"), bp.get("hl"), now)
+        if big:
+            text += "\n\n" + "\n".join(big)
         self.state["last_recap"] = key  # once per week: a failed send waits in the outbox
         self.notify(text)
         self.save()
@@ -2643,6 +2648,13 @@ class Bot:
         self.idea_thread = threading.Thread(target=idea_work, name="idea-drop", daemon=True)
         self.idea_thread.start()
 
+    def maybe_dossiers(self, now):
+        """Phase 13a: /check jobs + new-listing dossiers in one background thread (dossier_job)."""
+        if self.cfg.dry_run or not (self.cfg.tg_token and self.cfg.tg_chat) or env_str("DOSSIERS", "1") != "1":
+            return
+        import dossier_job
+        dossier_job.maybe_run(self, now)
+
     def service_commands(self):
         """Cheap, safe anywhere on the main thread: merge a finished Telegram read, answer its commands (sent in
         the background) and start the next read when due. Called between coins, fetches and steps of a scan."""
@@ -2708,7 +2720,8 @@ class Bot:
         text = format_heartbeat(self.heartbeat_info(now))
         if self.cfg.recorder_status_url:
             text += "\n" + recorder_line(self.recorder_status(now), now)
-        return text + "\n" + self.ai_spend_line(now)
+        import dossier_job
+        return text + "\n" + self.ai_spend_line(now) + "\n" + dossier_job.wallet_line()
 
     def ai_spend_line(self, now):
         """All three jobs: the bot's own ledger + what the scout and recorder last published (cached, no wait)."""
@@ -2831,6 +2844,7 @@ class Bot:
         self._safe("idea drop", self.maybe_idea_drop, now)
         self._safe("calendar", self.maybe_calendar, now)
         self._safe("scout backstop", self.maybe_scout_backstop, now)
+        self._safe("dossiers", self.maybe_dossiers, time.time())
         scan = list(dict.fromkeys(self.coins + [t["symbol"] for t in self.state["active_trades"]]))
         avail = [s for s in scan if src.has(s)]
         self.unavailable = [s for s in scan if not src.has(s)]

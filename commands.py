@@ -14,6 +14,8 @@ HELP = ["🤖 Commands (read-only — none of them change anything):",
         "/watch — the paper-watch results (after fees)",
         "/plan — the short real-money safety checklist",
         "/analysts — the analysts' calls and how they scored (analyst views, not trade signals)",
+        "/check <coin> — due-diligence dossier: renamed coin? float, unlocks, holders, contract, track record "
+        "(≤ 10 a day; ticker, name or contract address; info only)",
         "/help — this list"]
 PLAN = ["🛟 Real-money checklist (full version: PLAYBOOK.md)",
         "1. Only a strategy marked ✅ Ready. Nothing else, ever.",
@@ -24,10 +26,12 @@ PLAN = ["🛟 Real-money checklist (full version: PLAYBOOK.md)",
         "6. Put the stop-loss on the exchange when you enter.",
         "7. Down 3% today → stop for the day. Down 6% this week → stop for the week.",
         "8. Live result below the test's worst 10% → stop the strategy.",
+        "8b. Gap risk: a price can jump past your stop (AEVO fell 16% in one hour). Tickets are sized so even a jump "
+        "to 2× the stop distance loses at most 2× the planned risk, and liquidation stays beyond that.",
         "9. Take profits off the exchange regularly.",
         "10. Binance: 2FA, anti-phishing code, withdrawal whitelist. Never share or create API keys for the bot.",
         "Your decision — the bot never places trades."]
-COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/analysts", "/help")
+COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/analysts", "/check", "/help")
 
 
 def parse(text):
@@ -119,7 +123,11 @@ def take(bot, now, started, fmt_time, sent_times):
         cmd = parse(c.get("text", ""))
         t0 = time.time()
         try:
-            text = "\n".join(build(bot, cmd, now, fmt_time))
+            if cmd == "/check":  # queues a background dossier; the reply is only "checking…" (REQ-1500)
+                import dossier_job
+                text = dossier_job.request(bot, " ".join(c.get("text", "").split()[1:]), now)
+            else:
+                text = "\n".join(build(bot, cmd, now, fmt_time))
         except Exception:
             text = SORRY
         if c.get("t", now) < started:

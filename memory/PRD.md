@@ -118,3 +118,12 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - FAST_TRADES=0: no order books, 1h candles only for BTC, 5m kept for crash watch.
 - Recorder status fetch moved off the main thread.
 - Hourly missed-scout-run backstop (scout.yml, mode cards, ≤ 1 per 26 h, strict live/queued checks).
+
+## 2026-12-01 — Phase 13a: due diligence + big players (info only, 0 orders)
+- /check <coin> (owner, ≤ 10/day, background thread) + automatic dossiers for new Binance listings (spot/futures/HODLer/Launchpool/Megadrop/Alpha) and new Hyperliquid perps; ✅/⚠️/🚩/❔ items with source + date; ❔ on any missing/failed source.
+- Renamed-coin detector, float / FDV÷MC, 90-day unlocks (DefiLlama free dataset live only + AI extraction from announcements), funding rounds, GoPlus contract + holders (+ Solana), market maker, track record, Binance tags, X-rename ❔.
+- Wallet alerts (recorder, Etherscan V2 free tier; BNB Chain via public BSC RPC), public MIT label sets as data, probable wording, ≤ 8/day; 2-hop wallet linker (rules a–e) gated by measured precision ≥ 80%; labeled fund/MM flows + Hyperliquid top wallets + whale-tracker X posts → "🐳 Big players this week".
+- Lab: point-in-time listing flags 2020–2026, BTC-relative 1/7/30/90 d vs unflagged + age-matched, hash-locked, trials counted; AEVO replay as of 2024-03-13; deposit test; BNB airdrop table; evidence section (private).
+- Gap-risk line in tickets + /plan (2× stop-distance gap; liquidation beyond it).
+- Follow-ups (2026-12-01): AI split default scout 0.56 / bot 0.16 / recorder 0.28 (bot $0.40/month for dossiers); labeled wallets from Binance announcements / project docs (role word next to a full address, docs sitemap) and whale-tracker X posts with a full address ("probable …", source link); Part J airdrop table counts post-listing HODLer announcements (2026 format) + catalog 128; CoinGecko 429 backoff (Retry-After) + CoinPaprika contract fallback (platform ids fixed, circulating = mcap ÷ price).
+

@@ -42,18 +42,19 @@ def test_q113_200_random_tickets_match_an_independent_recomputation():
         acct, risk, mx, lab = rng.uniform(50, 100_000), rng.uniform(0.1, 5), rng.randint(1, 20), rng.randint(1, 20)
         p = ticket.plan(side, entry, stop, acct, risk, mx, lab, tiers)
         size = acct * risk / 100 / dist
+        gap = entry * (1 - ticket.GAP * dist) if side == "LONG" else entry * (1 + ticket.GAP * dist)  # Phase 13a
         if p is None:
             row = next(t for t in tiers if t[0] <= size < t[1])
             for lev in range(1, int(min(mx, lab, row[4])) + 1):  # truly no allowed leverage works
                 lp = binance_lp(side, entry, size / entry, size / lev, row[2], row[3])
-                assert not ((lp < stop if side == "LONG" else lp > stop) and size / lev <= acct)
+                assert not ((lp < gap if side == "LONG" else lp > gap) and size / lev <= acct)
             continue
         row = next(t for t in tiers if t[0] <= size < t[1])
         lp = binance_lp(side, entry, size / entry, size / p["lev"], row[2], row[3])
         bad += abs(p["notional"] / size - 1) > 0.005 or abs(p["margin"] / (size / p["lev"]) - 1) > 0.005 \
             or abs(p["liq"] - lp) > 0.005 * entry
         assert p["lev"] <= mx and p["lev"] <= lab and p["lev"] <= row[4]
-        assert (p["liq"] < stop) if side == "LONG" else (p["liq"] > stop)
+        assert (p["liq"] < gap) if side == "LONG" else (p["liq"] > gap)  # beyond even a 2× gap past the stop
     assert bad == 0
 
 
@@ -66,9 +67,9 @@ def test_jrn287_ticket_lines_and_end():
 
 
 def test_jrn288_lowered_then_skip():
-    wide = ticket.plan("SHORT", 1.0, 1.55, 500, 1, 2, 2, ticket.DEFAULT_TIERS)
-    assert wide["lev"] == 1 and wide["liq"] > 1.55  # 2x would liquidate (≈ +49%) before the +55% stop
-    t = ticket.lines("X", "XYZ", "SHORT", 1.0, 2.2, CFG, 2)  # +120% stop: even 1x liquidates first
+    wide = ticket.plan("SHORT", 1.0, 1.3, 500, 1, 2, 2, ticket.DEFAULT_TIERS)
+    assert wide["lev"] == 1 and wide["liq"] > 1.6  # 2x would liquidate (≈ +49%) before a 2× gap past the +30% stop
+    t = ticket.lines("X", "XYZ", "SHORT", 1.0, 1.55, CFG, 2)  # +55% stop: a 2× gap (+110%) liquidates even 1x
     assert "skip — too risky at any allowed leverage" in t[1] and t[-1].strip() == ticket.END
 
 
