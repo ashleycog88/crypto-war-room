@@ -58,6 +58,23 @@ Isolated means one bad trade can only lose its own margin, never the whole accou
 4. **API keys: never.** The bot does not need them and never asks for them. Never create one for it, and never share one with anybody, including anyone claiming to be "support".
 5. Never share your screen, password or 2FA codes.
 
+## 12. 🧺 Spot core (measured, Phase 13 lab)
+Same money, BTC and ETH, January 2018 → November 2026 (spot fees included; before tax — tax rules depend on your country; frequent trading is often taxed more):
+
+| Plan | BTC: value per $ paid | BTC: longest under water | ETH: value per $ paid |
+|---|---|---|---|
+| Weekly buy | 4.76× | 366 days | 4.05× |
+| Monthly buy | 4.78× | 366 days | 4.08× |
+| Weekly, double when Fear & Greed ≤ 20 | 4.86× | 282 days | 4.19× |
+| Weekly, skip while BTC < 200-week average | 4.90× | 366 days | 4.35× |
+| One lump sum (Jan 2018, near the top) | 5.65× | 1,021 days (fell to 0.23×) | 3.07× |
+
+- **Core:** buy BTC (and ETH if you want) on a fixed schedule — weekly or monthly, whichever you will stick to. Doubling buys in extreme fear helped a little. The lump sum ended highest on BTC only because the test ran 9 years; it spent almost 3 years under water and was the worst plan on ETH.
+- **Safety:** expect falls of 75–80 % in value on the way. Only money you will not need for years. Never leverage the core. No selling rule was tested.
+- **Experiments:** no trading strategy has passed; anything else stays paper-only until it is ✅ Ready (section 1).
+- Education, not financial advice.
+
+
 ## Settings (BOT_SETTINGS secret)
 - `ACCOUNT_USD` — money you trade with (default 500). Use 100 in the first month.
 - `RISK_PCT` — % of the account lost if a stop is hit (default 1, allowed 0.1–5).
