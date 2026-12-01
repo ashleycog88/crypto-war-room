@@ -1,0 +1,81 @@
+{
+ "as_of": "2024-03-13",
+ "as_of_t": 1710374340,
+ "coin": {
+  "id": "aevo-exchange",
+  "name": "Aevo",
+  "symbol": "aevo",
+  "description": "$AEVO does not come from nowhere, being a rebrand of our previous governance token $RBN, as voted in Ribbon Finance's latest governance proposal, RGP-33.",
+  "description_src": "Aevo docs (archived 2024-03-09)",
+  "links": [],
+  "platforms": {
+   "ethereum": "0xb528edbef013aff855ac3c50b381f253af13b997"
+  },
+  "market_data": {
+   "circulating_supply": 110000000.0,
+   "total_supply": 1000000000.0,
+   "max_supply": 1000000000.0,
+   "market_cap": null,
+   "fdv": null,
+   "price": null,
+   "src": "Binance Launchpool announcement",
+   "date": "2024-03-06"
+  }
+ },
+ "listing": {
+  "type": "launchpool",
+  "title": "Introducing AEVO (AEVO) on Binance Launchpool! Farm AEVO by Staking BNB and FDUSD",
+  "t": 1709720755,
+  "src": "Binance announcement"
+ },
+ "announcements": [
+  {
+   "title": "Introducing AEVO (AEVO) on Binance Launchpool! Farm AEVO by Staking BNB and FDUSD",
+   "t": 1709720755,
+   "url": "https://www.binance.com/en/support/announcement/3ff4cb81f21346a4a6b1c966e0b797f0"
+  }
+ ],
+ "swap": {
+  "old_name": "Ribbon Finance",
+  "ratio": "1:1 ($RBN \u2192 $AEVO)",
+  "lockup": "RBN converted to sAEVO is locked for 2 months (9 weeks) (Aevo docs, archived 2024-03-09)",
+  "date": "before 2024-03-09 (vote RGP-33)"
+ },
+ "unlocks": [
+  {
+   "t": 1715731200,
+   "amount": null,
+   "max_amount": 890000000.0,
+   "who": "RBN holders who converted 1:1 into 2-month (9-week) locked sAEVO",
+   "src": "Aevo docs (archived 2024-03-09) https://web.archive.org/web/20240309094352/https://docs.aevo.xyz/aevo-governance/definitions",
+   "src_date": "2024-03-09"
+  }
+ ],
+ "fundraising": {
+  "rounds": [
+   {
+    "date": "Mar 2022",
+    "usd": 8750000.0,
+    "type": "Series A",
+    "t": 1646092800
+   },
+   {
+    "date": "Aug 2021",
+    "usd": 6000000.0,
+    "type": "Series A",
+    "t": 1627776000
+   },
+   {
+    "date": "Apr 2021",
+    "usd": 1850000.0,
+    "type": "Seed",
+    "t": 1617235200
+   }
+  ],
+  "url": "https://crypto-fundraising.info/projects/aevo/",
+  "date": "dated rounds"
+ },
+ "tags": [
+  "Seed"
+ ]
+}

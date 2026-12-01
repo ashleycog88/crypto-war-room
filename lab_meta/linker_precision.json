@@ -1,0 +1,170 @@
+{
+ "made": "2026-12-01",
+ "entities": 22,
+ "etherscan_calls": 603,
+ "rules": {
+  "a": {
+   "found": 0,
+   "hidden": 103,
+   "wrong": 0,
+   "unverified": 0,
+   "judged": 0,
+   "precision": null,
+   "recall": 0.0,
+   "alerts": false
+  },
+  "b": {
+   "found": 2,
+   "hidden": 103,
+   "wrong": 7,
+   "unverified": 110,
+   "judged": 9,
+   "precision": 0.222,
+   "recall": 0.019,
+   "alerts": false
+  },
+  "c": {
+   "found": 5,
+   "hidden": 103,
+   "wrong": 3,
+   "unverified": 59,
+   "judged": 8,
+   "precision": 0.625,
+   "recall": 0.049,
+   "alerts": false
+  },
+  "d": {
+   "found": 3,
+   "hidden": 103,
+   "wrong": 18,
+   "unverified": 256,
+   "judged": 21,
+   "precision": 0.143,
+   "recall": 0.029,
+   "alerts": false
+  },
+  "e": {
+   "found": 3,
+   "hidden": 103,
+   "wrong": 3,
+   "unverified": 21,
+   "judged": 6,
+   "precision": 0.5,
+   "recall": 0.029,
+   "alerts": false
+  }
+ },
+ "growth": [
+  {
+   "seeds": 5,
+   "linked": 6,
+   "strong_medium": 4
+  },
+  {
+   "seeds": 5,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 5,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 5,
+   "linked": 39,
+   "strong_medium": 2
+  },
+  {
+   "seeds": 5,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 5,
+   "linked": 9,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 4,
+   "linked": 44,
+   "strong_medium": 18
+  },
+  {
+   "seeds": 4,
+   "linked": 34,
+   "strong_medium": 2
+  },
+  {
+   "seeds": 3,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 3,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 3,
+   "linked": 49,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 3,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 3,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 3,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 3,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 2,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 2,
+   "linked": 34,
+   "strong_medium": 18
+  },
+  {
+   "seeds": 2,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 2,
+   "linked": 0,
+   "strong_medium": 0
+  },
+  {
+   "seeds": 2,
+   "linked": 3,
+   "strong_medium": 3
+  },
+  {
+   "seeds": 2,
+   "linked": 4,
+   "strong_medium": 3
+  },
+  {
+   "seeds": 2,
+   "linked": 20,
+   "strong_medium": 0
+  }
+ ],
+ "note": "precision = recovered hidden \u00f7 (recovered + other labeled entities added); unlabeled adds can't be judged and are reported as 'unverified'"
+}

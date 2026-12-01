@@ -36,6 +36,9 @@ jobs:
         env:
           DATA_KEY: ${{ secrets.DATA_KEY }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           REC_LLM_MODEL: ${{ vars.REC_LLM_MODEL || 'gemini-3.1-flash-lite' }}
           REC_LLM_FALLBACK: ${{ vars.REC_LLM_FALLBACK || 'gemini-3.5-flash-lite' }}

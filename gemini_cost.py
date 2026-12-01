@@ -19,9 +19,9 @@ PRICES = {
 }
 ALIASES = {"gemini-3.5-flash": "gemini-3.6-flash", "gemini-3.7-flash": "gemini-3.8-flash"}
 UNKNOWN = (1.50, 1.50, 7.50)  # a model we have no price for is charged pessimistically
-# bot: with FAST_TRADES=0 (default) the bot makes no AI calls (only the manual diagnostics test review);
+# bot: with FAST_TRADES=0 (default) the bot's share pays for /check dossiers ($0.40 of $2.50 a month);
 # FAST_TRADES=1 reviews every fast setup (~$0.001 each) and needs a bigger bot share / daily cap.
-SHARES = {"scout": 0.60, "bot": 0.10, "recorder": 0.30}
+SHARES = {"scout": 0.56, "bot": 0.16, "recorder": 0.28}
 DAILY_DEFAULT, MONTHLY_DEFAULT = 0.15, 2.50
 
 

@@ -24,8 +24,9 @@ def clean_env(monkeypatch):
               "GITHUB_API_URL", "CHAIN_AT_MINUTE", "SPOT_SOURCES", "DATA_KEY", "BOT_SETTINGS", "LOG_DETAIL",
               "RECORDER_STATUS_URL", "REC_DIR", "REC_PUSH", "REC_LLM_MODEL", "REC_LLM_FALLBACK", "REC_AI_DAILY_CAP", "PAPER_WATCH"]:
         monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("PAPER_WATCH", "0")
-    monkeypatch.setenv("SCOUT_BACKSTOP", "0")  # missed-scout-run tests switch it on themselves  # paper-watch tests switch it on themselves (no network in tests)
+    monkeypatch.setenv("PAPER_WATCH", "0")  # paper-watch tests switch it on themselves (no network in tests)
+    monkeypatch.setenv("SCOUT_BACKSTOP", "0")  # missed-scout-run tests switch it on themselves
+    monkeypatch.setenv("DOSSIERS", "0")  # Phase 13a tests switch the dossier thread on themselves
     monkeypatch.setattr(wr, "TG_GAP_S", 0.0)
     yield
 

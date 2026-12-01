@@ -32,8 +32,8 @@ WALLET_RULE = ("Hyperliquid leaderboard: account value >= $100k, 30-day PnL > 0 
 EVERY = {"hl_leaderboard": 21600, "hl_market": 300, "hl_wallets": 900, "hl_fills": 86400, "news": 300, "news_ai": 900, "listings": 300,
          "listings_okx": 300, "listings_binance": 300, "listings_upbit": 300, "listings_kucoin": 300,
          "whales": 300, "liquidations": 300, "longshort": 900, "context": 3600,
-         "unlocks": 3600}  # unlocks: checked hourly, saved once a week (Phase 10 point-in-time unlock snapshots)
-OPTIONAL = {"unlocks", "listings_okx", "listings_binance", "listings_upbit", "listings_kucoin"}  # summarised by "listings"
+         "unlocks": 3600, "wallets": 3600}  # unlocks: checked hourly, saved once a week (Phase 10 point-in-time unlock snapshots)
+OPTIONAL = {"unlocks", "wallets", "listings_okx", "listings_binance", "listings_upbit", "listings_kucoin"}  # summarised by "listings"
 DAY_MS = 86_400_000
 HL_MARKET_TOP = 100  # most-traded Hyperliquid perps (keeps the data branch small)
 FILLS_PER_WALLET = 300  # newest fills kept per wallet per day
@@ -342,7 +342,7 @@ class Recorder:
                       ("news", self.news), ("news_ai", self.news_ai), ("listings", self.listings),
                       ("whales", self.whales_collect), ("liquidations", self.liquidations),
                       ("longshort", self.longshort), ("context", self.context),
-                      ("unlocks", self.unlocks)]
+                      ("unlocks", self.unlocks), ("wallets", self.wallets_task)]
 
     # -- plumbing
     def get(self, url, **kw):
@@ -532,6 +532,10 @@ class Recorder:
             for f in fills[-FILLS_PER_WALLET:]:
                 self.store.add("hl_fills", {"addr": addr, "n_day": len(fills), **{k: f.get(k) for k in
                                ("coin", "px", "sz", "side", "dir", "closedPnl", "fee")}}, event_ts=f.get("time"))
+            bp = self.cursor.d.setdefault("bp_hl", {})  # Phase 13a: net buy (+) / sell (−) USD per day and coin
+            for f in fills:
+                k = f"{datetime.fromtimestamp((f.get('time') or 0) / 1000, timezone.utc):%Y-%m-%d}|{f.get('coin')}"
+                bp[k] = round(bp.get(k, 0.0) + (1 if f.get("side") == "B" else -1) * (_f(f.get("px")) or 0) * (_f(f.get("sz")) or 0), 2)
             if fills:
                 last[addr] = max(last.get(addr, 0), int(fills[-1].get("time") or 0))
             n += min(len(fills), FILLS_PER_WALLET)
@@ -742,6 +746,30 @@ class Recorder:
         self.store.add("unlocks", {"kind": "upcoming_cliffs", "rows": rows})
         self.cursor.d["unlock_snap_t"] = now_s
         return len(rows)
+
+    def wallets_task(self):
+        """Phase 13a: wallet alerts + labeled fund / market-maker flows (needs ETHERSCAN_API_KEY; BNB Chain via public
+        RPC). Writes the encrypted big-player summary the bot's Sunday recap reads."""
+        import wallets
+        key = os.environ.get("ETHERSCAN_API_KEY")
+        if not key:
+            raise RuntimeError("wallet alerts off — no Etherscan key")
+        tg = wr.Telegram(wr.Config())
+        extra = {}
+        if self.cfg.gh_repo and self.cfg.data_key:  # whale-post wallets the scout kept (full addresses only)
+            import dossier_job
+            extra = dossier_job.fetch_bp(self.cfg, self.s.get).get("wallets") or {}
+        n = wallets.recorder_task(self, key, tg.send, extra=extra)
+        day = time.time() - 8 * 86400
+        hl = [{"t": int(datetime.strptime(k.split("|")[0], "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()),
+               "coin": k.split("|")[1], "net_usd": v} for k, v in (self.cursor.d.get("bp_hl") or {}).items()]
+        hl = [h for h in hl if h["t"] >= day]
+        self.cursor.d["bp_hl"] = {k: v for k, v in self.cursor.d.get("bp_hl", {}).items()
+                                  if k.split("|")[0] >= datetime.fromtimestamp(day, timezone.utc).strftime("%Y-%m-%d")}
+        doc = json.dumps({"flows": self.cursor.d["wal"].get("flows", []), "hl": hl}).encode()
+        path = os.path.join(self.cfg.out_dir, "data", "bigplayers.json" + (".enc" if self.key else ""))
+        datalock.write_atomic(path, datalock.encrypt(self.key, doc) if self.key else doc)
+        return n
 
     def context(self):
         n, errs = 0, []

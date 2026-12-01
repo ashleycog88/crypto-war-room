@@ -197,7 +197,7 @@ def test_bot_money_share_used_up_opens_nothing_alerts_nothing_logs_limit(cfg, tg
 
 def test_default_shares_and_recorder_batch_of_20(tmp_path, monkeypatch):
     monkeypatch.delenv("GEMINI_SHARES", raising=False)
-    assert gc.shares() == {"scout": 0.6, "bot": 0.1, "recorder": 0.3}
+    assert gc.shares() == pytest.approx({"scout": 0.56, "bot": 0.16, "recorder": 0.28})
     assert rc.REC_AI_BATCH == 20
     from test_recorder import FakeSession
     monkeypatch.setattr(rc.time, "sleep", lambda s: None)

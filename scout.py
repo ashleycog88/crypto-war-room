@@ -49,6 +49,10 @@ ANALYST_PER_RUN = 6
 P12_PER_RUN = 4
 VIDEO_RESERVE, TEXT_RESERVE = 0.08, 0.01  # USD held back before a call (a 20-minute video ≈ $0.06 on 3-flash at low res)  # Phase 12: the user's waiting videos carded per daily run  # analyst videos read per scout run (Gemini free quota shared with the carding)
 X_PRICE = 0.005  # US$ per post read (X pay-per-use, posts returned)
+WHALE_POSTS, WHALE_KEEP_USD = 5, 2.0  # Phase 13a: ≤ 5 whale-tracker posts a day ($0.025), only while ≥ $2 X budget is left
+WHALE_FIRMS = ("Wintermute", "Jump Trading", "DWF Labs", "GSR", "Amber Group", "Cumberland", "Flow Traders",
+               "Galaxy Digital", "Alameda", "a16z", "Paradigm", "Polychain", "Multicoin", "Pantera", "Dragonfly",
+               "BlackRock", "Grayscale", "Fidelity", "MicroStrategy")  # public firms only; people are never named
 CRED = {"you": 4, "paper": 3, "site": 3, "github": 2, "substack": 2, "reddit": 1, "pullpush": 1, "medium": 1,
         "telegram": 1, "youtube": 1, "x": 1}
 SRC_NAMES = {"github": "GitHub", "paper": "Papers", "reddit": "Reddit", "pullpush": "Reddit archive (PullPush)",
@@ -194,6 +198,9 @@ class Store:
 
     def watch(self):
         self._write("watch.json", json.dumps(self.d["watch"], default=float).encode())
+
+    def whales(self, doc):
+        self._write("whales.json", json.dumps(doc, default=float).encode())
 
     def health(self, doc):
         os.makedirs(self.dir, exist_ok=True)
@@ -1477,8 +1484,49 @@ class Scout:
             log(f"Telegram: {type(e).__name__}")
             return False
 
+    def whale_x(self, now):
+        """Phase 13a REQ-1571: whale-tracker posts -> structured events (who / token / amount / direction / time),
+        ≤ WHALE_POSTS a day inside the X ledger, never when less than WHALE_KEEP_USD of the month's X budget is left."""
+        import bigplayers
+        x, w = self.x_month(now), self.d.setdefault("whale_x", {"day": "", "events": []})
+        if not self.cfg.x_token or w["day"] == pacific_day(now) or self.cfg.x_budget - x["spent"] < WHALE_KEEP_USD:
+            return
+        n = WHALE_POSTS
+        x["spent"] = round(x["spent"] + n * X_PRICE, 4)  # reserve before the call, like src_x
+        w["day"] = pacific_day(now)
+        self.save()
+        r = self.http.get("https://api.x.com/2/tweets/search/recent", timeout=30,
+                          headers={"Authorization": f"Bearer {self.cfg.x_token}"},
+                          params={"query": "(" + " OR ".join(f"from:{a}" for a in bigplayers.TRACKERS) + ") -is:retweet",
+                                  "max_results": n, "tweet.fields": "created_at,author_id,note_tweet,entities", "expansions": "author_id",
+                                  "user.fields": "username"})
+        got = []
+        if r.status_code == 200:
+            j = r.json()
+            users = {u["id"]: u["username"] for u in j.get("includes", {}).get("users", [])}
+            for t in j.get("data", []):
+                who = users.get(t.get("author_id"), "i")
+                ts = datetime.strptime(t["created_at"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+                text, link = (t.get("note_tweet") or {}).get("text") or t["text"], f"https://x.com/{who}/status/{t['id']}"
+                e = bigplayers.parse_post(text, link, ts, who, WHALE_FIRMS)
+                if e:
+                    got.append(e)
+                urls = [u.get("expanded_url") or "" for u in (t.get("entities") or {}).get("urls") or []]
+                for a, lbl in bigplayers.post_wallets(text, urls, link, who, WHALE_FIRMS).items():
+                    w.setdefault("wallets", {})[a] = dict(lbl, t=int(ts))
+        x["spent"] = round(x["spent"] - (n - min(n, len((r.json() or {}).get("data", [])) if r.status_code == 200 else 0))
+                           * X_PRICE, 4)
+        w["events"] = [e for e in w["events"] + got if now - e["t"] < 14 * 86400][-400:]
+        w["wallets"] = dict(sorted((w.get("wallets") or {}).items(), key=lambda x: x[1]["t"])[-500:])
+        self.store.whales({"whales": w["events"], "wallets": w["wallets"]})
+        self.save()
+
     def analyst_daily(self, now):
         """Phase 12: every run (daily light job included) — waiting shared videos, analyst backfill, call scoring."""
+        try:
+            self.whale_x(now)
+        except Exception as e:
+            log(f"whale X: {plain_reason(e)}")
         if not self.cfg.analysts:
             return
         try:

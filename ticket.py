@@ -10,6 +10,7 @@ META = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lab_meta", "bn_
 DEFAULT_TIERS = [(0, 10 ** 12, 0.025, 0, 20)]  # unknown symbol: the lab's default first tier (2.5%, 20x)
 END = "Your decision — the bot never places trades."
 ZONE = 0.002  # entry zone ± 0.2% around the signal price
+GAP = 2.0  # Phase 13a REQ-1595: a jump past the stop to GAP × its distance (AEVO −16% in an hour) (interpreted)
 _tiers = {}
 
 
@@ -35,7 +36,7 @@ def plan(side, entry, stop, account, risk_pct, max_lev, lab_lev, tier_list):
     for lev in range(cap, 0, -1):
         margin = notional / lev
         d = lm.liq_dist(side, lev, row[2], row[3] / notional)
-        if d > dist and margin <= account:
+        if d > GAP * dist and margin <= account:  # liquidation beyond even a 2× gap past the stop
             liq = entry * (1 - d) if side == "LONG" else entry * (1 + d)
             return {"side": side, "entry": entry, "stop": stop, "stop_pct": dist * 100, "notional": notional,
                     "qty": notional / entry, "margin": margin, "lev": lev, "liq": liq, "mmr": row[2], "cap": cap}
@@ -59,6 +60,8 @@ def lines(name, coin, side, entry, stop, cfg, lab_lev=1):
             f"   Size: ${p['notional']:,.2f} position ({p['qty']:.6g} {coin}) · margin ${p['margin']:,.2f} · "
             f"{p['lev']}x isolated (limit {p['cap']}x)",
             f"   Risk: ${acct * risk / 100:,.2f} = {risk:g}% of ${acct:,.0f} if the stop is hit",
+            f"   Gap risk: if the price jumps past your stop by 2× its distance (like AEVO's −16% in one hour), you "
+            f"lose ${p['notional'] * GAP * p['stop_pct'] / 100:,.2f} (≤ 2× the planned risk; liquidation is beyond that)",
             (f"   Liquidation: {fmt(p['liq'])} — beyond the stop ✅" if p["liq"] > 0 else
              "   Liquidation: none at 1x for a long (it would need the price to reach 0) — beyond the stop ✅"),
             "   " + END]
