@@ -112,8 +112,11 @@ def shown(lbl):
 class Etherscan:
     """Free-tier client: ≤ 3 calls/s, a daily budget, and a call ledger (Q-1305)."""
 
-    def __init__(self, key, get, led, sleep=time.sleep, clock=time.time):
-        self.key, self.get, self.led, self.sleep, self.clock, self.t = key, get, led, sleep, clock, float("-inf")
+    def __init__(self, key, get, led, sleep=None, clock=None):
+        # late-bound: a default captured at import time could be a test's fake (order-dependent tests)
+        self.sleep = sleep or (lambda s: time.sleep(s))
+        self.clock = clock or (lambda: time.time())
+        self.key, self.get, self.led, self.t = key, get, led, float("-inf")
 
     def call(self, chain_id, **params):
         d = time.strftime("%Y-%m-%d", time.gmtime(self.clock()))
@@ -162,8 +165,9 @@ def norm_es(x):
             "t": int(x["timeStamp"]), "block": int(x["blockNumber"]), "kind": "token"}
 
 
-def bsc_logs(post, contract, from_block, to_block, decimals=18, step=100, sleep=time.sleep):
+def bsc_logs(post, contract, from_block, to_block, decimals=18, step=100, sleep=None):
     """No-key BNB Chain transfers: eth_getLogs in ≤ 100-block slices with backoff (public RPC limits)."""
+    sleep = sleep or (lambda s: time.sleep(s))
     out, b = [], from_block
     while b <= to_block:
         e = min(b + step - 1, to_block)

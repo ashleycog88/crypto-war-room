@@ -1,0 +1,63 @@
+# Phase 13 Part E — tools from the reels (REQ-1341, REQ-1344, REQ-1345)
+
+Verdicts: **use** = wired into the bot / recorder / lab now · **test** = queued for a counted lab test (phase named) · **skip** = not useful or not allowed. No third-party code runs outside the locked lab sandbox; Kronos is the only model code run (pinned, lab-only).
+
+## The 7 sites (Robin Ritter reel)
+
+| Site | Free usable data? | How we use it / why not | Adds beyond what we have | Verdict |
+|---|---|---|---|---|
+| crypto-fundraising.info | yes (robots allow reading) | 13a collector → dossier "backers paid $x → now $y" line | VC rounds + backers per token | use |
+| Dexu.ai | no free API (app, login) | skipped (REQ-1344) | AI token screener — duplicates our dossier | skip |
+| Coinalyze | yes (free key, 40 calls/min) | recorder (OI, funding, liquidations, long/short) + Q3 lab | cross-exchange aggregated liquidations, history back to 2020 (daily) | use |
+| CoinGlass | API is paid; web blocks scraping | skipped (REQ-1344); Coinalyze covers the same data | — | skip |
+| Alternative.me Fear & Greed | yes (free JSON) | lab + recorder (REQ-1342), Q2 / D_fear2x | crowd-mood index | use |
+| TradingEconomics | API paid (guest key is sample-only) | skipped; macro dates come from our calendar + Polymarket Fed odds | — | skip |
+| DropsTab | unlock / funding pages, API paid | skipped (REQ-1344); unlocks come from the 13a dossier sources | — | skip |
+
+## Later reels / posts (2026-12-01)
+
+| Tool | Verdict | Reason |
+|---|---|---|
+| Alphagate X | skip | paid X-account tracker; we read public whale-tracker X labels in 13a |
+| Buildix | skip | paid order-flow terminal; our recorder keeps our own order-book / liquidation data |
+| Sanbase (Santiment) | use (one-time) | 14-day Pro trial → one pod-only harvest (320 series, encrypted, gitignored); H1 tested on it; nothing live depends on the key |
+| crypto-fundraising.info | use | see above |
+| TradingAgents | skip | LLM "analyst team" chat — no testable rules, high AI cost |
+| Freqtrade | test (13b) | 68 freqtrade-strategies run as written in the sandbox |
+| Hummingbot | skip | market-making engine; we do not make markets; Phase 14 builds its own small engine |
+| VectorBT | skip | fast backtester — our own lab already does this with our cost model |
+| Backtrader | skip | same as VectorBT (and unmaintained) |
+| CCXT | use (Phase 14) | standard exchange library for the trade engine (Binance spot) |
+| FinRL | skip | RL agents overfit; no fixed rules to pre-register |
+| NautilusTrader | skip | pro trading engine — too heavy for a free GitHub-Actions bot |
+| Polymarket | use | Fed-odds line in "📅 Coming up" (public API) |
+| Lumibot | skip | broker-focused framework; nothing new for crypto |
+| Kronos | test (done, Part G) | pinned, lab-only zero-shot forecaster; see report |
+| skfolio | skip | portfolio optimiser; our tests show no stable return forecasts to optimise |
+| Freqtrade / FreqAI | test (13b) | FreqAI models only if a strategy file uses them, counted as trials |
+| AI research workspace | skip | note-taking / research UI; our scout already does this |
+| OctoBot | skip | its grid / DCA / trailing bots are what Part H tested (G1/D2/G2) — reimplemented, not run |
+| Pythia (AI world-event forecaster) | skip | AI guesses of world events; Polymarket crowd odds are a better free source |
+| OpenOutreach | skip | sales outreach tool, not trading |
+| AI Hedge Fund | skip | LLM persona demo, no rules to test |
+| Eliza | skip | AI-agent framework (chat bots); no trading edge |
+| Jesse | skip | backtest framework; duplicates our lab |
+| TradersPost | skip | paid webhook → broker relay; Phase 14 sends orders itself |
+| OpenTerminal | skip | self-hosted dashboard; Telegram is our interface |
+| pynecore-strategies | test (13b) | 449 TradingView community strategies, run as written |
+| aggr | skip | live trade-tape viewer; no history to test |
+| lightweight-charts-drawing | skip | charting UI |
+| Night Vision | skip | charting UI |
+| talipp | skip | incremental indicators; our indicators are already computed in numpy |
+| vectorbt | skip | see VectorBT |
+| TradingView-API | skip | unofficial TradingView client (terms risk); public exchange data is enough |
+| Superalgos | skip | large visual bot platform; nothing testable beyond its strategies |
+| freqtrade-strategies | test (13b) | see Freqtrade |
+| chrisleekr/binance-trading-bot | skip | its grid/trailing logic was covered by Part H G2 |
+| awesome-systematic-trading | test (13b) | Carver EWMAC multi-speed trend, ≤ 4 combos |
+| tradingmcp | skip | MCP bridge for AI assistants — no data or edge |
+| pybroker | skip | ML backtest framework; duplicates our lab |
+| NostalgiaForInfinity | test (13b) | frozen releases, data after release date only |
+| tradingview-binance-strategy-alert-webhook | skip | 2022, unmaintained order plumbing |
+| cryptofrog-strategies | test (13b) | frozen 2022-03 release, forward data only |
+| open-dev-data | test (13b) | D1 developer-activity factor |

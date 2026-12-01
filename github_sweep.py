@@ -95,12 +95,13 @@ usable code; data = a free data source; skip = anything else. Claimed results ar
 
 
 class Sweep:
-    def __init__(self, get, token, st, save, ai=None, budget_s=900, sleep=time.sleep, clock=time.time):
-        self.get, self.st, self.save, self.ai, self.sleep, self.clock = get, st, save, ai, sleep, clock
+    def __init__(self, get, token, st, save, ai=None, budget_s=900, sleep=None, clock=None):
+        self.get, self.st, self.save, self.ai = get, st, save, ai
+        self.sleep, self.clock = sleep or (lambda s: time.sleep(s)), clock or (lambda: time.time())
         self.h = {"Accept": "application/vnd.github+json"}
         if token:
             self.h["Authorization"] = f"Bearer {token}"
-        self.t0, self.budget_s = clock(), budget_s
+        self.t0, self.budget_s = self.clock(), budget_s
 
     def _time_left(self):
         return self.clock() - self.t0 < self.budget_s

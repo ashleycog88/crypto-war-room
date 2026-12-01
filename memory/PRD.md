@@ -133,3 +133,10 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - Recorder: hourly 7-venue bid/ask gap snapshots (gapcheck.py, "collecting — N of 28 days"), Coinalyze hourly aggregates (coinalyze.py, COINALYZE_API_KEY in workflows).
 - Scout: GitHub deep sweep on every run (github_sweep.py; resumable, text only, malware list, ≤ 10 repos per AI call).
 - Trade intents (intents.py) for paper-watch signals + before-tax note. Santiment one-time pod harvest (lab only).
+
+## 2026-12-01 — Phase 13 STEP 2 (labs, pod only, 0 orders)
+- Flaky test fix: wallets / coinalyze / github_sweep bound `time.sleep` / `time.time` as default arguments at import, so a test that faked the clock while first importing them leaked into later tests (test_jrn405). Now bound at call time (same runtime behaviour); guard test tests/test_late_bound_clock.py.
+- Labs: `phase13_lab.py` (rules, costs, stats, hash lock, report, ledger) + `phase13_parts.py` (Parts A/B/D/F/H) + Kronos sandbox (`p13_kronos_prep.py`, `p13_kronos_run.py`, pinned commit + HF revisions, own venv under backtest_data/p13/kronos). 50 trials (cap 85), ledger 1490 → 1540 (lab_meta/phase13_trials.json). Private report private_reports/phase13_lab.md.
+- Result: nothing passed. Closest: W4 band breakout spot (+3.1 %/trade, $500 → $4,242, but −69 % drawdown, 5/11 windows) and extreme-fear BTC/ETH buy (F&G ≤ 10, 7 days: +3.2 %/trade, 56 grabs, 2/5 windows). Listing buys, crash grabs, liquidation flush, listing pop, grids, trailing grids, H1 hype-fade shorts and Kronos K2 all lose or fail. Near misses saved for the Edge Forge in backtest_data/near_misses/<id>/ (trades.json, equity.csv, intents.json, meta.json).
+- 🧺 Spot core written from the DCA result into /plan (commands.SPOT_CORE) and PLAYBOOK.md §12. Tools table: memory/product/phase13/tools.md.
+

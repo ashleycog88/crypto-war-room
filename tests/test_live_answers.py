@@ -121,7 +121,9 @@ def test_post_timeout_but_queued_never_dispatches_twice(cfg, tg, monkeypatch):
     assert len(g.posts()) == 1 and bot.chain.startswith("queued ✅") and bot.chain_done
 
 
-def test_last_attempt_just_before_the_end_after_max_tries(cfg, tg, gh):  # noqa: F811
+def test_last_attempt_just_before_the_end_after_max_tries(cfg, tg, gh, monkeypatch):  # noqa: F811
+    # each fake dispatch answers at once; a generous join keeps a loaded CPU from deferring a try to the next cycle
+    monkeypatch.setattr(wr, "BG_JOIN_S", 30)
     g = gh(post=[500] * (2 * wr.CHAIN_MAX_TRIES) + [204])
     bot, spot = bot_at(chain_cfg(cfg), 50)
     for i in range(wr.CHAIN_MAX_TRIES):

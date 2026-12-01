@@ -31,6 +31,14 @@ PLAN = ["🛟 Real-money checklist (full version: PLAYBOOK.md)",
         "9. Take profits off the exchange regularly.",
         "10. Binance: 2FA, anti-phishing code, withdrawal whitelist. Never share or create API keys for the bot.",
         "Your decision — the bot never places trades."]
+SPOT_CORE = ["🧺 Spot core (measured on BTC/ETH 2018-01 → 2026-11, Phase 13 lab)",
+             "• Buy BTC (and ETH if you want) on a fixed schedule; weekly and monthly ended the same (BTC 4.8× the money).",
+             "• Optional: buy double when Fear & Greed ≤ 20 — a small help (BTC 4.9× vs 4.8× per dollar).",
+             "• One lump sum at the 2018 top ended 5.7× but sat under water 1,021 days and fell to 0.23× of the money; "
+             "weekly buying was under water at most 366 days.",
+             "• Expect falls of 75–80% in value on the way. Only money you will not need for years. Never leverage the core.",
+             "• Experiments: none passed yet — trading strategies stay paper-only until one is ✅ Ready.",
+             "Before tax — tax rules depend on your country; frequent trading is often taxed more. Education, not financial advice."]
 COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/analysts", "/check", "/help")
 
 
@@ -85,7 +93,7 @@ def build(bot, cmd, now, fmt_time):
         out = v.paper_watch_lines(now) + v.scout_watch_lines(now) + v.listing_watch_lines(now)
         return out or ["🔬 Nothing is being paper-watched right now."]
     if cmd == "/plan":
-        return list(PLAN)
+        return PLAN[:-1] + [""] + SPOT_CORE + [""] + PLAN[-1:]
     if cmd == "/analysts":  # REQ-1229: read-only, from the scout's published status (cached, no network here)
         got = (v.scout_status(now) or {}).get("analysts") or []
         return [html.escape(str(x), quote=False) for x in got] or ["📺 Analyst watch: nothing scored yet."]

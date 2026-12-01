@@ -1,0 +1,197 @@
+{
+ "phase": "13 STEP 2",
+ "before": 1490,
+ "added": 50,
+ "total": 1540,
+ "sha256": "9b687fa7e89739a6bc435d0dc392068e52f311467d7ad8227ffabc8c2c14f482",
+ "trials": {
+  "A_S1L_n20": {
+   "verdict": "REJECTED",
+   "n": 9947
+  },
+  "A_S1L_n20_fut": {
+   "verdict": "REJECTED",
+   "n": 9947
+  },
+  "A_S1L_n55": {
+   "verdict": "REJECTED",
+   "n": 4064
+  },
+  "A_S1L_n55_fut": {
+   "verdict": "REJECTED",
+   "n": 4064
+  },
+  "A_W4_h7": {
+   "verdict": "NEAR MISS",
+   "n": 1728
+  },
+  "A_W4_h7_fut": {
+   "verdict": "NEAR MISS",
+   "n": 1728
+  },
+  "A_W4_h14": {
+   "verdict": "NEAR MISS",
+   "n": 1574
+  },
+  "A_W4_h14_fut": {
+   "verdict": "NEAR MISS",
+   "n": 1574
+  },
+  "A_RSI7_25": {
+   "verdict": "REJECTED",
+   "n": 55
+  },
+  "A_RSI7_25_fut": {
+   "verdict": "REJECTED",
+   "n": 55
+  },
+  "A_RSI7_30": {
+   "verdict": "REJECTED",
+   "n": 83
+  },
+  "A_RSI7_30_fut": {
+   "verdict": "REJECTED",
+   "n": 83
+  },
+  "A_LIST_7": {
+   "verdict": "REJECTED",
+   "n": 582
+  },
+  "A_LIST_30": {
+   "verdict": "REJECTED",
+   "n": 562
+  },
+  "A_K1L": {
+   "verdict": "REJECTED",
+   "n": 405
+  },
+  "A_K1L_fut": {
+   "verdict": "REJECTED",
+   "n": 405
+  },
+  "B_Q1_1d": {
+   "verdict": "REJECTED",
+   "n": 2078
+  },
+  "B_Q1_3d": {
+   "verdict": "REJECTED",
+   "n": 2078
+  },
+  "B_Q2_10_7": {
+   "verdict": "NEAR MISS",
+   "n": 56
+  },
+  "B_Q2_10_30": {
+   "verdict": "REJECTED",
+   "n": 30
+  },
+  "B_Q2_20_7": {
+   "verdict": "REJECTED",
+   "n": 198
+  },
+  "B_Q2_20_30": {
+   "verdict": "REJECTED",
+   "n": 78
+  },
+  "B_Q3_1d": {
+   "verdict": "REJECTED",
+   "n": 113
+  },
+  "B_Q3_3d": {
+   "verdict": "REJECTED",
+   "n": 113
+  },
+  "B_Q4_1h": {
+   "verdict": "REJECTED",
+   "n": 584
+  },
+  "B_Q4_4h": {
+   "verdict": "REJECTED",
+   "n": 584
+  },
+  "F_H1_95_5": {
+   "verdict": "REJECTED",
+   "n": 238
+  },
+  "F_H1_95_30": {
+   "verdict": "REJECTED",
+   "n": 100
+  },
+  "F_H1_99_5": {
+   "verdict": "REJECTED",
+   "n": 125
+  },
+  "F_H1_99_30": {
+   "verdict": "REJECTED",
+   "n": 68
+  },
+  "H_G2_a": {
+   "verdict": "REJECTED",
+   "n": 3067
+  },
+  "H_G2_b": {
+   "verdict": "REJECTED",
+   "n": 793
+  },
+  "H_B1_m": {
+   "verdict": "REJECTED",
+   "n": 686
+  },
+  "H_B1_q": {
+   "verdict": "REJECTED",
+   "n": 226
+  },
+  "G_K2_1d_fut": {
+   "verdict": "REJECTED",
+   "n": 13786
+  },
+  "G_K2_1d_spot": {
+   "verdict": "REJECTED",
+   "n": 6951
+  },
+  "G_K2_4h_fut": {
+   "verdict": "REJECTED",
+   "n": 4685
+  },
+  "G_K2_4h_spot": {
+   "verdict": "REJECTED",
+   "n": 2481
+  },
+  "D_weekly": {
+   "verdict": "measured"
+  },
+  "D_monthly": {
+   "verdict": "measured"
+  },
+  "D_lump": {
+   "verdict": "measured"
+  },
+  "D_fear2x": {
+   "verdict": "measured"
+  },
+  "D_pause200w": {
+   "verdict": "measured"
+  },
+  "F_H1_spot": {
+   "verdict": "measured"
+  },
+  "H_G1_10_10": {
+   "verdict": "measured"
+  },
+  "H_G1_10_20": {
+   "verdict": "measured"
+  },
+  "H_G1_20_20": {
+   "verdict": "measured"
+  },
+  "H_D2_2_15": {
+   "verdict": "measured"
+  },
+  "H_D2_3_3": {
+   "verdict": "measured"
+  },
+  "H_D2_2_3": {
+   "verdict": "measured"
+  }
+ }
+}

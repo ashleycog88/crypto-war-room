@@ -9,8 +9,9 @@ GAP_S = 1.6  # 37 calls a minute at most (free limit 40)
 
 
 class Coinalyze:
-    def __init__(self, get, key, sleep=time.sleep):
-        self.g, self.key, self.sleep, self.calls, self.last = get, key, sleep, 0, 0.0
+    def __init__(self, get, key, sleep=None):
+        self.g, self.key, self.calls, self.last = get, key, 0, 0.0
+        self.sleep = sleep or (lambda s: time.sleep(s))
 
     def j(self, path, **params):
         wait = GAP_S - (time.time() - self.last)
