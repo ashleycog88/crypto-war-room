@@ -64,6 +64,10 @@
   steps: Run the GitHub sweep on mocked search pages (2 date slices, 1 hitting a rate limit), mocked READMEs (a Freqtrade strategy repo, a wallet app, a fake copy of a famous repo with an obfuscated install script), then a second run.
   expected: Every mocked repo listed once and sorted by group; the rate-limited slice resumes on the second run with no repo skipped or doubled; the Freqtrade repo is scored concrete, carded and queued for the 13b sandbox; the wallet is "not trading"; the fake copy is "⚠️ possible malware — never run"; no swept code is downloaded or run; AI calls ≤ ceil(carded ÷ 10); SCOUT REPORT shows the "🐙 GitHub sweep" line; the private report has counts, top finds, queue, data sources and malware list.
 
+- id: JRN-337
+  steps: Mock the all-symbol Binance price call (≈ 400 USDT pairs) and Hyperliquid all-mids (≈ 180 perps) over 60 minutes with one $50M-volume alt falling 14%, one $2M-volume alt falling 20%, and normal prices elsewhere; run scans, build /status and the daily summary; then make the all-symbol call fail.
+  expected: The $50M alt gets one crash alert after its 5m candles confirm; the $2M alt gets no alert but can appear in "🌊 Biggest movers (all N coins, 24h)"; /status reads "🔍 Watching N Binance coins + M Hyperliquid (full check on top 50)"; the all-coin 2026 replay stays ≤ 30 alerts/month with the reported floor; when the call fails, /status says "all-coin watch paused" and the top-50 scan continues.
+
 - id: JRN-335
   steps: Run a paper-watch cycle and one lab spot test; open the trade records they wrote; search the live bot for order-sending calls.
   expected: Each trade has a trade-intent record with strategy id, venue, symbol, side, entry, stop, targets, size rule, leverage, max hold, signal-candle and created times; the live bot sends 0 orders (no order/cancel calls reachable); every result shows "before tax — tax rules depend on your country; frequent trading is often taxed more".

@@ -7,7 +7,7 @@ Pure functions (indicators, scoring, trade resolution, fees) are importable for 
 import os, re, sys, copy, json, time, html, math, shutil, signal, hashlib, tempfile, argparse, threading, subprocess, traceback
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutTimeout
 
 try:
     import datalock
@@ -58,6 +58,9 @@ CHAIN_WORKFLOW = "war_room.yml"
 CHAIN_RETRY_S = 5
 CHAIN_EVERY_S, CHAIN_MAX_TRIES, CHAIN_LAST_MIN = 120, 6, 3  # retry a failed dispatch; one last try 3 min before the end
 SLICE_S, CMD_POLL_S = 5, 15  # between scans: answer commands in 5 s slices, read Telegram every 15 s
+CMD_WAIT_S = 2  # long main-thread waits (fetches, derivatives) are cut into slices this long to answer commands
+SCOUT_WORKFLOW, SCOUT_OVERDUE_S, SCOUT_CHECK_S = "scout.yml", 26 * 3600, 3600  # missed-daily-run backstop
+LIVE_RUN_STATES = ("in_progress", "queued", "pending", "waiting", "requested")
 BG_JOIN_S = 0.5  # background network calls: wait this long, then carry on (the result is picked up later)
 CLOSED_CAP = 1000
 WATCHDOG_MAX_AGE_S = 7200
@@ -1844,6 +1847,40 @@ def run_waiting(c, base, states=("queued", "pending", "waiting", "requested")):
     return False
 
 
+def _gh_time(s):
+    try:
+        return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def scout_backstop(c, now):
+    """GitHub's cron drops jobs: if scout.yml has no successful or running run in the last 26 h, start ONE run in
+    daily-cards mode. Strict: any failed check means no dispatch (tried again next hour). Returns (started, text)."""
+    base = f"{c.gh_api}/repos/{c.gh_repo}/actions/workflows/{SCOUT_WORKFLOW}"
+    try:
+        for st in LIVE_RUN_STATES:
+            r = _gh_request("GET", f"{base}/runs", c.gh_token, params={"status": st, "per_page": 1})
+            if r.status_code != 200:
+                return False, f"check failed (HTTP {r.status_code})"
+            if (r.json() or {}).get("total_count", 0) > 0:
+                return False, f"a scout run is {st}"
+        r = _gh_request("GET", f"{base}/runs", c.gh_token, params={"status": "success", "per_page": 1})
+        if r.status_code != 200:
+            return False, f"check failed (HTTP {r.status_code})"
+        runs = (r.json() or {}).get("workflow_runs") or []
+        last = max((_gh_time(x.get("run_started_at") or x.get("created_at")) for x in runs), default=0.0)
+        if now - last < SCOUT_OVERDUE_S:
+            return False, "not overdue"
+        r = _gh_request("POST", f"{base}/dispatches", c.gh_token,
+                        json_body={"ref": c.gh_ref or "main", "inputs": {"mode": "cards"}})
+        if r.status_code in (200, 201, 204):
+            return True, "started a missed daily run"
+        return False, f"dispatch failed (HTTP {r.status_code})"
+    except Exception as e:
+        return False, f"check failed ({type(e).__name__})"
+
+
 def idle_until(bot, until, sleep=None, clock=time.time):
     """Between scans: sleep in SLICE_S slices; after each, merge a finished Telegram read and answer its commands
     at once, and start the next read every CMD_POLL_S (fixes 1-4 minute /status replies)."""
@@ -1919,6 +1956,7 @@ class Bot:
         self.chain_done = False
         self.chain_thread, self.chain_box, self.chain_tries, self.chain_next, self.chain_last = None, {}, 0, 0.0, False
         self.hc_thread, self.hc_box = None, {}
+        self.sb_thread, self.sb_box, self.sb_t = None, {}, 0.0
         self.pw_thread, self.pw_box, self.pw_retry = None, {}, 0.0
 
     def save(self):
@@ -1933,12 +1971,17 @@ class Bot:
         url = self.cfg.recorder_status_url
         if url and now - self.recorder["t"] >= 600:
             self.recorder["t"] = now
-            try:
-                r = _http_get(url, 10)
-                self.recorder["status"] = r.json() if r.status_code == 200 else None
-            except Exception as e:
-                log(f"Recorder status fetch failed: {type(e).__name__}")
-                self.recorder["status"] = None
+
+            def fetch():  # background: the main thread waits at most BG_JOIN_S (it was up to 10 s)
+                try:
+                    r = _http_get(url, 10)
+                    self.recorder["status"] = r.json() if r.status_code == 200 else None
+                except Exception as e:
+                    log(f"Recorder status fetch failed: {type(e).__name__}")
+                    self.recorder["status"] = None
+            th = threading.Thread(target=fetch, name="recorder-status", daemon=True)
+            th.start()
+            th.join(BG_JOIN_S)
         return self.recorder["status"]
 
     def scout_status(self, now):
@@ -1999,7 +2042,11 @@ class Bot:
         return [esc(x) for x in coming_up.block(getattr(self, "cal_data", None), now)] + Bot.listing_watch_lines(self, now)
 
     def scout_lines(self, now):
-        return [scout_line(self.scout_status(now))] if self.cfg.scout_status_url else []
+        if not self.cfg.scout_status_url:
+            return []
+        started = (self.state.get("scout_backstop") or {}).get("t", 0)
+        return [scout_line(self.scout_status(now)) + (" (started a missed daily run)"
+                                                      if now - started < SCOUT_OVERDUE_S else "")]
 
     def scout_watch_lines(self, now):
         if not self.state.get("scout_watch"):
@@ -2108,9 +2155,20 @@ class Bot:
         dlog(f"Coin list ({self.coin_source}): {len(coins)} coins: {', '.join(c.split('/')[0] for c in coins)}")
 
     # -- data
+    def market_needs(self, sym):
+        """Per-coin data this cycle really uses -> (timeframes, order book). FAST_TRADES=1: all (the 5m scan).
+        Off: 5m only for crash watch, 1h only for the BTC regime, no order book (only the scan reads ob_imb)."""
+        if self.cfg.fast_trades:
+            return ("1h", "5m"), True
+        btc = sym == "BTC/USDT"
+        return tuple(tf for tf, need in (("1h", btc), ("5m", btc or self.cfg.crash_watch)) if need), False
+
     def _fetch_one(self, src, sym, now_ms):
         out = {}
+        tfs, want_ob = self.market_needs(sym)
         for tf, limit in (("1h", LIMIT_1H), ("5m", LIMIT_5M)):
+            if tf not in tfs:
+                continue
             key = (src.name, sym, tf)
             c = self.cache.get(key)
             if c is None or now_ms >= c["last_ts"] + 2 * TF_MS[tf]:
@@ -2128,6 +2186,8 @@ class Bot:
                 self.cache[key] = c
                 out[f"fetched_{tf}"] = True
             out["df" + tf] = c["df"]
+        if not want_ob:
+            return out
         try:
             out["ob_imb"] = ob_imbalance(src.order_book(sym, 20))
         except Exception as e:
@@ -2137,9 +2197,14 @@ class Bot:
 
     def fetch_market(self, src, syms, now_ms):
         workers = 8 if src.name == "BINANCE" else 1  # ccxt instances are not thread-safe
+        syms = [s for s in syms if self.market_needs(s)[0]]
         p = ThreadPoolExecutor(workers)
         try:
-            res = dict(zip(syms, p.map(lambda s: self._safe_fetch(src, s, now_ms), syms)))
+            futs = [p.submit(self._safe_fetch, src, s, now_ms) for s in syms]
+            res = {}
+            for s, f in zip(syms, futs):  # between coins: answer commands (a scan can outlast SCAN_INTERVAL)
+                res[s] = self.wait_serving(f)
+                self.service_commands()
         finally:
             p.shutdown(wait=False, cancel_futures=True)  # a stop signal must not wait for queued fetches
         self.skipped = {s: r["err"] for s, r in res.items() if r.get("err")}
@@ -2156,6 +2221,7 @@ class Bot:
     # -- trades
     def check_trades(self, src, prices, now):
         for t in list(self.state["active_trades"]):
+            self.service_commands()
             sym = t["symbol"]
             if t.get("exchange") not in (src.name, "UNKNOWN", None):
                 dlog(f"{sym}: entered on {t['exchange']}, data now from {src.name}: keeping open until it is back")
@@ -2210,6 +2276,7 @@ class Bot:
         open_syms = {t["symbol"] for t in self.state["active_trades"]}
         cands = []
         for sym in self.coins:
+            self.service_commands()
             m = market.get(sym) or {}
             price = prices.get(sym)
             if "df5m" not in m or "df1h" not in m or not price:
@@ -2576,6 +2643,53 @@ class Bot:
         self.idea_thread = threading.Thread(target=idea_work, name="idea-drop", daemon=True)
         self.idea_thread.start()
 
+    def service_commands(self):
+        """Cheap, safe anywhere on the main thread: merge a finished Telegram read, answer its commands (sent in
+        the background) and start the next read when due. Called between coins, fetches and steps of a scan."""
+        if getattr(self, "_serving", False):
+            return
+        self._serving = True
+        try:
+            self.maybe_idea_drop(time.time())
+        except Exception as e:
+            log(f"commands error (continuing): {err_text(e)}")
+        finally:
+            self._serving = False
+
+    def wait_serving(self, fut, timeout=None):
+        """fut.result(timeout), waited in CMD_WAIT_S slices so commands keep being answered meanwhile."""
+        end = None if timeout is None else time.time() + timeout
+        while True:
+            left = CMD_WAIT_S if end is None else min(CMD_WAIT_S, end - time.time())
+            try:
+                return fut.result(timeout=max(0.0, left))
+            except FutTimeout:
+                if end is not None and time.time() >= end:
+                    raise
+                self.service_commands()
+
+    def maybe_scout_backstop(self, now):
+        """Once an hour, in the background: start a missed daily scout run (at most one per 26 h, see scout_backstop)."""
+        c = self.cfg
+        if c.dry_run or not (c.gh_token and c.gh_repo) or env_str("SCOUT_BACKSTOP", "1") != "1":
+            return
+        if self.sb_thread is not None:
+            if self.sb_thread.is_alive():
+                return
+            self.sb_thread = None
+            started, text = self.sb_box.pop("res", (False, "no answer"))
+            log(f"Scout backstop: {text}")
+            if started:
+                self.state["scout_backstop"] = {"t": int(now)}
+        rec = (self.state.get("scout_backstop") or {}).get("t", 0)
+        if now - self.sb_t < SCOUT_CHECK_S or now - rec < SCOUT_OVERDUE_S:
+            return
+        self.sb_t = now
+        box = self.sb_box
+        self.sb_thread = threading.Thread(target=lambda: box.update(res=scout_backstop(c, now)), name="scout-backstop",
+                                          daemon=True)
+        self.sb_thread.start()
+
     def answer_commands(self, now):
         """Phase 11 REQ-1110..1118: build replies on the main thread (local data only), send them in the background."""
         import commands
@@ -2687,6 +2801,9 @@ class Bot:
             log(f"{name} error (continuing): {err_text(e)}")
             log(tb_text(4))
             return None
+        finally:
+            if name != "commands":
+                self.service_commands()  # every step of a cycle: answer commands that arrived meanwhile
 
     # -- one cycle
     def cycle(self, now=None):
@@ -2713,6 +2830,7 @@ class Bot:
         self._safe("paper watch", self.maybe_paper_watch, now)
         self._safe("idea drop", self.maybe_idea_drop, now)
         self._safe("calendar", self.maybe_calendar, now)
+        self._safe("scout backstop", self.maybe_scout_backstop, now)
         scan = list(dict.fromkeys(self.coins + [t["symbol"] for t in self.state["active_trades"]]))
         avail = [s for s in scan if src.has(s)]
         self.unavailable = [s for s in scan if not src.has(s)]
@@ -2725,18 +2843,18 @@ class Bot:
                 prices = {}
             market = self.fetch_market(src, avail, now_ms)
             try:  # crash watch first (latency): open interest only if it arrives within 10 s
-                early = dfut.result(timeout=10)[0]
+                early = self.wait_serving(dfut, 10)[0]
             except Exception:
                 early = {}
             self._safe("crash watch", self.crash_check, market, prices, early, now)
             try:
-                deriv_data, self.deriv_used = dfut.result(timeout=30)
+                deriv_data, self.deriv_used = self.wait_serving(dfut, 30)
             except Exception as e:
                 log(f"Derivatives fetch error: {err_text(e)}")
                 deriv_data, self.deriv_used = {}, None
-        ok = sum(1 for s in avail if "df5m" in market.get(s, {}))
-        if not prices or (len(avail) >= 5 and ok < len(avail) / 2):
-            log(f"{src.name} looks unreachable (prices={len(prices)}, ok pairs={ok}/{len(avail)}); reconnecting")
+        ok, npairs = sum(1 for m in market.values() if "err" not in m), len(market)  # the pairs fetched this cycle
+        if not prices or (npairs >= 5 and ok < npairs / 2):
+            log(f"{src.name} looks unreachable (prices={len(prices)}, ok pairs={ok}/{npairs}); reconnecting")
             self.cache.clear()
             self.spot.select()
             if not prices:
@@ -2758,14 +2876,15 @@ class Bot:
         self._safe("heartbeat", self.maybe_heartbeat, now)
         self.save()
         self.healthcheck()
+        self.service_commands()
         dt = time.perf_counter() - t0
         n1h = sum(1 for s in avail if market.get(s, {}).get("fetched_1h"))
         n5 = sum(1 for s in avail if market.get(s, {}).get("fetched_5m"))
-        self.cycle_stats.append({"secs": round(dt, 2), "pairs_ok": ok, "pairs": len(avail), "src": src.name,
+        self.cycle_stats.append({"secs": round(dt, 2), "pairs_ok": ok, "pairs": npairs, "src": src.name,
                                  "deriv": self.deriv_used, "fetched_1h": n1h, "fetched_5m": n5,
                                  "weight": getattr(src, "used_weight", None), "http_429": getattr(src, "http_429", 0)})
-        log(f"Cycle {len(self.cycle_stats)} done in {dt:.1f}s · pairs ok {ok}/{len(avail)}")
-        dlog(f"Cycle done in {dt:.1f}s · {src.name} · pairs ok {ok}/{len(avail)} · 1h refetched {n1h} · "
+        log(f"Cycle {len(self.cycle_stats)} done in {dt:.1f}s · pairs ok {ok}/{npairs}")
+        dlog(f"Cycle done in {dt:.1f}s · {src.name} · pairs ok {ok}/{npairs} · 1h refetched {n1h} · "
             f"5m refetched {n5} · deriv {self.deriv_used or 'none'} · BTC {self.regime} · "
             f"open trades {len(self.state['active_trades'])} · weight {getattr(src, 'used_weight', '-')}")
         self._safe("checkpoint", self.maybe_checkpoint, now)

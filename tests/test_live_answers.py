@@ -4,7 +4,7 @@ import pytest
 import commands
 import war_room_bot as wr
 from test_chain import GH, GH_TOKEN, bot_at, chain_cfg, gh  # noqa: F401  (fixture)
-from test_phase11 import NOW, FakeBot, fmt, queue
+from test_phase11 import NOW, FakeBot, fmt
 
 
 class Clock:

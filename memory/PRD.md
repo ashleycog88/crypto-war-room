@@ -111,3 +111,10 @@ Phase 1 build brief: harden the Crypto War Room bot (Python, GitHub Actions, Tel
 - 2026-12-01 (pay-as-you-go Gemini): gemini_cost.py ledger (usage × published price; GEMINI_DAILY_USD 0.15 / GEMINI_MONTHLY_USD 2.50 split scout 60 / bot 10 / recorder 30 per job (bot opens no trade and sends no alert while capped), each job its own encrypted ledger); spend shown in the SCOUT REPORT and /status. All 31 shared videos now read (pod spend ≈ $0.99 in total incl. 5 Credible Crypto videos). Phase 12b: 10 more hash-locked trials (rules_p12b.json, 1,348 → 1,358): E1 10/20 EMA cross, E2 9/20 EMA pullback, E3 200 EMA + RSI + engulfing, E4 outside bar, E5 S/R 1:2 — all REJECTED; closest E1 daily. Credible Crypto: 2 calls extracted, 1 scorable (a teaching example was caught as not scorable by the new price-consistency check).
 - 2026-12-01 analyst budget: Credible Crypto in full and first; the other 6 → 1 call-like video per 14 days, first 10 minutes; analyst reading ≤ 40% of the scout's monthly share (~$0.60), paused till next month when used ("📺 analyst reading paused (money share)"). Expected ≈ $0.51/month steady state.
 - 2026-12-01 live answers: commands read every 15 s and answered in 5 s slices between scans; hand-over dispatch retried every 2 min in the background (≤ 6 tries + one last try 3 min before the end, never doubles); healthcheck in the background; chain wording "queues at minute 50 (last run: …)"; late commands answered up to 3 h, older → one "Missed N command(s)" line; watchdog_revive (needs actions: write in watchdog.yml — not granted yet).
+
+
+## 2026-12-01 — in-scan command answers, lighter FAST_TRADES=0 scan, missed-scout backstop
+- Commands answered mid-scan (service_commands hook between coins / derivative waits / cycle steps; 2 s wait slices); worst case ≈ 20 s live.
+- FAST_TRADES=0: no order books, 1h candles only for BTC, 5m kept for crash watch.
+- Recorder status fetch moved off the main thread.
+- Hourly missed-scout-run backstop (scout.yml, mode cards, ≤ 1 per 26 h, strict live/queued checks).

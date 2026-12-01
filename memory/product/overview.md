@@ -61,6 +61,7 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-50 | Kronos candle-AI test on data after its June 2024 training cutoff (futures + spot) | Trader | 13 |
 | F-51 | Bot-style spot strategies from the OctoBot reel: grid, DCA bot with extra buys, top-10 basket | Trader | 13 |
 | F-54 | GitHub deep sweep: every repo under topic:crypto (17,651) + trading-bot / algorithmic-trading checked by metadata, trading ones' READMEs scored, top ≤ 500 read by AI, runnable strategies queued for the 13b sandbox, malware copies flagged, never runs swept code | Trader | 13 |
+| F-55 | All-coin watch: every Binance USDT spot pair + every Hyperliquid perp watched each scan via one all-symbol call each; crash alerts for liquid coins (≤ 30/month), "🌊 Biggest movers" line, spot tests on the all-coin universe | Trader | 13 |
 | F-53 | TradingView mass screen: 449 community strategies (pynecore-strategies) tested as written in a sandbox, re-priced with our costs, every one counted | Trader | 13b |
 | F-52 | Trade engine, OFF by default: modes OFF / Paper / Testnet / Live; Binance spot + Hyperliquid futures; tap ✅ in Telegram per trade first, automatic later; hard limits (risk per trade, max leverage, daily loss stop, max open trades), exchange-side stop on every position, /kill; trading-only keys (no withdrawals) via secure secrets; Live only for a ✅-ready strategy and only on an always-on non-US server | Trader | 14 |
 
