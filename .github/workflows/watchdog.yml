@@ -2,16 +2,21 @@ name: War Room watchdog (BOT DOWN alert)
 
 on:
   schedule:
-    - cron: '37 */2 * * *'
+    - cron: '22,52 * * * *'  # every 30 min: restart a dark bot fast; BOT DOWN alerts stay 2-hourly
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: write  # only to start ONE war_room run when none is live or waiting (built-in GITHUB_TOKEN, no new secret)
+
+concurrency:
+  group: war-room-watchdog
+  cancel-in-progress: false
 
 jobs:
   watchdog:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -31,4 +36,6 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DATA_KEY: ${{ secrets.DATA_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WATCHDOG_ALERT_PACE: '2h'
         run: python war_room_bot.py --watchdog

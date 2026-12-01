@@ -46,7 +46,11 @@ def test_jrn35_main_workflow():
 def test_jrn45_watchdog_and_diag_workflows():
     w = wf("watchdog.yml")
     assert "contents: read" in w and "contents: write" not in w and "--watchdog" in w and "pull_request" not in w
-    assert "*/2" in re.search(r"cron:\s*'([^']+)'", w).group(1)
+    assert re.search(r"cron:\s*'([^']+)'", w).group(1) == "22,52 * * * *"  # every 30 min
+    assert re.search(r"permissions:\s*\n\s*contents: read\s*\n\s*actions: write", w)
+    step = w[w.index("Check last completed scan cycle"):]
+    assert "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in step and "--watchdog" in step
+    assert "cancel-in-progress: false" in w and "timeout-minutes: 5" in w and "WATCHDOG_ALERT_PACE: '2h'" in step
     d = wf("diagnostics.yml")
     assert "schedule" not in d and "workflow_dispatch" in d and "contents: read" in d and "--diagnose" in d
     assert "pull_request" not in d
@@ -155,7 +159,8 @@ def test_v10_live_once(cfg, tg, monkeypatch):
     assert len(tg.texts("v10 LIVE")) == 1 and bot.state["v10_live_sent"]
 
 
-def test_jrn44_watchdog(cfg, tg, tmp_path):
+def test_jrn44_watchdog(cfg, tg, tmp_path, monkeypatch):
+    monkeypatch.setattr(wr, "alert_slot", lambda now: True)  # the 2-hourly alert slot
     now = time.time()
     msg = wr.watchdog_message({"last_cycle_time": int(now - 3 * 3600)}, now)
     assert "BOT DOWN" in msg and "3h 0m" in msg
