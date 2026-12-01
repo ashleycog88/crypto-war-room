@@ -85,6 +85,16 @@ Measured 2026-12-01: topic:crypto = 17,651 repos; with "trading" 3,089; "strateg
 - REQ-1401 [always] The private sweep report shall give: counts per stage and group, the top 50 finds with reasons, the 13b sandbox queue, new free data sources, and the malware list; the SCOUT REPORT shall add one line "🐙 GitHub sweep: <checked> checked · <trading> trading · <carded> read · <queued> queued for testing".
 - REQ-1402 [unwanted] If GitHub rate limits are hit, then the sweep shall pause and resume next run from where it stopped (no repo skipped, none counted twice).
 
+## Part K — All-coin watch (user 2026-12-01: "why is it still looking at top 50 coins only — didn't we agree to scout all the crypto on Binance")
+Context: research labs already use every Binance USDT pair ever listed (incl. delisted) + perps + Hyperliquid, point-in-time; the live 60 s scan is top-50 by 24h volume and with FAST_TRADES=0 only feeds crash watch.
+- REQ-1410 [always] Every scan the bot shall make one all-symbol Binance spot price call and one Hyperliquid all-mids call, and keep a rolling 60-minute and 24-hour price history for every Binance USDT spot pair (stablecoins, leveraged and tokenised-stock tokens excluded) and every Hyperliquid perp.
+- REQ-1411 [event] When any watched coin with ≥ $10M 24h volume moves past the crash-watch thresholds (alt rule: 12% in 60 min), the system shall fetch its closed 5m candles to confirm before alerting, using the existing crash-watch wording.
+- REQ-1412 [always] Crash alerts across all coins shall stay ≤ 30 per month on the 2026 replay; if the replay exceeds 30, the liquidity floor shall rise until it does not, and the floor used shall be reported (interpreted).
+- REQ-1413 [always] The daily summary shall add one line "🌊 Biggest movers (all <N> coins, 24h): <up to 3 up> · <up to 3 down>" — info only — not a trade signal.
+- REQ-1414 [always] /status and BOT ALIVE shall say "🔍 Watching <N> Binance coins + <M> Hyperliquid (full check on top 50)" instead of only "50 coins".
+- REQ-1415 [always] The spot quick-grab tests and any spot paper watch shall use the all-coin point-in-time universe with the lab's slippage tiers by liquidity (interpreted).
+- REQ-1416 [unwanted] If the all-symbol calls fail, then the bot shall fall back to the top-50 scan and say "all-coin watch paused" in /status.
+
 ## Out of scope (user choices)
 - Meme-coin "get in early" plays (user: skip).
 - Market-making / arbitrage trading — the bot never trades; Part F only measures gaps.
