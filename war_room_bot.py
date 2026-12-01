@@ -56,6 +56,9 @@ TZ_LABELS = {"America/New_York": "US Eastern time", "America/Chicago": "US Centr
              "Asia/Kolkata": "India time", "UTC": "UTC"}
 CHAIN_WORKFLOW = "war_room.yml"
 CHAIN_RETRY_S = 5
+CHAIN_EVERY_S, CHAIN_MAX_TRIES, CHAIN_LAST_MIN = 120, 6, 3  # retry a failed dispatch; one last try 3 min before the end
+SLICE_S, CMD_POLL_S = 5, 15  # between scans: answer commands in 5 s slices, read Telegram every 15 s
+BG_JOIN_S = 0.5  # background network calls: wait this long, then carry on (the result is picked up later)
 CLOSED_CAP = 1000
 WATCHDOG_MAX_AGE_S = 7200
 OB_PENALTY = int(float(os.environ.get("OB_PENALTY") or 15))  # points removed when the order book leans >=15% against the side (env OB_PENALTY, 0 = off)
@@ -1827,20 +1830,41 @@ def file_hash(path):
 
 # ---------------------------------------------------------------- bot
 
-def chain_dispatch(c, workflow):
-    """Queue the next run of `workflow` unless one is already waiting. Returns the BOT ALIVE status text."""
-    base = f"{c.gh_api}/repos/{c.gh_repo}/actions/workflows/{workflow}"
-    for st in ("queued", "pending", "waiting", "requested"):
+def run_waiting(c, base, states=("queued", "pending", "waiting", "requested")):
+    """True when a run of this workflow is already waiting (so a dispatch would double it)."""
+    for st in states:
         try:
             r = _gh_request("GET", f"{base}/runs", c.gh_token, params={"status": st, "per_page": 5})
             if r.status_code == 200 and (r.json() or {}).get("total_count", 0) > 0:
-                log(f"Next run already {st}; not dispatching another")
-                return "queued ✅ (one was already waiting)"
+                log(f"Run already {st}; not dispatching another")
+                return True
         except Exception as e:
             log(f"Run-queue check failed ({err_text(e)[:80]}); dispatching anyway")
-            break
+            return False
+    return False
+
+
+def idle_until(bot, until, sleep=None, clock=time.time):
+    """Between scans: sleep in SLICE_S slices; after each, merge a finished Telegram read and answer its commands
+    at once, and start the next read every CMD_POLL_S (fixes 1-4 minute /status replies)."""
+    sleep = sleep or time.sleep
+    while True:
+        left = until - clock()
+        if left <= 0:
+            return
+        sleep(min(SLICE_S, left))
+        bot._safe("commands", bot.maybe_idea_drop, clock())
+
+
+def chain_dispatch(c, workflow):
+    """Queue the next run of `workflow` unless one is already waiting. Returns the BOT ALIVE status text."""
+    base = f"{c.gh_api}/repos/{c.gh_repo}/actions/workflows/{workflow}"
+    if run_waiting(c, base):
+        return "queued ✅ (one was already waiting)"
     why = "?"
     for attempt in (1, 2):
+        if attempt == 2 and run_waiting(c, base):  # attempt 1 may have gone through before its reply timed out
+            return "queued ✅ (one was already waiting)"
         try:
             r = _gh_request("POST", f"{base}/dispatches", c.gh_token, json_body={"ref": c.gh_ref})
             if r.status_code in (200, 201, 204):
@@ -1893,6 +1917,8 @@ class Bot:
         self.run_t0 = time.time()
         self.chain = None
         self.chain_done = False
+        self.chain_thread, self.chain_box, self.chain_tries, self.chain_next, self.chain_last = None, {}, 0, 0.0, False
+        self.hc_thread, self.hc_box = None, {}
         self.pw_thread, self.pw_box, self.pw_retry = None, {}, 0.0
 
     def save(self):
@@ -2299,7 +2325,7 @@ class Bot:
                 "skipped": sorted(set(self.skipped) | self.pegged), "quiet": self.cfg.quiet, "fast_off": not self.cfg.fast_trades,
                 "extra": [self.healthcheck_line()] + self.privacy_lines() + recorder_warnings(self.recorder_status(now), now)
                 + self.scout_lines(now),
-                "chain": self.chain or (self.state.get("last_chain") if self.cfg.gh_token else None)}
+                "chain": self.chain_text()}
 
     def maybe_heartbeat(self, now):
         if now - self.state.get("last_heartbeat", 0) < 3600:
@@ -2446,23 +2472,62 @@ class Bot:
         c = self.cfg
         if self.chain_done or not (c.gh_token and c.gh_repo) or c.dry_run:
             return
-        if time.time() - self.run_t0 < c.chain_at_minute * 60:
+        if self.chain_thread is not None:
+            self.chain_thread.join(BG_JOIN_S)
+            if self.chain_thread.is_alive():
+                return
+            self.chain_thread, res = None, self.chain_box.pop("res", "❌ not queued (no answer)")
+            self.chain_tries += 1
+            if res.startswith("queued ✅"):
+                self.chain, self.chain_done = res, True
+                return
+            self.chain_next = time.time() + CHAIN_EVERY_S
+            more = self.chain_tries < CHAIN_MAX_TRIES or not self.chain_last
+            self.chain = res + (f" — retrying (try {self.chain_tries} of {CHAIN_MAX_TRIES})" if more else "")
+            return
+        el = time.time() - self.run_t0
+        if el < c.chain_at_minute * 60:
+            return
+        last = el >= (c.run_minutes - CHAIN_LAST_MIN) * 60 and not self.chain_last  # one last try near the end
+        if not last and (time.time() < self.chain_next or self.chain_tries >= CHAIN_MAX_TRIES):
             return
         if not [t for t in self.state["cycle_times"] if now - t <= 600]:
             self.chain = "❌ not queued (no healthy scan in the last 10 min)"
             return
-        self.chain, self.chain_done = chain_dispatch(c, CHAIN_WORKFLOW), True
+        self.chain_last = self.chain_last or last
+        box = self.chain_box
+        self.chain_thread = threading.Thread(target=lambda: box.update(res=chain_dispatch(c, CHAIN_WORKFLOW)),
+                                             daemon=True)
+        self.chain_thread.start()
+        self.maybe_chain(now)  # a quick answer (≤ BG_JOIN_S) is used right away
+
+    def chain_text(self):
+        """This run's hand-over result; before its first try, say when it queues and show the LAST run's result."""
+        if self.chain or not (self.cfg.gh_token and self.cfg.gh_repo) or self.cfg.dry_run:
+            return self.chain
+        last = self.state.get("last_chain")
+        return f"queues at minute {self.cfg.chain_at_minute:g}" + (f" (last run: {last})" if last else "")
 
     def healthcheck(self):
         if not self.cfg.healthcheck_url:
             self.state.pop("healthcheck", None)
             return
-        try:
-            code = getattr(_http_get(self.cfg.healthcheck_url, 5), "status_code", None)
-        except Exception as e:
-            code = None
-            log(f"Healthcheck ping failed: {type(e).__name__}")
-        self.state["healthcheck"] = {"code": code, "t": int(time.time())}
+        if self.hc_thread is not None and self.hc_thread.is_alive():
+            return  # the last ping is still waiting for its reply (≤ 5 s); never two at once
+        url, box = self.cfg.healthcheck_url, self.hc_box
+
+        def ping():
+            try:
+                code = getattr(_http_get(url, 5), "status_code", None)
+            except Exception as e:
+                code = None
+                log(f"Healthcheck ping failed: {type(e).__name__}")
+            box["res"] = {"code": code, "t": int(time.time())}
+        self.hc_thread = threading.Thread(target=ping, daemon=True)
+        self.hc_thread.start()
+        self.hc_thread.join(BG_JOIN_S)
+        if "res" in box:
+            self.state["healthcheck"] = box.pop("res")
 
     def healthcheck_line(self):
         return healthcheck_line(bool(self.cfg.healthcheck_url), self.state.get("healthcheck"))
@@ -2482,7 +2547,7 @@ class Bot:
             self.idea_thread = None
             Bot.answer_commands(self, now)  # before the next poll copies the state: no lost or doubled commands
             self.save()
-        if now - getattr(self, "idea_t", 0) < 60:
+        if now - getattr(self, "idea_t", 0) < CMD_POLL_S:
             return
         self.idea_t = now
         import idea_drop
@@ -2731,7 +2796,7 @@ def run_loop(cfg, bot=None):
             nxt = t0 + cfg.scan_interval
             if nxt >= end:
                 break
-            time.sleep(max(0.0, nxt - time.time()))
+            idle_until(bot, nxt)
     finally:
         th = getattr(bot, "idea_thread", None)
         if th is not None:  # merge the last idea-drop poll so its offset is saved (no double replies next run)
@@ -2741,6 +2806,36 @@ def run_loop(cfg, bot=None):
         bot.save()
         log(f"Run finished: {len(bot.cycle_stats)} cycles")
     return bot
+
+
+REVIVE_AFTER_S = 900
+
+
+def alert_slot(now):
+    """The watchdog runs every 30 min (:22 and :52); with WATCHDOG_ALERT_PACE=2h (set in watchdog.yml) BOT DOWN alerts
+    keep their old 2-hourly pace (even hours, :00-:29). Unset: alert on every watchdog run."""
+    if env_str("WATCHDOG_ALERT_PACE") != "2h":
+        return True
+    t = time.gmtime(now)
+    return t.tm_hour % 2 == 0 and t.tm_min < 30
+
+
+def watchdog_revive(cfg, state, now):
+    """Start ONE war_room run when none is live or waiting and the bot has been quiet > 15 min. Never doubles:
+    it checks in_progress / queued / pending / waiting / requested first, and posts at most once."""
+    if not (cfg.gh_token and cfg.gh_repo):
+        return "can't start a run (this workflow has no GITHUB_TOKEN with actions: write)"
+    quiet = now - int(state.get("last_cycle_time", 0) or 0)
+    if quiet < REVIVE_AFTER_S:
+        return f"not needed (last scan {fmt_age(quiet)} ago)"
+    base = f"{cfg.gh_api}/repos/{cfg.gh_repo}/actions/workflows/{CHAIN_WORKFLOW}"
+    if run_waiting(cfg, base, ("in_progress", "queued", "pending", "waiting", "requested")):
+        return "not needed (a run is live or waiting)"
+    try:
+        r = _gh_request("POST", f"{base}/dispatches", cfg.gh_token, json_body={"ref": cfg.gh_ref or "main"})
+        return "started one run ✅" if r.status_code == 204 else f"dispatch failed (HTTP {r.status_code})"
+    except Exception as e:
+        return f"dispatch failed ({err_text(e)[:80]})"
 
 
 def run_watchdog(cfg):
@@ -2760,7 +2855,15 @@ def run_watchdog(cfg):
             return 0
         log(f"Watchdog: state unreadable: {err_text(e)}")
         state = {}
-    msg = watchdog_message(state, time.time())
+    now = time.time()
+    revive = watchdog_revive(cfg, state, now)
+    log(f"Watchdog revive: {revive}")
+    msg = watchdog_message(state, now)
+    if msg is not None and not alert_slot(now):
+        log("Watchdog: bot looks down; the BOT DOWN alert waits for the 2-hourly slot (no alert spam every 30 min)")
+        return 0
+    if msg is not None and revive.startswith(("started", "dispatch failed")):
+        msg += f"\nI tried to start a run: {esc(revive)}"
     if msg is None:
         log("Watchdog: bot is healthy (last cycle "
             f"{fmt_age(time.time() - int(state.get('last_cycle_time', 0)))} ago)")

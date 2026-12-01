@@ -30,7 +30,7 @@
 
 - id: JRN-327
   steps: Read the "tools from reels" table.
-  expected: One row each for Alphagate X, Buildix, Sanbase, crypto-fundraising.info, TradingAgents, Freqtrade/FreqAI, Hummingbot, VectorBT, Backtrader, CCXT, FinRL, NautilusTrader, Polymarket, Lumibot, Kronos, skfolio, the AI research workspace, OctoBot, Pythia, OpenOutreach, AI Hedge Fund, Eliza, Jesse, TradersPost, OpenTerminal, pynecore-strategies, aggr, lightweight-charts-drawing, Night Vision, talipp — each marked use / test / skip with a reason.
+  expected: One row each for Alphagate X, Buildix, Sanbase, crypto-fundraising.info, TradingAgents, Freqtrade/FreqAI, Hummingbot, VectorBT, Backtrader, CCXT, FinRL, NautilusTrader, Polymarket, Lumibot, Kronos, skfolio, the AI research workspace, OctoBot, Pythia, OpenOutreach, AI Hedge Fund, Eliza, Jesse, TradersPost, OpenTerminal, pynecore-strategies, aggr, lightweight-charts-drawing, Night Vision, talipp, vectorbt, TradingView-API, Superalgos, freqtrade-strategies, chrisleekr/binance-trading-bot, awesome-systematic-trading, tradingmcp, pybroker, NostalgiaForInfinity, tradingview-binance-strategy-alert-webhook, cryptofrog-strategies, open-dev-data — each marked use / test / skip with a reason.
 
 - id: JRN-328
   steps: With SANTIMENT_API_KEY set, read the H1 hype-fade section; then run with the key removed.
@@ -54,11 +54,15 @@
 
 - id: JRN-333
   steps: Read the bot-style spot section (G1 grid, D2 DCA bot, B1 basket).
-  expected: ≤ 3 / ≤ 3 / ≤ 2 combos, spot fees per fill, trials counted; G1/D2 show money tied up and longest time stuck, no same-candle round trip (Q-137 = 0); B1 point-in-time top-10 incl. delisted coins vs holding BTC; verdict and $500 result for each.
+  expected: ≤ 3 / ≤ 3 / ≤ 2 / ≤ 2 combos (G1 / D2 / B1 / G2 trailing grid), spot fees per fill, trials counted; G1/G2/D2 show money tied up and longest time stuck, no same-candle round trip (Q-137 = 0); B1 point-in-time top-10 incl. delisted coins vs holding BTC; verdict and $500 result for each.
 
 - id: JRN-334
   steps: Build the daily summary on a normal day (no listing, no Fed week, no airdrop).
   expected: At most 2 extra lines from this phase (Q-136); no empty red-flag or odds lines.
+
+- id: JRN-336
+  steps: Run the GitHub sweep on mocked search pages (2 date slices, 1 hitting a rate limit), mocked READMEs (a Freqtrade strategy repo, a wallet app, a fake copy of a famous repo with an obfuscated install script), then a second run.
+  expected: Every mocked repo listed once and sorted by group; the rate-limited slice resumes on the second run with no repo skipped or doubled; the Freqtrade repo is scored concrete, carded and queued for the 13b sandbox; the wallet is "not trading"; the fake copy is "⚠️ possible malware — never run"; no swept code is downloaded or run; AI calls ≤ ceil(carded ÷ 10); SCOUT REPORT shows the "🐙 GitHub sweep" line; the private report has counts, top finds, queue, data sources and malware list.
 
 - id: JRN-335
   steps: Run a paper-watch cycle and one lab spot test; open the trade records they wrote; search the live bot for order-sending calls.

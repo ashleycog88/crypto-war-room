@@ -110,10 +110,11 @@ def test_failure_retried_once_then_heartbeat_warning(cfg, tg, gh, capsys):
     bot, spot = bot_at(chain_cfg(cfg), 50)
     bot.cycle(now=spot.now)
     bot.cycle(now=spot.now + 60)
-    assert len(g.posts()) == 2 and bot.chain == "❌ not queued (dispatch failed: ConnectionError)"
+    assert len(g.posts()) == 2  # one dispatch try = 2 POSTs; the next try waits CHAIN_EVERY_S
+    assert bot.chain == f"❌ not queued (dispatch failed: ConnectionError) — retrying (try 1 of {wr.CHAIN_MAX_TRIES})"
     bot.state["last_heartbeat"] = 0
     bot.cycle(now=spot.now + 120)
-    assert "🔗 Next run ❌ not queued (dispatch failed: ConnectionError)" in tg.texts("BOT ALIVE")[-1]
+    assert "🔗 Next run ❌ not queued (dispatch failed: ConnectionError) — retrying" in tg.texts("BOT ALIVE")[-1]
     out = capsys.readouterr().out
     assert "dispatch attempt 1 failed: HTTP 403" in out and GH_TOKEN not in out
     assert all(GH_TOKEN not in t for t in tg.texts())
@@ -134,7 +135,7 @@ def test_chain_result_shown_in_next_runs_heartbeat(cfg, tg, gh):
     nxt.coins = ["BTC/USDT"]
     nxt.state["last_heartbeat"] = 0
     nxt.cycle(now=spot.now + 60)
-    assert nxt.chain is None and "🔗 Next run queued ✅" in tg.texts("BOT ALIVE")[-1]
+    assert nxt.chain is None and "🔗 Next run queues at minute 50 (last run: queued ✅)" in tg.texts("BOT ALIVE")[-1]
 
 
 def test_spot_sources_env_limits_fallbacks(monkeypatch):

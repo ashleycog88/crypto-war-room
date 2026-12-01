@@ -177,8 +177,13 @@ def test_jrn284_late_commands():
     queue(b, "/plan", t=NOW - 600)
     r = commands.take(b, NOW, NOW - 60, fmt, [])
     assert r[0]["text"].startswith("(sent late — I was restarting)\n🛟")
-    queue(b, "/plan", t=NOW - 2400)
-    assert commands.take(b, NOW, NOW - 60, fmt, []) == []
+    queue(b, "/plan", t=NOW - 2400)  # 40 minutes: still answered (up to 3 hours), with the late note
+    assert commands.take(b, NOW, NOW - 60, fmt, [])[0]["text"].startswith("(sent late — I was restarting)")
+    b.state["idea_drop"]["cmds"] = [{"uid": 1, "t": NOW - 4 * 3600, "text": "/plan"},
+                                    {"uid": 2, "t": NOW - 5 * 3600, "text": "/status"}]
+    r = commands.take(b, NOW, NOW - 60, fmt, [])
+    assert [x["text"] for x in r] == ["Missed 2 command(s) while the bot was down — send again"]
+    assert not b.state["idea_drop"].get("cmds")  # consumed once: never repeated
 
 
 def test_bot_answers_after_poll_and_sends_in_background(monkeypatch):

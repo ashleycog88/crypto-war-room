@@ -5,7 +5,7 @@ import time
 
 SORRY = "Sorry — I couldn't get that right now, try again in a few minutes."
 LATE = "(sent late — I was restarting)"
-LATE_MAX_S = 30 * 60
+LATE_MAX_S = 3 * 3600  # older ones get one "missed" line instead of a reply
 RATE_N, RATE_S = 10, 60
 HELP = ["🤖 Commands (read-only — none of them change anything):",
         "/status — is the bot working: last scan, data, AI, recorder, scout, watchdog",
@@ -101,18 +101,20 @@ def ideas_lines(st, scout_ideas, now, fmt_time):
 
 
 def take(bot, now, started, fmt_time, sent_times):
-    """Answer queued commands (main thread, no network). Returns reply texts; drops late (> 30 min) and over-rate ones.
+    """Answer queued commands (main thread, no network). Returns reply texts; commands older than 3 hours get one
+    "missed" line in total; over-rate ones wait for the next read.
     `sent_times` is the in-memory list of reply times (the rate limit is not saved state)."""
     st = bot.state.get("idea_drop") or {}
     q = st.pop("cmds", None) or []
-    out, wait = [], []
+    out, wait, missed = [], [], 0
     for c in q:
         age = now - c.get("t", now)
         if age > LATE_MAX_S:
+            missed += 1
             continue
         sent_times[:] = [x for x in sent_times if now - x < RATE_S]
         if len(sent_times) >= RATE_N:
-            wait.append(c)  # over 10 a minute: kept for the next poll (still dropped after 30 minutes)
+            wait.append(c)  # over 10 a minute: kept for the next poll
             continue
         cmd = parse(c.get("text", ""))
         t0 = time.time()
@@ -124,6 +126,9 @@ def take(bot, now, started, fmt_time, sent_times):
             text = LATE + "\n" + text
         sent_times.append(now)
         out.append({"text": text[:4000], "cmd": cmd, "build_s": time.time() - t0})
+    if missed:
+        out.append({"text": f"Missed {missed} command(s) while the bot was down — send again", "cmd": "missed",
+                    "build_s": 0.0})
     if wait:
         st["cmds"] = wait
     return out
