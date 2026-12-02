@@ -1,12 +1,12 @@
 {
- "updated": 1796213161,
+ "updated": 1796214068,
  "encrypted": true,
  "cursor_locked": false,
  "hours_24": 24,
  "sources": {
   "hl_market": {
-   "last_ok": 1796212921,
-   "n24": 28400,
+   "last_ok": 1796213829,
+   "n24": 28700,
    "every_s": 300,
    "err": ""
   },
@@ -17,8 +17,8 @@
    "err": ""
   },
   "hl_wallets": {
-   "last_ok": 1796212283,
-   "n24": 3475,
+   "last_ok": 1796213199,
+   "n24": 3493,
    "every_s": 900,
    "err": "",
    "count": 100
@@ -30,29 +30,29 @@
    "err": ""
   },
   "news": {
-   "last_ok": 1796212922,
-   "n24": 100,
+   "last_ok": 1796213830,
+   "n24": 102,
    "every_s": 300,
    "err": ""
   },
   "news_ai": {
-   "last_ok": 1796212286,
-   "n24": 98,
+   "last_ok": 1796213201,
+   "n24": 100,
    "every_s": 900,
    "err": "",
    "disabled": false,
    "capped": ""
   },
   "listings_okx": {
-   "last_ok": 1796212922,
-   "n24": 10841,
+   "last_ok": 1796213830,
+   "n24": 10958,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_binance": {
-   "last_ok": 1796212922,
-   "n24": 11360,
+   "last_ok": 1796213830,
+   "n24": 11480,
    "every_s": 300,
    "err": "",
    "optional": true
@@ -65,33 +65,33 @@
    "optional": true
   },
   "listings_kucoin": {
-   "last_ok": 1796212923,
-   "n24": 5053,
+   "last_ok": 1796213830,
+   "n24": 5107,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings": {
-   "last_ok": 1796212923,
+   "last_ok": 1796213830,
    "n24": 25,
    "every_s": 300,
    "err": ""
   },
   "whales": {
-   "last_ok": 1796212923,
-   "n24": 729,
+   "last_ok": 1796213830,
+   "n24": 733,
    "every_s": 300,
    "err": ""
   },
   "liquidations": {
-   "last_ok": 1796212931,
-   "n24": 1488,
+   "last_ok": 1796213839,
+   "n24": 1499,
    "every_s": 300,
    "err": ""
   },
   "longshort": {
-   "last_ok": 1796212303,
-   "n24": 792,
+   "last_ok": 1796213208,
+   "n24": 800,
    "every_s": 900,
    "err": ""
   },
@@ -131,6 +131,6 @@
    "optional": true
   }
  },
- "ai_spend_month": 0.0103,
+ "ai_spend_month": 0.0105,
  "ai_spend_key": "2026-12"
 }
