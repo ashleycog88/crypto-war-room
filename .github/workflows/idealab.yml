@@ -1,0 +1,65 @@
+name: Idea Lab (always-on rule ideas → quiet paper-watch)
+
+# Phase 13c Part E. Runs only our own rule code (rule definitions are data, never code); 0 order calls.
+on:
+  schedule:
+    - cron: '23 */6 * * *'  # about every 6 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write  # only to push the encrypted idealab/ folder to the data branch
+
+concurrency:
+  group: war-room-idealab
+  cancel-in-progress: false
+
+jobs:
+  idealab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        timeout-minutes: 8
+        run: pip install -r requirements.txt
+
+      - name: Lab data month
+        id: lab
+        run: echo "end=$(python scout_data.py end)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore lab data cache (shared with the scout; Binance data-api.binance.vision + Hyperliquid)
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            backtest_data/swing_v1
+            backtest_data/edge_v2/funding
+            backtest_data/edge_v2/symbols_perp.json
+            backtest_data/edge_v2/stock_tokens.json
+          key: lab-data-v1-${{ steps.lab.outputs.end }}
+          restore-keys: lab-data-v1-
+
+      - name: Build lab data if no cache exists yet (cold ~50 min)
+        timeout-minutes: 150
+        env:
+          LAB_END: ${{ steps.lab.outputs.end }}
+        run: python scout_data.py ensure
+
+      - name: Run the Idea Lab (≤ 4.5 h of tests, then checkpoint)
+        timeout-minutes: 285
+        env:
+          LAB_END: ${{ steps.lab.outputs.end }}
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          BOT_SETTINGS: ${{ secrets.BOT_SETTINGS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          IDEALAB_LLM_MODEL: ${{ vars.IDEALAB_LLM_MODEL || 'gemini-3-flash-preview' }}
+        run: python idealab.py

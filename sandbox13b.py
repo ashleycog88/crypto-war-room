@@ -49,6 +49,8 @@ def _seccomp(act=KILL):
 
 def _enter(work, cpu_s, mem_mb, act=KILL):
     def pre():
+        if NETNS:
+            _netns()
         os.chroot(SBX)
         os.chdir(work)
         os.setgroups([])
@@ -77,12 +79,14 @@ def _outside(err, work):
 def build():
     """Idempotent: copy only the Python runtime + shared libraries into SBX, minimal /etc and /dev, a sandbox venv, /data, /work."""
     if not os.path.isdir(os.path.join(SBX, "usr")):
-        for d in ("usr/local", "usr/lib/aarch64-linux-gnu", "usr/share/zoneinfo", "usr/bin/env", "usr/bin/sh",
-                  "usr/bin/dash", "usr/lib/ld-linux-aarch64.so.1"):
+        arch = os.uname().machine  # aarch64 on the pod, x86_64 on GitHub runners (13c sweep run)
+        loader = "usr/lib/ld-linux-aarch64.so.1" if arch == "aarch64" else "usr/lib64/ld-linux-x86-64.so.2"
+        for d in ("usr/local", f"usr/lib/{arch}-linux-gnu", "usr/share/zoneinfo", "usr/bin/env", "usr/bin/sh",
+                  "usr/bin/dash", loader):
             dst = os.path.join(SBX, d)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             subprocess.run(["cp", "-a", "/" + d, dst], check=True)
-        for d in ("bin", "lib", "sbin"):
+        for d in ("bin", "lib", "lib64", "sbin"):
             if os.path.islink("/" + d):
                 os.symlink(os.readlink("/" + d), os.path.join(SBX, d))
     os.makedirs(os.path.join(SBX, "etc"), exist_ok=True)
@@ -103,8 +107,9 @@ def build():
         os.makedirs(os.path.join(SBX, d), exist_ok=True)
         os.chmod(os.path.join(SBX, d), mode)
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sandbox13b_files")
-    for f in os.listdir(here):  # our drivers (kept in the repo; the pod may lose /sbx)
-        shutil.copy(os.path.join(here, f), os.path.join(SBX, "opt", f))
+    for f in os.listdir(here):  # our drivers (kept in the repo; the pod may lose /sbx); locks/ stays host-side
+        if os.path.isfile(os.path.join(here, f)):
+            shutil.copy(os.path.join(here, f), os.path.join(SBX, "opt", f))
     os.makedirs(os.path.join(SBX, "data", "ft"), exist_ok=True)
     return SBX
 
@@ -150,8 +155,23 @@ def ensure():
         subprocess.run(["chmod", "-R", "a+rX,go-w", os.path.join(SBX, "code"), os.path.join(SBX, "data")], check=True)
 
 
+NETNS = os.environ.get("SBX_NETNS") == "1"  # 13c sweep run: also an empty network namespace where the runner allows it
+
+
+def netns_ok():
+    return subprocess.run(["unshare", "--net", "true"], capture_output=True).returncode == 0
+
+
+def _netns():
+    """Fresh, empty network namespace for this process (root, before chroot/setuid); fails closed."""
+    if ctypes.CDLL(None, use_errno=True).unshare(0x40000000) != 0:  # CLONE_NEWNET
+        raise OSError(ctypes.get_errno(), "unshare(CLONE_NEWNET) failed")
+
+
 def run(run_id, argv, cpu_s=600, mem_mb=4096, wall_s=900, files=None, debug_errno=False):
-    """Run argv (paths inside the sandbox) as nobody in /work/<run_id>. -> dict(status, reason, rc, out, err, dir)."""
+    """Run argv (paths inside the sandbox) as nobody in /work/<run_id>. -> dict(status, reason, rc, out, err, dir).
+    With SBX_NETNS=1 the process starts in a fresh network namespace (no interfaces) on top of seccomp."""
+
     work = os.path.join("/work", run_id)
     host = SBX + work
     shutil.rmtree(host, ignore_errors=True)

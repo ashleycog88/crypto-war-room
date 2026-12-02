@@ -50,8 +50,26 @@ def _num(k, default):
         return default
 
 
+IDEALAB_MAX = 0.30  # Phase 13c REQ-1747: the Idea Lab's share, taken from the bot share left unused while FAST_TRADES=0
+
+
+def fast_trades_on(env=None):
+    import json
+    e = env or os.environ
+    try:
+        return bool(int((json.loads(e.get("BOT_SETTINGS") or "{}") or {}).get("FAST_TRADES", e.get("FAST_TRADES") or 0)))
+    except (ValueError, TypeError, AttributeError):
+        return str(e.get("FAST_TRADES") or "0").strip() not in ("", "0")
+
+
 def caps(job):
+    """(daily, monthly, total monthly cap). 'idealab' lives inside the bot share: up to $0.30 of it while FAST_TRADES=0
+    (0 when fast trades are on); the bot counts the Idea Lab's published spend against its own share (blocked())."""
     d, m = _num("GEMINI_DAILY_USD", DAILY_DEFAULT), _num("GEMINI_MONTHLY_USD", MONTHLY_DEFAULT)
+    if job == "idealab":
+        bm = m * shares()["bot"]
+        lab = 0.0 if fast_trades_on() else min(IDEALAB_MAX, bm)
+        return d * shares()["bot"] * (lab / bm if bm else 0), lab, m
     s = shares()[job]
     return d * s, m * s, m
 
@@ -111,11 +129,18 @@ def blocked(led, job, now, reserve=0.0):
     """Reason string when the next call (estimated at `reserve` USD) would pass the job's share, else None."""
     roll(led, now)
     dcap, mcap, _ = caps(job)
+    lab = float(led.get("lab_usd") or 0) if job == "bot" and led.get("lab_month") == month_key(now) else 0.0
     if led["day_usd"] + reserve > dcap:
         return f"AI money cap for today reached (${led['day_usd']:.2f} of ${dcap:.2f})"
-    if led["month_usd"] + reserve > mcap:
-        return f"AI money cap for this month reached (${led['month_usd']:.2f} of ${mcap:.2f})"
+    if led["month_usd"] + lab + reserve > mcap:
+        return f"AI money cap for this month reached (${led['month_usd'] + lab:.2f} of ${mcap:.2f})"
     return None
+
+
+def note_lab(led, lab_month_usd, now):
+    """The bot writes the Idea Lab's published month spend into its own ledger, so bot + Idea Lab stay inside the bot
+    share (and the dossier job, which copies this ledger, sees it too)."""
+    led.update(lab_usd=round(float(lab_month_usd or 0), 6), lab_month=month_key(now))
 
 
 def add(led, usd, now):

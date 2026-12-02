@@ -82,11 +82,11 @@ def capacity(trades, fut, M, slots=L.SLOTS):
     return float(slots * (a0 / k) ** 2) if k > 0 else float("inf")
 
 
-def readout(trades, fut, M):
-    out = {"cap": capacity(trades, fut, M)}
+def readout(trades, fut, M, slots=L.SLOTS):
+    out = {"cap": capacity(trades, fut, M, slots)}
     for s in SIZES:  # end: the account book; avg: every judged trade at an order of account/slots (as capacity)
-        eq, _ = account(trades, fut, s, M)
-        out[s] = {"end": eq, "avg": float(np.mean([net_at(t, fut, s / L.SLOTS, M) for t in trades])) if trades else 0.0}
+        eq, _ = account(trades, fut, s, M, slots)
+        out[s] = {"end": eq, "avg": float(np.mean([net_at(t, fut, s / slots, M) for t in trades])) if trades else 0.0}
     return out
 
 

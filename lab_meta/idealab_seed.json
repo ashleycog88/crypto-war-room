@@ -1,0 +1,18 @@
+{
+ "base": 3146,
+ "hashes": [
+  "201b4f57379f8b4172af",
+  "56f6a99f89bc3eba4075",
+  "57be29745b00ef13677f",
+  "58b03fa7c9358bf83470",
+  "62fef5ba885514e0eca4",
+  "65a025064901d88ef753",
+  "86cf8f7724b4fecc9b7c",
+  "8d6325ae1f9d61589d04",
+  "a611c402c0491615a2dc",
+  "afe0e8b1ed0008cfdfac",
+  "e5526b0178c58cca943c",
+  "fcca7dfa19ae21e4513c"
+ ],
+ "note": "Phase 13c: global trial count and normalized-rule hashes before the first Idea Lab run on GitHub"
+}

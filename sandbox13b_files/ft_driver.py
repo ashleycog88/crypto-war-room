@@ -1,7 +1,7 @@
 """Runs inside the sandbox as nobody with /opt/ft/bin/python. Freqtrade's own Backtesting engine, unchanged;
 patches: exchange markets come from /data/ft/markets.json (the sandbox has no network), and a candle-derived
 price tick of 0 falls back to the exchange tick (otherwise ccxt aborts on tiny-price coins).
-argv: strategy_file class_name timeframe timerange pair,pair,..."""
+argv: strategy_file class_name timeframe timerange pair,pair,... [datadir] [mode] [config-override JSON]"""
 import copy
 import glob
 import json
@@ -97,6 +97,9 @@ cfg = {"max_open_trades": -1, "margin_mode": "isolated" if MODE == "futures" els
        "entry_pricing": {"price_side": "same", "use_order_book": MODE == "futures", "order_book_top": 1},
        "exit_pricing": {"price_side": "same", "use_order_book": MODE == "futures", "order_book_top": 1}, "datadir": DATA, "user_data_dir": ud,
        "dataformat_ohlcv": "feather", "internals": {}}
+OVR = json.loads(sys.argv[8]) if len(sys.argv) > 8 else {}  # 13c config-only variants: stoploss, max_entry_position_adjustment
+assert set(OVR) <= {"stoploss", "max_entry_position_adjustment"}, OVR
+cfg.update(OVR)
 json.dump(cfg, open("config.json", "w"))
 from freqtrade.main import main  # noqa: E402
 
