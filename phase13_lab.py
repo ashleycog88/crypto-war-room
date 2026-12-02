@@ -21,7 +21,10 @@ P = os.path.join(ROOT, "backtest_data", "p13")
 RES, NM = os.path.join(P, "results"), os.path.join(ROOT, "backtest_data", "near_misses")
 LOCK = os.path.join(ROOT, "private_reports", "phase13_lock.json")
 REPORT = os.path.join(ROOT, "private_reports", "phase13_lab.md")
-LEDGER = os.path.join(ROOT, "lab_meta", "phase13_trials.json")
+RERUN = os.environ.get("P13_RERUN") == "1"
+NOT_RERUN = {"D_weekly", "D_monthly", "D_lump", "D_fear2x", "D_pause200w"}  # BTC-only DCA plans: no liquidity rank
+NOT_RERUN_WHY = "Part D DCA plans are BTC-only and use no liquidity rank, so the fixed-ranks re-run did not repeat them"
+LEDGER = os.path.join(ROOT, "lab_meta", "phase13_rerun_trials.json" if RERUN else "phase13_trials.json")
 PRIOR = 1490
 KRONOS_START = 1719792000000  # 2024-07-01: Kronos pretraining cutoff is June 2024 (Q-134 = 0 bars before this)
 DAY = 86_400_000
@@ -111,8 +114,8 @@ def all_daily():
 
 
 def ranks(D):
-    """Point-in-time liquidity rank by trailing-30-day quote volume -> {(base, day_ms): rank}."""
-    qv = pd.DataFrame({b: pd.Series(a[:, 5] * a[:, 4], index=a[:, 0].astype(np.int64)) for b, a in D.items()})
+    """Point-in-time liquidity rank by trailing-30-day quote volume (spot1d v is already quote volume)."""
+    qv = pd.DataFrame({b: pd.Series(a[:, 5], index=a[:, 0].astype(np.int64)) for b, a in D.items()})
     r = qv.sort_index().rolling(30, min_periods=10).mean().rank(axis=1, ascending=False)
     return r
 
@@ -326,15 +329,16 @@ def run(part):
 # ---------------------------------------------------------------- Kronos scoring (Part G)
 def kronos_score():
     K = os.path.join(P, "kronos")
+    KO, KI = os.environ.get("KRONOS_OUT_NAME", "out"), os.environ.get("KRONOS_IN_NAME", "in")
     out, trades = {}, {k: [] for k in ("G_K2_1d_fut", "G_K2_1d_spot", "G_K2_4h_fut", "G_K2_4h_spot")}
     for tf in ("1d", "4h"):
         P_, Y = [], []
-        for f in sorted(os.listdir(os.path.join(K, "out"))):
+        for f in sorted(os.listdir(os.path.join(K, KO))):
             if not f.startswith(tf + "_"):
                 continue
             coin = f[3:-4]
-            r = np.load(os.path.join(K, "out", f))
-            a = np.load(os.path.join(K, "in", f"{tf}_{coin}.npy"))
+            r = np.load(os.path.join(K, KO, f))
+            a = np.load(os.path.join(K, KI, f"{tf}_{coin}.npy"))
             pos = {int(t): i for i, t in enumerate(a[:, 0])}
             step = a[1, 0] - a[0, 0]
             for t, p, last in r[r[:, 0] >= KRONOS_START]:
@@ -382,6 +386,11 @@ def report():
     add_dsr(allres)
     L_ = []
     w = L_.append
+    if RERUN:
+        w("> **Correction (2026-12-02, re-run):** the first run ranked liquidity by spot1d `v × close`, but `v` is "
+          "already quote volume, so ranks were price-weighted (YFI / MKR / PAXG near the top). Fixed in ranks() and "
+          "the B1 basket; Parts A, B, F, H and Kronos (corrected top-20) re-run. The first run's trials stay counted; "
+          "the re-run adds 45 trials (ledger 1540 → 1585). First-run report kept as phase13_lab_run1.md.\n")
     w(f"# Phase 13 STEP 2 — spot labs (private)\n\nRules locked {reg['registered']} · sha256 `{reg['sha256'][:16]}…` · "
       f"{reg['trials']} new trials (cap 85) · ledger {PRIOR} → {PRIOR + reg['trials']}. $500 start, ≤ {SLOTS} open, "
       f"spot fee {SPOT_FEE}%/fill, futures {FUT_FEE}%/fill, slippage by liquidity rank {TIERS}. Futures funding not "
@@ -465,9 +474,14 @@ def report():
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     open(REPORT, "w").write("\n".join(L_) + "\n")
     os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
-    json.dump({"phase": "13 STEP 2", "before": PRIOR, "added": reg["trials"], "total": PRIOR + reg["trials"],
-               "sha256": reg["sha256"], "trials": {k: {"verdict": u["verdict"], "n": u.get("n", 0)} for k, u in allres.items()}
-               | {k: {"verdict": "measured"} for k in DEFS if k.startswith(("D_", "H_G1", "H_D2", "F_H1_spot"))}},
+    json.dump({"phase": "13 STEP 2" + (" re-run (fixed ranks)" if RERUN else ""),
+               "before": PRIOR + (reg["trials"] if RERUN else 0), "added": 45 if RERUN else reg["trials"],
+               "total": PRIOR + reg["trials"] + (45 if RERUN else 0),
+               "sha256": reg["sha256"], "trials": {k: v for k, v in (
+                   {k: {"verdict": u["verdict"], "n": u.get("n", 0)} for k, u in allres.items()}
+                   | {k: {"verdict": "measured"} for k in DEFS if k.startswith(("D_", "H_G1", "H_D2", "F_H1_spot"))}).items()
+                   if not (RERUN and k in NOT_RERUN)}}
+              | ({"not_rerun": sorted(NOT_RERUN), "not_rerun_why": NOT_RERUN_WHY} if RERUN else {}),
               open(LEDGER, "w"), indent=1)
     return allres, ks
 

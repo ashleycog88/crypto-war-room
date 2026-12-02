@@ -1,0 +1,4536 @@
+{
+ "phase": "13b",
+ "before": 1585,
+ "added": 1509,
+ "total": 3094,
+ "sha256": "2082e16bf0793e60609d0d23bfc0ea1d666a048ed704e96507352169a0d5c26f",
+ "trials": {
+  "B_20_200_sma_strategy_ZqnuKIAw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_20_200_sma_strategy_ZqnuKIAw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_20_200_sma_strategy_ZqnuKIAw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_20_200_sma_strategy_ZqnuKIAw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_2mars_ma_bb_supertrend_Y68meyX1_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_2mars_ma_bb_supertrend_Y68meyX1_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_2mars_ma_bb_supertrend_Y68meyX1_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_2mars_ma_bb_supertrend_Y68meyX1_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_2x_take_profit_move_stop_loss_to_entry_0Blrq2NA_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_2x_take_profit_move_stop_loss_to_entry_0Blrq2NA_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_2x_take_profit_move_stop_loss_to_entry_0Blrq2NA_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_2x_take_profit_move_stop_loss_to_entry_0Blrq2NA_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_3_candle_strike_stretegy_zqbs2shU_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_3_candle_strike_stretegy_zqbs2shU_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_3_candle_strike_stretegy_zqbs2shU_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_3_candle_strike_stretegy_zqbs2shU_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_3_ema_rsi_with_trail_stop_free990_low_tf_mgD7xBuw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_3_ema_rsi_with_trail_stop_free990_low_tf_mgD7xBuw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_3_ema_rsi_with_trail_stop_free990_low_tf_mgD7xBuw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_3_ema_rsi_with_trail_stop_free990_low_tf_mgD7xBuw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_3_signal_directional_trend_strategy_for_e_minis_pCxvfqFv_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_3_signal_directional_trend_strategy_for_e_minis_pCxvfqFv_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_3_signal_directional_trend_strategy_for_e_minis_pCxvfqFv_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_3_signal_directional_trend_strategy_for_e_minis_pCxvfqFv_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_3commas_bot_MvlwAzSg_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_3commas_bot_MvlwAzSg_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_3commas_bot_MvlwAzSg_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_3commas_bot_MvlwAzSg_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_5_ema_strategy_EaZHR7q6_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_5_ema_strategy_EaZHR7q6_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_5_ema_strategy_EaZHR7q6_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_5_ema_strategy_EaZHR7q6_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_72s_strat_backtesting_adaptive_hma_pt_1_FrjeeWdl_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_72s_strat_backtesting_adaptive_hma_pt_1_FrjeeWdl_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_72s_strat_backtesting_adaptive_hma_pt_1_FrjeeWdl_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_72s_strat_backtesting_adaptive_hma_pt_1_FrjeeWdl_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_abcd_strategy_20aoz32a_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_abcd_strategy_20aoz32a_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_abcd_strategy_20aoz32a_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_abcd_strategy_20aoz32a_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_acrypto_weighted_strategy_OF3TzrNS_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_acrypto_weighted_strategy_OF3TzrNS_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_acrypto_weighted_strategy_OF3TzrNS_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_acrypto_weighted_strategy_OF3TzrNS_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_adaptive_fibonacci_pullback_system_fibonacciflux_bOcHnaiQ_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_adaptive_fibonacci_pullback_system_fibonacciflux_bOcHnaiQ_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_adaptive_fibonacci_pullback_system_fibonacciflux_bOcHnaiQ_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_adaptive_fibonacci_pullback_system_fibonacciflux_bOcHnaiQ_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_adaptive_trend_flow_strategy_with_filters_for_spx_CNJ1hXQw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_adaptive_trend_flow_strategy_with_filters_for_spx_CNJ1hXQw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_adaptive_trend_flow_strategy_with_filters_for_spx_CNJ1hXQw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_adaptive_trend_flow_strategy_with_filters_for_spx_CNJ1hXQw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_advanced_position_management_mr_rakun_IsMKlnoJ_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_advanced_position_management_mr_rakun_IsMKlnoJ_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_advanced_position_management_mr_rakun_IsMKlnoJ_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_advanced_position_management_mr_rakun_IsMKlnoJ_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_adx_dmi_trend_strategy_4aQD9gqq_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_adx_dmi_trend_strategy_4aQD9gqq_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_adx_dmi_trend_strategy_4aQD9gqq_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_adx_dmi_trend_strategy_4aQD9gqq_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ai_supertrend_strategy_presenttrading_eaTIyEty_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ai_supertrend_strategy_presenttrading_eaTIyEty_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ai_supertrend_strategy_presenttrading_eaTIyEty_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ai_supertrend_strategy_presenttrading_eaTIyEty_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ai_supertrend_x_pivot_percentile_strategy_presenttrading_eC3qAYNQ_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ai_supertrend_x_pivot_percentile_strategy_presenttrading_eC3qAYNQ_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_ai_supertrend_x_pivot_percentile_strategy_presenttrading_eC3qAYNQ_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ai_supertrend_x_pivot_percentile_strategy_presenttrading_eC3qAYNQ_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_alphatrend_strategy_3wdQu7P3_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_alphatrend_strategy_3wdQu7P3_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_alphatrend_strategy_3wdQu7P3_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_alphatrend_strategy_3wdQu7P3_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_alphatrend_strategy_uvkI3QJC_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_alphatrend_strategy_uvkI3QJC_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_alphatrend_strategy_uvkI3QJC_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_alphatrend_strategy_uvkI3QJC_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_amazing_scalper_for_majors_with_risk_management_xK5UA23y_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_amazing_scalper_for_majors_with_risk_management_xK5UA23y_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_amazing_scalper_for_majors_with_risk_management_xK5UA23y_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_amazing_scalper_for_majors_with_risk_management_xK5UA23y_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_parabolic_sar_strategy_quantnomad_LKfHdoNv_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_parabolic_sar_strategy_quantnomad_LKfHdoNv_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_parabolic_sar_strategy_quantnomad_LKfHdoNv_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_atr_parabolic_sar_strategy_quantnomad_LKfHdoNv_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_rsi_strategy_v2_with_no_repaint_liwei666_mqh6UJ9p_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_rsi_strategy_v2_with_no_repaint_liwei666_mqh6UJ9p_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_rsi_strategy_v2_with_no_repaint_liwei666_mqh6UJ9p_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_rsi_strategy_v2_with_no_repaint_liwei666_mqh6UJ9p_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trailing_stop_strategy_by_ceyhun_cj3MJWNz_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trailing_stop_strategy_by_ceyhun_cj3MJWNz_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trailing_stop_strategy_by_ceyhun_cj3MJWNz_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trailing_stop_strategy_by_ceyhun_cj3MJWNz_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trailing_stoploss_strategy_NsD6sRKu_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trailing_stoploss_strategy_NsD6sRKu_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trailing_stoploss_strategy_NsD6sRKu_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trailing_stoploss_strategy_NsD6sRKu_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trend_strategy_with_moving_average_fixed_tp_sl_version_fM3YQz8i_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trend_strategy_with_moving_average_fixed_tp_sl_version_fM3YQz8i_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trend_strategy_with_moving_average_fixed_tp_sl_version_fM3YQz8i_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_atr_trend_strategy_with_moving_average_fixed_tp_sl_version_fM3YQz8i_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_aurora_kama_kama_adaptive_trend_strategy_kbYTJ8V2_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_aurora_kama_kama_adaptive_trend_strategy_kbYTJ8V2_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_aurora_kama_kama_adaptive_trend_strategy_kbYTJ8V2_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_aurora_kama_kama_adaptive_trend_strategy_kbYTJ8V2_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_auto_intelligence_selective_moving_average_ai_ma_FgwP9BhA_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_auto_intelligence_selective_moving_average_ai_ma_FgwP9BhA_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_auto_intelligence_selective_moving_average_ai_ma_FgwP9BhA_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_auto_intelligence_selective_moving_average_ai_ma_FgwP9BhA_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_automated_bitcoin_btc_investment_strategy_from_wunderbit_0mCr8Nfv_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_automated_bitcoin_btc_investment_strategy_from_wunderbit_0mCr8Nfv_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_automated_bitcoin_btc_investment_strategy_from_wunderbit_0mCr8Nfv_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_automated_bitcoin_btc_investment_strategy_from_wunderbit_0mCr8Nfv_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_b_xtrender_backtest_edition_quanttherapy_uCWPAPT2_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_b_xtrender_backtest_edition_quanttherapy_uCWPAPT2_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_b_xtrender_backtest_edition_quanttherapy_uCWPAPT2_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_b_xtrender_backtest_edition_quanttherapy_uCWPAPT2_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_backtest_template_backtest_terminal_KQpraXem_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_backtest_template_backtest_terminal_KQpraXem_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_backtest_template_backtest_terminal_KQpraXem_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_backtest_template_backtest_terminal_KQpraXem_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_backtest_traders_dynamic_index_indicator_alert_by_justunclel_rDZ0Id1U_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_backtest_traders_dynamic_index_indicator_alert_by_justunclel_rDZ0Id1U_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_backtest_traders_dynamic_index_indicator_alert_by_justunclel_rDZ0Id1U_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_backtest_traders_dynamic_index_indicator_alert_by_justunclel_rDZ0Id1U_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_band_zigzag_trendfollower_strategy_trendoscope_9FsHYtrq_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_band_zigzag_trendfollower_strategy_trendoscope_9FsHYtrq_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_band_zigzag_trendfollower_strategy_trendoscope_9FsHYtrq_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_band_zigzag_trendfollower_strategy_trendoscope_9FsHYtrq_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bbtrend_w_supertrend_decision_strategy_presenttrading_7C1kIEOn_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bbtrend_w_supertrend_decision_strategy_presenttrading_7C1kIEOn_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bbtrend_w_supertrend_decision_strategy_presenttrading_7C1kIEOn_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_bbtrend_w_supertrend_decision_strategy_presenttrading_7C1kIEOn_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_best_supertrend_cci_strategy_YsWWsOGs_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_best_supertrend_cci_strategy_YsWWsOGs_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_best_supertrend_cci_strategy_YsWWsOGs_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_best_supertrend_cci_strategy_YsWWsOGs_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_best_trailing_take_profit_strategy_9YaLIh0i_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_best_trailing_take_profit_strategy_9YaLIh0i_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_best_trailing_take_profit_strategy_9YaLIh0i_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_best_trailing_take_profit_strategy_9YaLIh0i_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_best_trend_direction_helper_strategy_edition_dzpmnane_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_best_trend_direction_helper_strategy_edition_dzpmnane_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_best_trend_direction_helper_strategy_edition_dzpmnane_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_best_trend_direction_helper_strategy_edition_dzpmnane_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bitcoin_scalping_strategy_sampled_with_pmarp_madrid_ma_ribbon_T4rBZCvC_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bitcoin_scalping_strategy_sampled_with_pmarp_madrid_ma_ribbon_T4rBZCvC_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bitcoin_scalping_strategy_sampled_with_pmarp_madrid_ma_ribbon_T4rBZCvC_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bitcoin_scalping_strategy_sampled_with_pmarp_madrid_ma_ribbon_T4rBZCvC_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bitcoin_superflip_supertrend_ema_trend_following_strategy_NgSIfKQx_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bitcoin_superflip_supertrend_ema_trend_following_strategy_NgSIfKQx_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bitcoin_superflip_supertrend_ema_trend_following_strategy_NgSIfKQx_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bitcoin_superflip_supertrend_ema_trend_following_strategy_NgSIfKQx_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_blackcat_l2_reversal_labels_strategy_FH1VyeNT_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_blackcat_l2_reversal_labels_strategy_FH1VyeNT_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_blackcat_l2_reversal_labels_strategy_FH1VyeNT_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_blackcat_l2_reversal_labels_strategy_FH1VyeNT_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_band_breakout_UHsvM5JR_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_band_breakout_UHsvM5JR_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_band_breakout_UHsvM5JR_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_band_breakout_UHsvM5JR_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_breakout_strategy_GKgxKjlC_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_breakout_strategy_GKgxKjlC_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_breakout_strategy_GKgxKjlC_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_breakout_strategy_GKgxKjlC_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_ema_9_Ff0DNTh1_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_ema_9_Ff0DNTh1_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_ema_9_Ff0DNTh1_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_ema_9_Ff0DNTh1_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_mean_reversion_using_rsi_krishna_peri_XRPeqEdA_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_mean_reversion_using_rsi_krishna_peri_XRPeqEdA_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_bollinger_bands_mean_reversion_using_rsi_krishna_peri_XRPeqEdA_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollinger_bands_mean_reversion_using_rsi_krishna_peri_XRPeqEdA_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_bollingerbands_strat_pending_order_alerts_via_tradingconnector_a5CmxEJq_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollingerbands_strat_pending_order_alerts_via_tradingconnector_a5CmxEJq_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bollingerbands_strat_pending_order_alerts_via_tradingconnector_a5CmxEJq_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bollingerbands_strat_pending_order_alerts_via_tradingconnector_a5CmxEJq_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_boom_hunter_hull_suite_volatility_oscillator_strategy_McuqT8px_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_boom_hunter_hull_suite_volatility_oscillator_strategy_McuqT8px_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_boom_hunter_hull_suite_volatility_oscillator_strategy_McuqT8px_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_boom_hunter_hull_suite_volatility_oscillator_strategy_McuqT8px_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_breakout_pulse_volume_confirmed_support_resistance_strategy_CItvSvqk_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_breakout_pulse_volume_confirmed_support_resistance_strategy_CItvSvqk_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_breakout_pulse_volume_confirmed_support_resistance_strategy_CItvSvqk_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_breakout_pulse_volume_confirmed_support_resistance_strategy_CItvSvqk_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_breaks_and_retests_free990_800ndgbX_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_breaks_and_retests_free990_800ndgbX_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_breaks_and_retests_free990_800ndgbX_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_breaks_and_retests_free990_800ndgbX_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bsl_ssl_sweep_fvg_strategy_jobin_c_TQZdIvcg_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bsl_ssl_sweep_fvg_strategy_jobin_c_TQZdIvcg_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_bsl_ssl_sweep_fvg_strategy_jobin_c_TQZdIvcg_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_bsl_ssl_sweep_fvg_strategy_jobin_c_TQZdIvcg_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_btc_15_min_xGk5K4DE_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_btc_15_min_xGk5K4DE_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_btc_15_min_xGk5K4DE_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_btc_15_min_xGk5K4DE_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_btc_bot_DPBeZbMP_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_btc_bot_DPBeZbMP_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_btc_bot_DPBeZbMP_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_btc_bot_DPBeZbMP_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_btfd_strategy_3min_qRwx46ZQ_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_btfd_strategy_3min_qRwx46ZQ_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_btfd_strategy_3min_qRwx46ZQ_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_btfd_strategy_3min_qRwx46ZQ_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_built_in_kelly_ratio_for_dynamic_position_sizing_bFXf4IXh_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_built_in_kelly_ratio_for_dynamic_position_sizing_bFXf4IXh_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_built_in_kelly_ratio_for_dynamic_position_sizing_bFXf4IXh_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_built_in_kelly_ratio_for_dynamic_position_sizing_bFXf4IXh_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_and_sell_backtest_single_ema_cross_by_che_trader_j9rq1wQq_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_and_sell_backtest_single_ema_cross_by_che_trader_j9rq1wQq_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_and_sell_backtest_single_ema_cross_by_che_trader_j9rq1wQq_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_buy_and_sell_backtest_single_ema_cross_by_che_trader_j9rq1wQq_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_buy_sell_bullish_engulfing_the_quant_science_0moOi6G5_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_sell_bullish_engulfing_the_quant_science_0moOi6G5_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_sell_bullish_engulfing_the_quant_science_0moOi6G5_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_sell_bullish_engulfing_the_quant_science_0moOi6G5_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_sell_strategy_depends_on_ao_stoch_rsi_atr_by_serdaryilmaz_RpYoQCVJ_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_sell_strategy_depends_on_ao_stoch_rsi_atr_by_serdaryilmaz_RpYoQCVJ_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_sell_strategy_depends_on_ao_stoch_rsi_atr_by_serdaryilmaz_RpYoQCVJ_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_buy_sell_strategy_depends_on_ao_stoch_rsi_atr_by_serdaryilmaz_RpYoQCVJ_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_buy_sell_strategy_with_z_score_tradedots_tb0HYAkd_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_sell_strategy_with_z_score_tradedots_tb0HYAkd_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_buy_sell_strategy_with_z_score_tradedots_tb0HYAkd_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_buy_sell_strategy_with_z_score_tradedots_tb0HYAkd_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_buying_dip_strategy_with_take_profit_and_stop_loss_racer8_AHxkEMXm_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_buying_dip_strategy_with_take_profit_and_stop_loss_racer8_AHxkEMXm_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_buying_dip_strategy_with_take_profit_and_stop_loss_racer8_AHxkEMXm_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_buying_dip_strategy_with_take_profit_and_stop_loss_racer8_AHxkEMXm_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_calculation_a_position_size_based_on_risk_hoCPm5UY_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_calculation_a_position_size_based_on_risk_hoCPm5UY_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_calculation_a_position_size_based_on_risk_hoCPm5UY_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_calculation_a_position_size_based_on_risk_hoCPm5UY_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_camarilla_pivot_points_v2_backtest_MXkclJVM_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_camarilla_pivot_points_v2_backtest_MXkclJVM_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_camarilla_pivot_points_v2_backtest_MXkclJVM_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_camarilla_pivot_points_v2_backtest_MXkclJVM_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_captain_backtest_model_tfo_tOQ8gnxj_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_captain_backtest_model_tfo_tOQ8gnxj_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_captain_backtest_model_tfo_tOQ8gnxj_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_captain_backtest_model_tfo_tOQ8gnxj_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ccu_mfi_rsi_stoch_rsi_pVHd5BHO_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ccu_mfi_rsi_stoch_rsi_pVHd5BHO_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ccu_mfi_rsi_stoch_rsi_pVHd5BHO_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ccu_mfi_rsi_stoch_rsi_pVHd5BHO_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_chande_momentum_oscillator_cmo_buy_sell_strategy_tradedots_MNBZqC72_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_chande_momentum_oscillator_cmo_buy_sell_strategy_tradedots_MNBZqC72_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_chande_momentum_oscillator_cmo_buy_sell_strategy_tradedots_MNBZqC72_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_chande_momentum_oscillator_cmo_buy_sell_strategy_tradedots_MNBZqC72_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_strategy_with_200_ema_filter_T7c4n0Qu_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_strategy_with_200_ema_filter_T7c4n0Qu_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_chandelier_exit_strategy_with_200_ema_filter_T7c4n0Qu_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_chandelier_exit_strategy_with_200_ema_filter_T7c4n0Qu_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_strategy_yca6gmSk_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_strategy_yca6gmSk_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_strategy_yca6gmSk_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_strategy_yca6gmSk_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_zlsma_strategy_QJRHUWcF_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_zlsma_strategy_QJRHUWcF_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_zlsma_strategy_QJRHUWcF_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_chandelier_exit_zlsma_strategy_QJRHUWcF_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_chop_zone_entry_strategy_dmi_psar_exit_GrP0zABg_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_chop_zone_entry_strategy_dmi_psar_exit_GrP0zABg_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_chop_zone_entry_strategy_dmi_psar_exit_GrP0zABg_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_chop_zone_entry_strategy_dmi_psar_exit_GrP0zABg_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_combined_strategy_trading_bot_rsi_adx_20sma_7wrshs1q_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combined_strategy_trading_bot_rsi_adx_20sma_7wrshs1q_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_combined_strategy_trading_bot_rsi_adx_20sma_7wrshs1q_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combined_strategy_trading_bot_rsi_adx_20sma_7wrshs1q_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_2_20_ema_accelerator_oscillator_ac_Cfz1HMO1_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_2_20_ema_accelerator_oscillator_ac_Cfz1HMO1_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_2_20_ema_accelerator_oscillator_ac_Cfz1HMO1_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_2_20_ema_accelerator_oscillator_ac_Cfz1HMO1_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_rsi_IuTkaU1w_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_rsi_IuTkaU1w_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_combo_backtest_123_reversal_rsi_IuTkaU1w_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_rsi_IuTkaU1w_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_smart_money_index_smi_NudssmJx_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_smart_money_index_smi_NudssmJx_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_smart_money_index_smi_NudssmJx_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_smart_money_index_smi_NudssmJx_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_statistical_volatility_3w6l57bw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_statistical_volatility_3w6l57bw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_statistical_volatility_3w6l57bw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_combo_backtest_123_reversal_statistical_volatility_3w6l57bw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_coral_trend_pullback_strategy_tradeiq_kc6Itas8_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_coral_trend_pullback_strategy_tradeiq_kc6Itas8_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_coral_trend_pullback_strategy_tradeiq_kc6Itas8_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_coral_trend_pullback_strategy_tradeiq_kc6Itas8_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crossing_moving_averages_with_adx_filter_gHYXDzo7_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crossing_moving_averages_with_adx_filter_gHYXDzo7_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crossing_moving_averages_with_adx_filter_gHYXDzo7_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crossing_moving_averages_with_adx_filter_gHYXDzo7_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_crypto_bot_lower_timeframes_IS7yz9s4_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_bot_lower_timeframes_IS7yz9s4_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_bot_lower_timeframes_IS7yz9s4_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_bot_lower_timeframes_IS7yz9s4_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_momentum_strategy_9cxy1Yu9_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_momentum_strategy_9cxy1Yu9_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_momentum_strategy_9cxy1Yu9_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_momentum_strategy_9cxy1Yu9_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_scalper_divergence_macd_psar_ema_200_84YDnJ9V_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_scalper_divergence_macd_psar_ema_200_84YDnJ9V_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_scalper_divergence_macd_psar_ema_200_84YDnJ9V_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_scalper_divergence_macd_psar_ema_200_84YDnJ9V_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_zigzag_rsi_strategy_15min_LhpfQMtP_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_zigzag_rsi_strategy_15min_LhpfQMtP_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_zigzag_rsi_strategy_15min_LhpfQMtP_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_crypto_zigzag_rsi_strategy_15min_LhpfQMtP_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_davin_s_10_200ma_pullback_on_spy_strategy_v2_0_Gkib6KgL_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_davin_s_10_200ma_pullback_on_spy_strategy_v2_0_Gkib6KgL_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_davin_s_10_200ma_pullback_on_spy_strategy_v2_0_Gkib6KgL_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_davin_s_10_200ma_pullback_on_spy_strategy_v2_0_Gkib6KgL_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_dax_shooter_5m_strategy_CfgKji30_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_dax_shooter_5m_strategy_CfgKji30_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_dax_shooter_5m_strategy_CfgKji30_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_dax_shooter_5m_strategy_CfgKji30_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_dca_bot_emulator_vyStpg6g_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_dca_bot_emulator_vyStpg6g_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_dca_bot_emulator_vyStpg6g_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_dca_bot_emulator_vyStpg6g_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_delta_rsi_strategy_with_filters_0OdCms2T_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_delta_rsi_strategy_with_filters_0OdCms2T_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_delta_rsi_strategy_with_filters_0OdCms2T_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_delta_rsi_strategy_with_filters_0OdCms2T_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_divergence_for_many_indicators_v4_st_4CIWtqoT_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_divergence_for_many_indicators_v4_st_4CIWtqoT_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_divergence_for_many_indicators_v4_st_4CIWtqoT_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_divergence_for_many_indicators_v4_st_4CIWtqoT_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_divergence_strategy_trendoscope_haCPJOF2_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_divergence_strategy_trendoscope_haCPJOF2_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_divergence_strategy_trendoscope_haCPJOF2_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_divergence_strategy_trendoscope_haCPJOF2_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_donchain_breakout_fF9nC8iP_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_donchain_breakout_fF9nC8iP_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_donchain_breakout_fF9nC8iP_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_donchain_breakout_fF9nC8iP_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_donchian_channel_strategy_for_free_bot_KZuFvEYa_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_donchian_channel_strategy_for_free_bot_KZuFvEYa_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_donchian_channel_strategy_for_free_bot_KZuFvEYa_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_donchian_channel_strategy_for_free_bot_KZuFvEYa_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_double_ai_super_trend_trading_strategy_presenttrading_hLZPT7it_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_double_ai_super_trend_trading_strategy_presenttrading_hLZPT7it_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_double_ai_super_trend_trading_strategy_presenttrading_hLZPT7it_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_double_ai_super_trend_trading_strategy_presenttrading_hLZPT7it_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_double_bottom_and_top_hunter_tkyuZRbN_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_double_bottom_and_top_hunter_tkyuZRbN_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_double_bottom_and_top_hunter_tkyuZRbN_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_double_bottom_and_top_hunter_tkyuZRbN_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_double_exponential_moving_average_8_20_63_strategy_AbRhwDeX_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_double_exponential_moving_average_8_20_63_strategy_AbRhwDeX_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_double_exponential_moving_average_8_20_63_strategy_AbRhwDeX_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_double_exponential_moving_average_8_20_63_strategy_AbRhwDeX_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_double_supertrend_RyY2VKLD_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_double_supertrend_RyY2VKLD_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_double_supertrend_RyY2VKLD_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_double_supertrend_RyY2VKLD_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_double_triple_pattern_ts_indie_ykzrcWQf_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_double_triple_pattern_ts_indie_ykzrcWQf_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_double_triple_pattern_ts_indie_ykzrcWQf_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_double_triple_pattern_ts_indie_ykzrcWQf_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_drm_strategy_08eSyDlq_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_drm_strategy_08eSyDlq_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_drm_strategy_08eSyDlq_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_drm_strategy_08eSyDlq_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ds_entry_exit_trade_v01_strategy_RO4rB2HF_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ds_entry_exit_trade_v01_strategy_RO4rB2HF_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ds_entry_exit_trade_v01_strategy_RO4rB2HF_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_ds_entry_exit_trade_v01_strategy_RO4rB2HF_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_dynamic_swing_anchored_vwap_strat_zeiierman_pineindicators_gjFSGRCo_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_dynamic_swing_anchored_vwap_strat_zeiierman_pineindicators_gjFSGRCo_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_dynamic_swing_anchored_vwap_strat_zeiierman_pineindicators_gjFSGRCo_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_dynamic_swing_anchored_vwap_strat_zeiierman_pineindicators_gjFSGRCo_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_edma_scalping_strategy_exponentially_deviating_moving_average_CJesxF5m_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_edma_scalping_strategy_exponentially_deviating_moving_average_CJesxF5m_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_edma_scalping_strategy_exponentially_deviating_moving_average_CJesxF5m_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_edma_scalping_strategy_exponentially_deviating_moving_average_CJesxF5m_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_elder_ray_bull_power_tp_and_sl_Cv3YP9Tw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_elder_ray_bull_power_tp_and_sl_Cv3YP9Tw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_elder_ray_bull_power_tp_and_sl_Cv3YP9Tw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_elder_ray_bull_power_tp_and_sl_Cv3YP9Tw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_elite_strategy_IyPlUmDS_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_elite_strategy_IyPlUmDS_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_elite_strategy_IyPlUmDS_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_elite_strategy_IyPlUmDS_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_elliott_wave_with_supertrend_exit_strategy_presenttrading_hlOgflm1_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_elliott_wave_with_supertrend_exit_strategy_presenttrading_hlOgflm1_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_elliott_wave_with_supertrend_exit_strategy_presenttrading_hlOgflm1_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_elliott_wave_with_supertrend_exit_strategy_presenttrading_hlOgflm1_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_cross_rsi_adx_autotrade_strategy_v2_e7XQPek8_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_cross_rsi_adx_autotrade_strategy_v2_e7XQPek8_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_cross_rsi_adx_autotrade_strategy_v2_e7XQPek8_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_cross_rsi_adx_autotrade_strategy_v2_e7XQPek8_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_crossover_strategy_sxJejjdy_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_crossover_strategy_sxJejjdy_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_crossover_strategy_sxJejjdy_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_crossover_strategy_sxJejjdy_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_crossover_strategy_with_take_profit_and_candle_highlighting_B7umqU7W_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_crossover_strategy_with_take_profit_and_candle_highlighting_B7umqU7W_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_crossover_strategy_with_take_profit_and_candle_highlighting_B7umqU7W_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_crossover_strategy_with_take_profit_and_candle_highlighting_B7umqU7W_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_rsi_atr_hidden_div_strat_1_min_itKnLY6I_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_rsi_atr_hidden_div_strat_1_min_itKnLY6I_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_rsi_atr_hidden_div_strat_1_min_itKnLY6I_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_rsi_atr_hidden_div_strat_1_min_itKnLY6I_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_slope_rsi_oscillator_strategy_RNxThUtE_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_slope_rsi_oscillator_strategy_RNxThUtE_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_slope_rsi_oscillator_strategy_RNxThUtE_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_slope_rsi_oscillator_strategy_RNxThUtE_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_slope_trend_follower_strategy_TKg40Ska_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_slope_trend_follower_strategy_TKg40Ska_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ema_slope_trend_follower_strategy_TKg40Ska_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_ema_slope_trend_follower_strategy_TKg40Ska_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_estrategia_larry_connors_josemetal_H4ciolWP_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_estrategia_larry_connors_josemetal_H4ciolWP_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_estrategia_larry_connors_josemetal_H4ciolWP_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_estrategia_larry_connors_josemetal_H4ciolWP_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_evwma_vwap_cross_strategy_quantnomad_QPIGo8hs_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_evwma_vwap_cross_strategy_quantnomad_QPIGo8hs_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_evwma_vwap_cross_strategy_quantnomad_QPIGo8hs_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_evwma_vwap_cross_strategy_quantnomad_QPIGo8hs_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_evwma_vwap_macd_strategy_quantnomad_ZguF6GBo_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_evwma_vwap_macd_strategy_quantnomad_ZguF6GBo_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_evwma_vwap_macd_strategy_quantnomad_ZguF6GBo_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_evwma_vwap_macd_strategy_quantnomad_ZguF6GBo_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_ewo_rsi_advanced_signals_strategy_exhaustion_filter_B7MQqWes_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ewo_rsi_advanced_signals_strategy_exhaustion_filter_B7MQqWes_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_ewo_rsi_advanced_signals_strategy_exhaustion_filter_B7MQqWes_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ewo_rsi_advanced_signals_strategy_exhaustion_filter_B7MQqWes_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fabio_valentini_pro_scalper_pickmytrade_ybr8iE0K_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fabio_valentini_pro_scalper_pickmytrade_ybr8iE0K_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fabio_valentini_pro_scalper_pickmytrade_ybr8iE0K_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fabio_valentini_pro_scalper_pickmytrade_ybr8iE0K_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_5_candles_retracement_EbAcK7HY_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_5_candles_retracement_EbAcK7HY_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_5_candles_retracement_EbAcK7HY_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_5_candles_retracement_EbAcK7HY_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_cloud_multi_timeframe_fibonacci_scanner_rKsnPJbJ_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_cloud_multi_timeframe_fibonacci_scanner_rKsnPJbJ_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_cloud_multi_timeframe_fibonacci_scanner_rKsnPJbJ_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_cloud_multi_timeframe_fibonacci_scanner_rKsnPJbJ_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_rsi_strategy_Ouv7XVfc_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_fibonacci_rsi_strategy_Ouv7XVfc_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_rsi_strategy_Ouv7XVfc_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_rsi_strategy_Ouv7XVfc_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_trend_reversal_strategy_cZa2pcyV_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_trend_reversal_strategy_cZa2pcyV_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_fibonacci_trend_reversal_strategy_cZa2pcyV_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fibonacci_trend_reversal_strategy_cZa2pcyV_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fixed_percent_stop_loss_take_profit_00WHGEoc_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fixed_percent_stop_loss_take_profit_00WHGEoc_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fixed_percent_stop_loss_take_profit_00WHGEoc_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fixed_percent_stop_loss_take_profit_00WHGEoc_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_flawless_victory_strategy_15min_btc_machine_learning_strategy_i3Uc79fF_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_flawless_victory_strategy_15min_btc_machine_learning_strategy_i3Uc79fF_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_flawless_victory_strategy_15min_btc_machine_learning_strategy_i3Uc79fF_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_flawless_victory_strategy_15min_btc_machine_learning_strategy_i3Uc79fF_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_flexisupertrend_strategy_presenttrading_y9noW915_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_flexisupertrend_strategy_presenttrading_y9noW915_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_flexisupertrend_strategy_presenttrading_y9noW915_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_flexisupertrend_strategy_presenttrading_y9noW915_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_forex_fractal_ema_scalper_pgsJGhIg_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_forex_fractal_ema_scalper_pgsJGhIg_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_forex_fractal_ema_scalper_pgsJGhIg_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_forex_fractal_ema_scalper_pgsJGhIg_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_forex_scalping_1min_bollinger_bands_rsi_and_adx_trading_system_sR1hePBi_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_forex_scalping_1min_bollinger_bands_rsi_and_adx_trading_system_sR1hePBi_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_forex_scalping_1min_bollinger_bands_rsi_and_adx_trading_system_sR1hePBi_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_forex_scalping_1min_bollinger_bands_rsi_and_adx_trading_system_sR1hePBi_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fractal_breakout_strategy_Mwu4JMaQ_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_fractal_breakout_strategy_Mwu4JMaQ_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_fractal_breakout_strategy_Mwu4JMaQ_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_fractal_breakout_strategy_Mwu4JMaQ_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_fractal_breakout_strategy_kl_agyP7x3R_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_fractal_breakout_strategy_kl_agyP7x3R_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_fractal_breakout_strategy_kl_agyP7x3R_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_fractal_breakout_strategy_kl_agyP7x3R_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_freedx_grid_backtest_4J80gPhd_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_freedx_grid_backtest_4J80gPhd_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_freedx_grid_backtest_4J80gPhd_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_freedx_grid_backtest_4J80gPhd_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_full_strategy_allinone_with_risk_management_macd_rsi_psar_atr_ma_l7ELtgmb_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_full_strategy_allinone_with_risk_management_macd_rsi_psar_atr_ma_l7ELtgmb_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_full_strategy_allinone_with_risk_management_macd_rsi_psar_atr_ma_l7ELtgmb_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_full_strategy_allinone_with_risk_management_macd_rsi_psar_atr_ma_l7ELtgmb_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_gap_filling_strategy_ghocsiv7_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gap_filling_strategy_ghocsiv7_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_gap_filling_strategy_ghocsiv7_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gap_filling_strategy_ghocsiv7_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_gaussian_channel_strategy_erJi1tWf_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gaussian_channel_strategy_erJi1tWf_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_gaussian_channel_strategy_erJi1tWf_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gaussian_channel_strategy_erJi1tWf_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_gold_intraday_ema_bb_vwap_atr_sl_tp_session_weekday_filter_mZYK8jsg_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gold_intraday_ema_bb_vwap_atr_sl_tp_session_weekday_filter_mZYK8jsg_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_gold_intraday_ema_bb_vwap_atr_sl_tp_session_weekday_filter_mZYK8jsg_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gold_intraday_ema_bb_vwap_atr_sl_tp_session_weekday_filter_mZYK8jsg_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_gold_scalping_strategy_with_precise_entries_wO3Es23F_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gold_scalping_strategy_with_precise_entries_wO3Es23F_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_gold_scalping_strategy_with_precise_entries_wO3Es23F_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gold_scalping_strategy_with_precise_entries_wO3Es23F_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_golden_triangle_strategy_YC0Fpmus_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_golden_triangle_strategy_YC0Fpmus_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_golden_triangle_strategy_YC0Fpmus_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_golden_triangle_strategy_YC0Fpmus_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_golden_trident_swing_anchored_vwap_trend_system_Eq4kPrrJ_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_golden_trident_swing_anchored_vwap_trend_system_Eq4kPrrJ_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_golden_trident_swing_anchored_vwap_trend_system_Eq4kPrrJ_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_golden_trident_swing_anchored_vwap_trend_system_Eq4kPrrJ_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_golden_vector_trend_orchestrator_gvto_dxhgQwyI_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_golden_vector_trend_orchestrator_gvto_dxhgQwyI_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_golden_vector_trend_orchestrator_gvto_dxhgQwyI_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_golden_vector_trend_orchestrator_gvto_dxhgQwyI_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_grab_trading_system_1HAKnNRc_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_grab_trading_system_1HAKnNRc_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_grab_trading_system_1HAKnNRc_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_grab_trading_system_1HAKnNRc_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_gradient_trend_filter_strategy_chartprime_pineindicators_Va06tXWV_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gradient_trend_filter_strategy_chartprime_pineindicators_Va06tXWV_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_gradient_trend_filter_strategy_chartprime_pineindicators_Va06tXWV_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_gradient_trend_filter_strategy_chartprime_pineindicators_Va06tXWV_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_grover_llorens_activator_strategy_analysis_VuYM89Tw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_grover_llorens_activator_strategy_analysis_VuYM89Tw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_grover_llorens_activator_strategy_analysis_VuYM89Tw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_grover_llorens_activator_strategy_analysis_VuYM89Tw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_growth_producer_I2oKm8nF_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_growth_producer_I2oKm8nF_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_growth_producer_I2oKm8nF_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_growth_producer_I2oKm8nF_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_harmonic_pulse_xabcd_fibonacci_pattern_strategy_edChhkxo_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_harmonic_pulse_xabcd_fibonacci_pattern_strategy_edChhkxo_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_harmonic_pulse_xabcd_fibonacci_pattern_strategy_edChhkxo_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_harmonic_pulse_xabcd_fibonacci_pattern_strategy_edChhkxo_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_macd_YfPnKE22_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_macd_YfPnKE22_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_macd_YfPnKE22_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_macd_YfPnKE22_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_price_action_crypto_long_strategy_FEJvYRkw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_price_action_crypto_long_strategy_FEJvYRkw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_price_action_crypto_long_strategy_FEJvYRkw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_price_action_crypto_long_strategy_FEJvYRkw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_supertrend_9z16eauD_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_supertrend_9z16eauD_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_supertrend_9z16eauD_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_heikin_ashi_supertrend_9z16eauD_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hhll_strategy_CRNp5xev_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_hhll_strategy_CRNp5xev_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hhll_strategy_CRNp5xev_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hhll_strategy_CRNp5xev_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_high_low_channel_multi_averages_crypto_swing_strategy_UXKktYt6_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_high_low_channel_multi_averages_crypto_swing_strategy_UXKktYt6_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_high_low_channel_multi_averages_crypto_swing_strategy_UXKktYt6_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_high_low_channel_multi_averages_crypto_swing_strategy_UXKktYt6_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_highest_high_and_lowest_low_channel_strategy_1SMJivyk_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_highest_high_and_lowest_low_channel_strategy_1SMJivyk_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_highest_high_and_lowest_low_channel_strategy_1SMJivyk_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_highest_high_and_lowest_low_channel_strategy_1SMJivyk_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_how_to_set_backtest_time_ranges_xAEG4ZJG_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_how_to_set_backtest_time_ranges_xAEG4ZJG_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_how_to_set_backtest_time_ranges_xAEG4ZJG_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_how_to_set_backtest_time_ranges_xAEG4ZJG_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_how_to_use_leverage_and_margin_in_pinescript_9Iwinz7I_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_how_to_use_leverage_and_margin_in_pinescript_9Iwinz7I_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_how_to_use_leverage_and_margin_in_pinescript_9Iwinz7I_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_how_to_use_leverage_and_margin_in_pinescript_9Iwinz7I_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hulk_grid_algorithm_v2_the_quant_science_JDeL8FAl_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_hulk_grid_algorithm_v2_the_quant_science_JDeL8FAl_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_hulk_grid_algorithm_v2_the_quant_science_JDeL8FAl_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_hulk_grid_algorithm_v2_the_quant_science_JDeL8FAl_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_hulk_strategy_x35_leverage_5m_chart_w_alerts_oGUYuz4N_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_hulk_strategy_x35_leverage_5m_chart_w_alerts_oGUYuz4N_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_hulk_strategy_x35_leverage_5m_chart_w_alerts_oGUYuz4N_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_hulk_strategy_x35_leverage_5m_chart_w_alerts_oGUYuz4N_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_hull_fisher_QTYaYuX7_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_fisher_QTYaYuX7_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_fisher_QTYaYuX7_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_fisher_QTYaYuX7_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_ma_timeframe_crossover_KdC6xqb8_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_ma_timeframe_crossover_KdC6xqb8_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_ma_timeframe_crossover_KdC6xqb8_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_ma_timeframe_crossover_KdC6xqb8_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_moving_average_vs_candle_lc6FSl0Z_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_moving_average_vs_candle_lc6FSl0Z_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_moving_average_vs_candle_lc6FSl0Z_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_moving_average_vs_candle_lc6FSl0Z_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_suite_strategy_Q9OQye4C_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_suite_strategy_Q9OQye4C_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_suite_strategy_Q9OQye4C_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hull_suite_strategy_Q9OQye4C_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hulltsibot_gf21APTn_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hulltsibot_gf21APTn_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hulltsibot_gf21APTn_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hulltsibot_gf21APTn_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_hybrid_rsi_breakout_dashboard_aAszLZWi_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_hybrid_rsi_breakout_dashboard_aAszLZWi_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_hybrid_rsi_breakout_dashboard_aAszLZWi_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_hybrid_rsi_breakout_dashboard_aAszLZWi_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_ichimoku_backtester_with_tp_sl_and_cloud_confirmation_option_fsYSuQGL_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_backtester_with_tp_sl_and_cloud_confirmation_option_fsYSuQGL_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_ichimoku_backtester_with_tp_sl_and_cloud_confirmation_option_fsYSuQGL_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_backtester_with_tp_sl_and_cloud_confirmation_option_fsYSuQGL_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_cloud_back_test_sE2bIlCG_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_cloud_back_test_sE2bIlCG_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_cloud_back_test_sE2bIlCG_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_cloud_back_test_sE2bIlCG_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_daily_candle_x_hull_ma_x_macd_RJBjyl2W_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_daily_candle_x_hull_ma_x_macd_RJBjyl2W_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_daily_candle_x_hull_ma_x_macd_RJBjyl2W_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_daily_candle_x_hull_ma_x_macd_RJBjyl2W_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_with_macd_cmf_tsi_Pjsgs9JO_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_with_macd_cmf_tsi_Pjsgs9JO_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_with_macd_cmf_tsi_Pjsgs9JO_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ichimoku_with_macd_cmf_tsi_Pjsgs9JO_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ict_entry_v1_ts_indie_mVdZBLJ7_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ict_entry_v1_ts_indie_mVdZBLJ7_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ict_entry_v1_ts_indie_mVdZBLJ7_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ict_entry_v1_ts_indie_mVdZBLJ7_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ict_entry_v2_ts_indie_wm9e7Wca_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ict_entry_v2_ts_indie_wm9e7Wca_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ict_entry_v2_ts_indie_wm9e7Wca_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ict_entry_v2_ts_indie_wm9e7Wca_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ik_grid_script_IIchZZ2m_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ik_grid_script_IIchZZ2m_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ik_grid_script_IIchZZ2m_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ik_grid_script_IIchZZ2m_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_inside_bar_strategy_w_sl_JeW4LqUA_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_inside_bar_strategy_w_sl_JeW4LqUA_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_inside_bar_strategy_w_sl_JeW4LqUA_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_inside_bar_strategy_w_sl_JeW4LqUA_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_intelle_city_world_cycle_ath_atl_logarithmic_strategy_824WmIi7_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_intelle_city_world_cycle_ath_atl_logarithmic_strategy_824WmIi7_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_intelle_city_world_cycle_ath_atl_logarithmic_strategy_824WmIi7_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_intelle_city_world_cycle_ath_atl_logarithmic_strategy_824WmIi7_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_inwcoin_martingale_strategy_for_bitcoin_8OS1nbr8_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_inwcoin_martingale_strategy_for_bitcoin_8OS1nbr8_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_inwcoin_martingale_strategy_for_bitcoin_8OS1nbr8_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_inwcoin_martingale_strategy_for_bitcoin_8OS1nbr8_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_joint_conditions_strategy_suite_tradingconnector_alerts_bot_2SMDLIj7_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_joint_conditions_strategy_suite_tradingconnector_alerts_bot_2SMDLIj7_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_joint_conditions_strategy_suite_tradingconnector_alerts_bot_2SMDLIj7_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_joint_conditions_strategy_suite_tradingconnector_alerts_bot_2SMDLIj7_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_js_techtrading_vwap_momentum_pullback_strategy_uhdaobby_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_js_techtrading_vwap_momentum_pullback_strategy_uhdaobby_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_js_techtrading_vwap_momentum_pullback_strategy_uhdaobby_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_js_techtrading_vwap_momentum_pullback_strategy_uhdaobby_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_kahlman_hullma_wt_cross_strategy_1Im3kKwi_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kahlman_hullma_wt_cross_strategy_1Im3kKwi_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_kahlman_hullma_wt_cross_strategy_1Im3kKwi_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kahlman_hullma_wt_cross_strategy_1Im3kKwi_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_kalki_tfxbot_gFMT7BUb_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kalki_tfxbot_gFMT7BUb_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_kalki_tfxbot_gFMT7BUb_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kalki_tfxbot_gFMT7BUb_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_kama_strategy_kaufman_s_adaptive_moving_average_h8cfMnVH_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kama_strategy_kaufman_s_adaptive_moving_average_h8cfMnVH_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_kama_strategy_kaufman_s_adaptive_moving_average_h8cfMnVH_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kama_strategy_kaufman_s_adaptive_moving_average_h8cfMnVH_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_kaufman_adaptive_moving_average_kama_strategy_tradedots_rm6K3yV6_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kaufman_adaptive_moving_average_kama_strategy_tradedots_rm6K3yV6_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_kaufman_adaptive_moving_average_kama_strategy_tradedots_rm6K3yV6_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kaufman_adaptive_moving_average_kama_strategy_tradedots_rm6K3yV6_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_keltner_channel_trend_based_strategy_ezSBm5MS_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_keltner_channel_trend_based_strategy_ezSBm5MS_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_keltner_channel_trend_based_strategy_ezSBm5MS_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_keltner_channel_trend_based_strategy_ezSBm5MS_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_kitchen_ilovealgotrading_T2juFbHt_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_kitchen_ilovealgotrading_T2juFbHt_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_kitchen_ilovealgotrading_T2juFbHt_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_kitchen_ilovealgotrading_T2juFbHt_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_kpl_swing_strategy_4mz6xvnK_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kpl_swing_strategy_4mz6xvnK_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_kpl_swing_strategy_4mz6xvnK_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_kpl_swing_strategy_4mz6xvnK_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ksr_strategy_N2c1PkLs_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ksr_strategy_N2c1PkLs_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ksr_strategy_N2c1PkLs_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_ksr_strategy_N2c1PkLs_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_lanz_strategy_2_0_backtest_YFZE9yFC_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_lanz_strategy_2_0_backtest_YFZE9yFC_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_lanz_strategy_2_0_backtest_YFZE9yFC_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_lanz_strategy_2_0_backtest_YFZE9yFC_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_lanz_strategy_4_0_backtest_8Q2g9IW1_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_lanz_strategy_4_0_backtest_8Q2g9IW1_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_lanz_strategy_4_0_backtest_8Q2g9IW1_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_lanz_strategy_4_0_backtest_8Q2g9IW1_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_linear_regression_channel_breakout_strategy_7USLDe0j_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_linear_regression_channel_breakout_strategy_7USLDe0j_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_linear_regression_channel_breakout_strategy_7USLDe0j_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_linear_regression_channel_breakout_strategy_7USLDe0j_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_liquidity_sweep_breakout_lsb_MN4tJCT5_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_liquidity_sweep_breakout_lsb_MN4tJCT5_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_liquidity_sweep_breakout_lsb_MN4tJCT5_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_liquidity_sweep_breakout_lsb_MN4tJCT5_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_liquidity_sweep_filter_strategy_algoalpha_x_pineindicators_gx7267BR_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_liquidity_sweep_filter_strategy_algoalpha_x_pineindicators_gx7267BR_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_liquidity_sweep_filter_strategy_algoalpha_x_pineindicators_gx7267BR_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_liquidity_sweep_filter_strategy_algoalpha_x_pineindicators_gx7267BR_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_loft_strategy_v4_Laq4rDWw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_loft_strategy_v4_Laq4rDWw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_loft_strategy_v4_Laq4rDWw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_loft_strategy_v4_Laq4rDWw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_london_breakout_classic_Fh42LHOM_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_london_breakout_classic_Fh42LHOM_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_london_breakout_classic_Fh42LHOM_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_london_breakout_classic_Fh42LHOM_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_lube_i9tJOtjl_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_lube_i9tJOtjl_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_lube_i9tJOtjl_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_lube_i9tJOtjl_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_luxalgo_smc_pro_ultimate_mEHJ2lCm_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_luxalgo_smc_pro_ultimate_mEHJ2lCm_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_luxalgo_smc_pro_ultimate_mEHJ2lCm_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_luxalgo_smc_pro_ultimate_mEHJ2lCm_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ma_10_20_crossover_2cbpO8lO_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ma_10_20_crossover_2cbpO8lO_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ma_10_20_crossover_2cbpO8lO_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ma_10_20_crossover_2cbpO8lO_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macandles_linearregression_strategy_7ZmLpnJY_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macandles_linearregression_strategy_7ZmLpnJY_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macandles_linearregression_strategy_7ZmLpnJY_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_macandles_linearregression_strategy_7ZmLpnJY_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_macd_bb_rsi_strategy_alorse_6xo9yMmT_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_bb_rsi_strategy_alorse_6xo9yMmT_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_bb_rsi_strategy_alorse_6xo9yMmT_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_bb_rsi_strategy_alorse_6xo9yMmT_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_ema_tradingrush_strategy_8WbIRZkS_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_macd_ema_tradingrush_strategy_8WbIRZkS_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_macd_ema_tradingrush_strategy_8WbIRZkS_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_macd_ema_tradingrush_strategy_8WbIRZkS_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_macd_liquidity_tracker_strategy_quant_trading_7ix2EvNm_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_liquidity_tracker_strategy_quant_trading_7ix2EvNm_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_liquidity_tracker_strategy_quant_trading_7ix2EvNm_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_liquidity_tracker_strategy_quant_trading_7ix2EvNm_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_pullback_sniper_trend_adx_filtered_strategy_V87nRt9v_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_pullback_sniper_trend_adx_filtered_strategy_V87nRt9v_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_pullback_sniper_trend_adx_filtered_strategy_V87nRt9v_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_pullback_sniper_trend_adx_filtered_strategy_V87nRt9v_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_reloaded_strategy_VO6DY8s1_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_reloaded_strategy_VO6DY8s1_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_reloaded_strategy_VO6DY8s1_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_macd_reloaded_strategy_VO6DY8s1_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_macd_rsi_rvol_strategy_7GmXKfig_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_rsi_rvol_strategy_7GmXKfig_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_rsi_rvol_strategy_7GmXKfig_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_rsi_rvol_strategy_7GmXKfig_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_macd_strategy_with_trailing_atr_stop_2jDHQAJc_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_macd_strategy_with_trailing_atr_stop_2jDHQAJc_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_macd_strategy_with_trailing_atr_stop_2jDHQAJc_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_macd_strategy_with_trailing_atr_stop_2jDHQAJc_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_machine_learning_supertrend_strategy_tp_sl_yinyangalgorithms_9Mm3qKME_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_machine_learning_supertrend_strategy_tp_sl_yinyangalgorithms_9Mm3qKME_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_machine_learning_supertrend_strategy_tp_sl_yinyangalgorithms_9Mm3qKME_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_machine_learning_supertrend_strategy_tp_sl_yinyangalgorithms_9Mm3qKME_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_market_trend_levels_non_repainting_bigbeluga_x_pineindicators_v0XszvRG_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_market_trend_levels_non_repainting_bigbeluga_x_pineindicators_v0XszvRG_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_market_trend_levels_non_repainting_bigbeluga_x_pineindicators_v0XszvRG_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_market_trend_levels_non_repainting_bigbeluga_x_pineindicators_v0XszvRG_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_master_supertrend_strategy_trendoscope_YexkkFy8_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_master_supertrend_strategy_trendoscope_YexkkFy8_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_master_supertrend_strategy_trendoscope_YexkkFy8_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_master_supertrend_strategy_trendoscope_YexkkFy8_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_maximized_scalping_on_trend_by_coinrule_XAiEh7nb_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_maximized_scalping_on_trend_by_coinrule_XAiEh7nb_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_maximized_scalping_on_trend_by_coinrule_XAiEh7nb_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_maximized_scalping_on_trend_by_coinrule_XAiEh7nb_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_momentum_sequence_strategy_herman_mmrInMTp_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_momentum_sequence_strategy_herman_mmrInMTp_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_momentum_sequence_strategy_herman_mmrInMTp_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_momentum_sequence_strategy_herman_mmrInMTp_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_momentum_strategy_btc_usdt_1h_macd_with_source_code_b7zn25L6_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_momentum_strategy_btc_usdt_1h_macd_with_source_code_b7zn25L6_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_momentum_strategy_btc_usdt_1h_macd_with_source_code_b7zn25L6_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_momentum_strategy_btc_usdt_1h_macd_with_source_code_b7zn25L6_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moon_phases_strategy_luxalgo_yvDyq0pv_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moon_phases_strategy_luxalgo_yvDyq0pv_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moon_phases_strategy_luxalgo_yvDyq0pv_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moon_phases_strategy_luxalgo_yvDyq0pv_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_crossover_swing_strategy_uNIA4siU_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_crossover_swing_strategy_uNIA4siU_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_crossover_swing_strategy_uNIA4siU_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_crossover_swing_strategy_uNIA4siU_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_displaced_envelope_atrts_n45eXKBG_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_displaced_envelope_atrts_n45eXKBG_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_displaced_envelope_atrts_n45eXKBG_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_displaced_envelope_atrts_n45eXKBG_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_scalper_PfBSgqMw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_scalper_PfBSgqMw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_scalper_PfBSgqMw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_average_scalper_PfBSgqMw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_regression_band_breakout_strategy_Tls8Y2hc_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_regression_band_breakout_strategy_Tls8Y2hc_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_regression_band_breakout_strategy_Tls8Y2hc_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_moving_regression_band_breakout_strategy_Tls8Y2hc_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_mtf_screener_ma_cross_system_SUKIoh1K_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_mtf_screener_ma_cross_system_SUKIoh1K_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_mtf_screener_ma_cross_system_SUKIoh1K_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_mtf_screener_ma_cross_system_SUKIoh1K_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_mtf_stochastic_strategy_5xJO5TfO_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_mtf_stochastic_strategy_5xJO5TfO_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_mtf_stochastic_strategy_5xJO5TfO_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_mtf_stochastic_strategy_5xJO5TfO_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_multi_step_flexima_strategy_presenttrading_627VbHkS_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_multi_step_flexima_strategy_presenttrading_627VbHkS_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_multi_step_flexima_strategy_presenttrading_627VbHkS_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_multi_step_flexima_strategy_presenttrading_627VbHkS_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_multi_step_flexisupertrend_strategy_presenttrading_FxxdXitn_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_multi_step_flexisupertrend_strategy_presenttrading_FxxdXitn_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_multi_step_flexisupertrend_strategy_presenttrading_FxxdXitn_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_multi_step_flexisupertrend_strategy_presenttrading_FxxdXitn_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_multi_tf_ai_supertrend_with_adx_strategy_presenttrading_FeoUBe91_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_multi_tf_ai_supertrend_with_adx_strategy_presenttrading_FeoUBe91_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_multi_tf_ai_supertrend_with_adx_strategy_presenttrading_FeoUBe91_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_multi_tf_ai_supertrend_with_adx_strategy_presenttrading_FeoUBe91_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_multi_timeframe_rsi_buy_sell_strategy_tradedots_kfj6EdjQ_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_multi_timeframe_rsi_buy_sell_strategy_tradedots_kfj6EdjQ_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_multi_timeframe_rsi_buy_sell_strategy_tradedots_kfj6EdjQ_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_multi_timeframe_rsi_buy_sell_strategy_tradedots_kfj6EdjQ_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_mutanabby_ai_algo_pro_strategy_t3UuM5DI_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_mutanabby_ai_algo_pro_strategy_t3UuM5DI_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_mutanabby_ai_algo_pro_strategy_t3UuM5DI_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_mutanabby_ai_algo_pro_strategy_t3UuM5DI_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_nadaraya_watson_envelope_strategy_non_repainting_log_scale_HrZicISx_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_nadaraya_watson_envelope_strategy_non_repainting_log_scale_HrZicISx_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_nadaraya_watson_envelope_strategy_non_repainting_log_scale_HrZicISx_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_nadaraya_watson_envelope_strategy_non_repainting_log_scale_HrZicISx_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_non_repainting_renko_emulation_strategy_pineindicators_cwGp0ul5_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_non_repainting_renko_emulation_strategy_pineindicators_cwGp0ul5_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_non_repainting_renko_emulation_strategy_pineindicators_cwGp0ul5_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_non_repainting_renko_emulation_strategy_pineindicators_cwGp0ul5_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_nononsense_forex_high_timeframe_trading_absurd_non_repainting_XnvfXLPF_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_nononsense_forex_high_timeframe_trading_absurd_non_repainting_XnvfXLPF_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_nononsense_forex_high_timeframe_trading_absurd_non_repainting_XnvfXLPF_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_nononsense_forex_high_timeframe_trading_absurd_non_repainting_XnvfXLPF_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_obv_pyr_sAP5k4bs_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_obv_pyr_sAP5k4bs_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_obv_pyr_sAP5k4bs_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_obv_pyr_sAP5k4bs_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_on_balance_volume_oscillator_strategy_quantnomad_VQjItUaK_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_on_balance_volume_oscillator_strategy_quantnomad_VQjItUaK_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_on_balance_volume_oscillator_strategy_quantnomad_VQjItUaK_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_on_balance_volume_oscillator_strategy_quantnomad_VQjItUaK_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_open_close_cross_strategy_norepaint_version_by_justunclel_9wda3yUw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_open_close_cross_strategy_norepaint_version_by_justunclel_9wda3yUw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_open_close_cross_strategy_norepaint_version_by_justunclel_9wda3yUw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_open_close_cross_strategy_norepaint_version_by_justunclel_9wda3yUw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_optimized_rsi_strategy_buy_the_dips_by_coinrule_Pm1WAtyI_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_optimized_rsi_strategy_buy_the_dips_by_coinrule_Pm1WAtyI_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_optimized_rsi_strategy_buy_the_dips_by_coinrule_Pm1WAtyI_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_optimized_rsi_strategy_buy_the_dips_by_coinrule_Pm1WAtyI_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_optimized_trend_tracker_strategy_screener_HPbRZvsV_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_optimized_trend_tracker_strategy_screener_HPbRZvsV_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_optimized_trend_tracker_strategy_screener_HPbRZvsV_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_optimized_trend_tracker_strategy_screener_HPbRZvsV_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_orb_heikin_ashi_spy_5min_correlation_strategy_QpJvYDzb_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_orb_heikin_ashi_spy_5min_correlation_strategy_QpJvYDzb_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_orb_heikin_ashi_spy_5min_correlation_strategy_QpJvYDzb_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_orb_heikin_ashi_spy_5min_correlation_strategy_QpJvYDzb_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_orb_strategy_lucitech_10yYqaY7_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_orb_strategy_lucitech_10yYqaY7_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_orb_strategy_lucitech_10yYqaY7_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_orb_strategy_lucitech_10yYqaY7_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_parabolic_sar_strategy_on_close_quantnomad_gK7skk6m_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_parabolic_sar_strategy_on_close_quantnomad_gK7skk6m_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_parabolic_sar_strategy_on_close_quantnomad_gK7skk6m_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_parabolic_sar_strategy_on_close_quantnomad_gK7skk6m_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_patterns_strategy_v1_OqjKbuRp_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_patterns_strategy_v1_OqjKbuRp_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_patterns_strategy_v1_OqjKbuRp_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_patterns_strategy_v1_OqjKbuRp_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_percentx_trend_follower_trendoscope_WKgRAD0V_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_percentx_trend_follower_trendoscope_WKgRAD0V_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_percentx_trend_follower_trendoscope_WKgRAD0V_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_percentx_trend_follower_trendoscope_WKgRAD0V_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_of_pivot_reversal_strategy_quantnomad_mXygJWkv_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_pivot_of_pivot_reversal_strategy_quantnomad_mXygJWkv_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_of_pivot_reversal_strategy_quantnomad_mXygJWkv_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_of_pivot_reversal_strategy_quantnomad_mXygJWkv_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_reversal_rsi_strategy_3UcIwSrE_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_reversal_rsi_strategy_3UcIwSrE_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_reversal_rsi_strategy_3UcIwSrE_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_pivot_point_reversal_rsi_strategy_3UcIwSrE_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_pivot_point_supertrend_backtest_DwdC6FT4_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_supertrend_backtest_DwdC6FT4_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_supertrend_backtest_DwdC6FT4_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_supertrend_backtest_DwdC6FT4_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_supertrend_strategy_trendfilter_WpJ5ym7u_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_supertrend_strategy_trendfilter_WpJ5ym7u_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_supertrend_strategy_trendfilter_WpJ5ym7u_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_point_supertrend_strategy_trendfilter_WpJ5ym7u_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_reversal_strategy_alerts_via_tradingconnector_to_indices_PIWdkQtS_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_reversal_strategy_alerts_via_tradingconnector_to_indices_PIWdkQtS_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pivot_reversal_strategy_alerts_via_tradingconnector_to_indices_PIWdkQtS_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_pivot_reversal_strategy_alerts_via_tradingconnector_to_indices_PIWdkQtS_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_pmax_explorer_strategy_screener_nHGK4Qtp_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pmax_explorer_strategy_screener_nHGK4Qtp_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pmax_explorer_strategy_screener_nHGK4Qtp_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pmax_explorer_strategy_screener_nHGK4Qtp_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pmax_on_rsi_w_t3_strategy_ZLcmWQtj_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pmax_on_rsi_w_t3_strategy_ZLcmWQtj_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pmax_on_rsi_w_t3_strategy_ZLcmWQtj_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pmax_on_rsi_w_t3_strategy_ZLcmWQtj_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_powertrend_volume_range_filter_strategy_wbburgin_45FlB2qH_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_powertrend_volume_range_filter_strategy_wbburgin_45FlB2qH_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_powertrend_volume_range_filter_strategy_wbburgin_45FlB2qH_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_powertrend_volume_range_filter_strategy_wbburgin_45FlB2qH_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_precision_trading_strategy_golden_edge_SD5jYZuC_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_precision_trading_strategy_golden_edge_SD5jYZuC_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_precision_trading_strategy_golden_edge_SD5jYZuC_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_precision_trading_strategy_golden_edge_SD5jYZuC_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_previous_day_high_and_low_breakout_strategy_dn6ogsKO_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_previous_day_high_and_low_breakout_strategy_dn6ogsKO_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_previous_day_high_and_low_breakout_strategy_dn6ogsKO_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_previous_day_high_and_low_breakout_strategy_dn6ogsKO_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_price_action_bollinger_strategy_ExBZnqPc_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_price_action_bollinger_strategy_ExBZnqPc_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_price_action_bollinger_strategy_ExBZnqPc_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_price_action_bollinger_strategy_ExBZnqPc_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_price_and_volume_breakout_buy_strategy_tradedots_jc2hs2qK_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_price_and_volume_breakout_buy_strategy_tradedots_jc2hs2qK_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_price_and_volume_breakout_buy_strategy_tradedots_jc2hs2qK_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_price_and_volume_breakout_buy_strategy_tradedots_jc2hs2qK_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pro_trading_art_open_range_breakout_strategy_wkwvEkmS_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pro_trading_art_open_range_breakout_strategy_wkwvEkmS_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pro_trading_art_open_range_breakout_strategy_wkwvEkmS_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pro_trading_art_open_range_breakout_strategy_wkwvEkmS_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_profit_maximizer_pmax_strategy_long_short_v6Ws9H9j_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_profit_maximizer_pmax_strategy_long_short_v6Ws9H9j_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_profit_maximizer_pmax_strategy_long_short_v6Ws9H9j_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_profit_maximizer_pmax_strategy_long_short_v6Ws9H9j_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_profit_maximizer_strategy_7yn5dteO_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_profit_maximizer_strategy_7yn5dteO_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_profit_maximizer_strategy_7yn5dteO_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_profit_maximizer_strategy_7yn5dteO_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pt_premarket_breakout_strategy_0LJUxO7T_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pt_premarket_breakout_strategy_0LJUxO7T_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_pt_premarket_breakout_strategy_0LJUxO7T_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_pt_premarket_breakout_strategy_0LJUxO7T_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_qqe_mod_ssl_hybrid_waddah_attar_explosion_YCob5r03_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_qqe_mod_ssl_hybrid_waddah_attar_explosion_YCob5r03_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_qqe_mod_ssl_hybrid_waddah_attar_explosion_YCob5r03_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_qqe_mod_ssl_hybrid_waddah_attar_explosion_YCob5r03_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_quantnomad_heikin_ashi_psar_strategy_0iKy7lyG_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_quantnomad_heikin_ashi_psar_strategy_0iKy7lyG_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_quantnomad_heikin_ashi_psar_strategy_0iKy7lyG_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_quantnomad_heikin_ashi_psar_strategy_0iKy7lyG_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_quantumforextrader_sniperfusion_strategy_v2_oq1Ju4Ha_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_quantumforextrader_sniperfusion_strategy_v2_oq1Ju4Ha_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_quantumforextrader_sniperfusion_strategy_v2_oq1Ju4Ha_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_quantumforextrader_sniperfusion_strategy_v2_oq1Ju4Ha_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_quasimodo_pattern_strategy_back_test_tradingfinder_qm_trading_7WpyJVvp_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_quasimodo_pattern_strategy_back_test_tradingfinder_qm_trading_7WpyJVvp_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_quasimodo_pattern_strategy_back_test_tradingfinder_qm_trading_7WpyJVvp_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_quasimodo_pattern_strategy_back_test_tradingfinder_qm_trading_7WpyJVvp_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rally_base_drop_snd_pivots_strategy_luxalgo_x_pineindicators_dagKHrx4_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rally_base_drop_snd_pivots_strategy_luxalgo_x_pineindicators_dagKHrx4_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rally_base_drop_snd_pivots_strategy_luxalgo_x_pineindicators_dagKHrx4_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rally_base_drop_snd_pivots_strategy_luxalgo_x_pineindicators_dagKHrx4_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_range_strat_macd_rsi_XWgu79vU_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_range_strat_macd_rsi_XWgu79vU_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_range_strat_macd_rsi_XWgu79vU_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_range_strat_macd_rsi_XWgu79vU_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rci_strategy_pineindicators_BsqKKqyq_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rci_strategy_pineindicators_BsqKKqyq_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rci_strategy_pineindicators_BsqKKqyq_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rci_strategy_pineindicators_BsqKKqyq_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_renko_strategy_v2_oAlFKwej_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_renko_strategy_v2_oAlFKwej_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_renko_strategy_v2_oAlFKwej_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_renko_strategy_v2_oAlFKwej_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_reversal_trading_bot_strategy_bullbyte_cXVnf1WH_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_reversal_trading_bot_strategy_bullbyte_cXVnf1WH_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_reversal_trading_bot_strategy_bullbyte_cXVnf1WH_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_reversal_trading_bot_strategy_bullbyte_cXVnf1WH_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rob_booker_adx_breakout_updated_to_pinescript_v5_qoaam9SI_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rob_booker_adx_breakout_updated_to_pinescript_v5_qoaam9SI_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rob_booker_adx_breakout_updated_to_pinescript_v5_qoaam9SI_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rob_booker_adx_breakout_updated_to_pinescript_v5_qoaam9SI_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rocket_grid_algorithm_the_quant_science_lm2BJL4V_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rocket_grid_algorithm_the_quant_science_lm2BJL4V_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rocket_grid_algorithm_the_quant_science_lm2BJL4V_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rocket_grid_algorithm_the_quant_science_lm2BJL4V_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_and_atr_trend_reversal_sl_tp_hZLgJ29l_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_and_atr_trend_reversal_sl_tp_hZLgJ29l_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_and_atr_trend_reversal_sl_tp_hZLgJ29l_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_and_atr_trend_reversal_sl_tp_hZLgJ29l_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_and_smoothed_rsi_bull_div_strategy_bigbitsio_NC603cui_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_and_smoothed_rsi_bull_div_strategy_bigbitsio_NC603cui_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_and_smoothed_rsi_bull_div_strategy_bigbitsio_NC603cui_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_and_smoothed_rsi_bull_div_strategy_bigbitsio_NC603cui_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_crossover_strategy_with_compounding_monthly_rHDrnos6_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_rsi_crossover_strategy_with_compounding_monthly_rHDrnos6_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_rsi_crossover_strategy_with_compounding_monthly_rHDrnos6_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_rsi_crossover_strategy_with_compounding_monthly_rHDrnos6_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_rsi_divergence_indicator_strategy_qSLcZSyw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_indicator_strategy_qSLcZSyw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_indicator_strategy_qSLcZSyw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_indicator_strategy_qSLcZSyw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_strategy_ASVRhqFM_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_strategy_ASVRhqFM_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_strategy_ASVRhqFM_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_rsi_divergence_strategy_ASVRhqFM_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_strategy_mU02nqSK_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_strategy_mU02nqSK_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_strategy_mU02nqSK_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_divergence_strategy_mU02nqSK_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_macd_multi_timeframe_strategy_Epqb0L8C_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_macd_multi_timeframe_strategy_Epqb0L8C_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_macd_multi_timeframe_strategy_Epqb0L8C_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_macd_multi_timeframe_strategy_Epqb0L8C_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_of_vwap_OUzp2NR6_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_of_vwap_OUzp2NR6_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_of_vwap_OUzp2NR6_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_of_vwap_OUzp2NR6_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_strategy_with_alerts_via_tradingconnector_to_forex_kQY2gaLx_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_strategy_with_alerts_via_tradingconnector_to_forex_kQY2gaLx_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_strategy_with_alerts_via_tradingconnector_to_forex_kQY2gaLx_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_strategy_with_alerts_via_tradingconnector_to_forex_kQY2gaLx_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_rsi_trend_crypto_Ru7qOVtp_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_trend_crypto_Ru7qOVtp_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_trend_crypto_Ru7qOVtp_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_trend_crypto_Ru7qOVtp_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_w_pattern_strategy_f80Cfpfp_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_w_pattern_strategy_f80Cfpfp_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_w_pattern_strategy_f80Cfpfp_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_rsi_w_pattern_strategy_f80Cfpfp_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_against_trapped_countertrend_mEJH90Q5_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_against_trapped_countertrend_mEJH90Q5_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_against_trapped_countertrend_mEJH90Q5_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_against_trapped_countertrend_mEJH90Q5_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_the_bull_two_ema_strategy_M7e4uwLN_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_the_bull_two_ema_strategy_M7e4uwLN_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_the_bull_two_ema_strategy_M7e4uwLN_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_the_bull_two_ema_strategy_M7e4uwLN_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_trading_system_bot_crypto_and_stocks_YotdMm0M_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_trading_system_bot_crypto_and_stocks_YotdMm0M_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_trading_system_bot_crypto_and_stocks_YotdMm0M_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_trading_system_bot_crypto_and_stocks_YotdMm0M_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_with_bill_williams_alligator_b2ShO5Fv_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_with_bill_williams_alligator_b2ShO5Fv_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_with_bill_williams_alligator_b2ShO5Fv_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_scalping_with_bill_williams_alligator_b2ShO5Fv_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_sequence_snap_rsi_confirmed_reversal_scalper_49jNhJXM_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_sequence_snap_rsi_confirmed_reversal_scalper_49jNhJXM_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_sequence_snap_rsi_confirmed_reversal_scalper_49jNhJXM_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_sequence_snap_rsi_confirmed_reversal_scalper_49jNhJXM_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_silver_risk_management_outperformed_buy_hold_mzv5SGie_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_silver_risk_management_outperformed_buy_hold_mzv5SGie_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_silver_risk_management_outperformed_buy_hold_mzv5SGie_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_silver_risk_management_outperformed_buy_hold_mzv5SGie_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_and_profitable_scalping_strategy_forexsignals_tv_x4za4NFZ_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_simple_and_profitable_scalping_strategy_forexsignals_tv_x4za4NFZ_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_simple_and_profitable_scalping_strategy_forexsignals_tv_x4za4NFZ_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_simple_and_profitable_scalping_strategy_forexsignals_tv_x4za4NFZ_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_simple_ema_long_only_strategy_yeBIG7oZ_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_ema_long_only_strategy_yeBIG7oZ_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_ema_long_only_strategy_yeBIG7oZ_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_ema_long_only_strategy_yeBIG7oZ_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_moving_average_crossover_WEALnfiN_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_moving_average_crossover_WEALnfiN_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_moving_average_crossover_WEALnfiN_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_moving_average_crossover_WEALnfiN_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_rsi_and_sma_long_and_short_by_coinrule_Clpg5ju2_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_rsi_and_sma_long_and_short_by_coinrule_Clpg5ju2_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_rsi_and_sma_long_and_short_by_coinrule_Clpg5ju2_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_rsi_and_sma_long_and_short_by_coinrule_Clpg5ju2_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_rsi_strategy_CqjfRFhX_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_rsi_strategy_CqjfRFhX_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_rsi_strategy_CqjfRFhX_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_simple_rsi_strategy_CqjfRFhX_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_grid_scalping_pullback_strategy_bullbyte_B3Ey5I4g_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_grid_scalping_pullback_strategy_bullbyte_B3Ey5I4g_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_grid_scalping_pullback_strategy_bullbyte_B3Ey5I4g_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_grid_scalping_pullback_strategy_bullbyte_B3Ey5I4g_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_money_concept_strategy_uncle_sam_KUeL7SY5_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_money_concept_strategy_uncle_sam_KUeL7SY5_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_money_concept_strategy_uncle_sam_KUeL7SY5_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_money_concept_strategy_uncle_sam_KUeL7SY5_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_money_pivot_strategy_jason_kasei_IMTwV7U8_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_money_pivot_strategy_jason_kasei_IMTwV7U8_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_money_pivot_strategy_jason_kasei_IMTwV7U8_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_smart_money_pivot_strategy_jason_kasei_IMTwV7U8_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_smc_strategy_Zcf69Yqd_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_smc_strategy_Zcf69Yqd_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_smc_strategy_Zcf69Yqd_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_smc_strategy_Zcf69Yqd_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_so_trade_top_media_de_8_augusto_backes_cGX0aCYh_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_so_trade_top_media_de_8_augusto_backes_cGX0aCYh_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_so_trade_top_media_de_8_augusto_backes_cGX0aCYh_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_so_trade_top_media_de_8_augusto_backes_cGX0aCYh_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_spy_1_minute_day_trader_7zXPSx9G_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_spy_1_minute_day_trader_7zXPSx9G_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_spy_1_minute_day_trader_7zXPSx9G_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_spy_1_minute_day_trader_7zXPSx9G_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_ssl_channel_cross_jds0DHEd_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ssl_channel_cross_jds0DHEd_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ssl_channel_cross_jds0DHEd_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ssl_channel_cross_jds0DHEd_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ssl_wave_trend_strategy_J0urw1QI_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ssl_wave_trend_strategy_J0urw1QI_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ssl_wave_trend_strategy_J0urw1QI_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ssl_wave_trend_strategy_J0urw1QI_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_stepped_trailing_strategy_example_jjhUHcje_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_stepped_trailing_strategy_example_jjhUHcje_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_stepped_trailing_strategy_example_jjhUHcje_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_stepped_trailing_strategy_example_jjhUHcje_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_stochastic_optimized_trend_tracker_strategy_cJhpIJ2w_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_stochastic_optimized_trend_tracker_strategy_cJhpIJ2w_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_stochastic_optimized_trend_tracker_strategy_cJhpIJ2w_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_stochastic_optimized_trend_tracker_strategy_cJhpIJ2w_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_stochastic_trend_hk9a7099_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_stochastic_trend_hk9a7099_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_stochastic_trend_hk9a7099_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_stochastic_trend_hk9a7099_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_stop_loss_and_take_profit_in_example_IHVPG6TS_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_stop_loss_and_take_profit_in_example_IHVPG6TS_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_stop_loss_and_take_profit_in_example_IHVPG6TS_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_stop_loss_and_take_profit_in_example_IHVPG6TS_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_strategy_hma_50_supertrend_sniper_3SHJZytF_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_hma_50_supertrend_sniper_3SHJZytF_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_hma_50_supertrend_sniper_3SHJZytF_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_hma_50_supertrend_sniper_3SHJZytF_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_macd_vs_bb_muzLmNwb_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_macd_vs_bb_muzLmNwb_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_macd_vs_bb_muzLmNwb_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_macd_vs_bb_muzLmNwb_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_strategy_myth_busting_1_ut_bot_stc_hull_myn_s1ufMqI5_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_myth_busting_1_ut_bot_stc_hull_myn_s1ufMqI5_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_myth_busting_1_ut_bot_stc_hull_myn_s1ufMqI5_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_myth_busting_1_ut_bot_stc_hull_myn_s1ufMqI5_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_rs_open_session_breakout_trader_mIvVYU42_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_rs_open_session_breakout_trader_mIvVYU42_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_rs_open_session_breakout_trader_mIvVYU42_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_rs_open_session_breakout_trader_mIvVYU42_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_script_sweep_return_v1_7OLnQI4B_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_script_sweep_return_v1_7OLnQI4B_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_script_sweep_return_v1_7OLnQI4B_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_script_sweep_return_v1_7OLnQI4B_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_template_ImCFrBhi_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_template_ImCFrBhi_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_template_ImCFrBhi_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_template_ImCFrBhi_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_ul_price_divergence_strategy_v1_0_IDoY5LgE_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_ul_price_divergence_strategy_v1_0_IDoY5LgE_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_ul_price_divergence_strategy_v1_0_IDoY5LgE_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_strategy_ul_price_divergence_strategy_v1_0_IDoY5LgE_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_super_scalper_5_min_15_min_4ORGCiTh_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_super_scalper_5_min_15_min_4ORGCiTh_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_super_scalper_5_min_15_min_4ORGCiTh_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_super_scalper_5_min_15_min_4ORGCiTh_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_super_trend_v_strategy_version_7g8MF7f7_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_super_trend_v_strategy_version_7g8MF7f7_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_super_trend_v_strategy_version_7g8MF7f7_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_super_trend_v_strategy_version_7g8MF7f7_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_superatr_7_step_profit_strategy_presenttrading_FDYGrZVD_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_superatr_7_step_profit_strategy_presenttrading_FDYGrZVD_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_superatr_7_step_profit_strategy_presenttrading_FDYGrZVD_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_superatr_7_step_profit_strategy_presenttrading_FDYGrZVD_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_supertrend_advance_pullback_strategy_IRCgOETG_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_advance_pullback_strategy_IRCgOETG_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_advance_pullback_strategy_IRCgOETG_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_advance_pullback_strategy_IRCgOETG_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_backtester_GMZLB374_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_backtester_GMZLB374_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_backtester_GMZLB374_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_backtester_GMZLB374_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_cloud_strategy_sO5mkXTE_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_cloud_strategy_sO5mkXTE_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_cloud_strategy_sO5mkXTE_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_cloud_strategy_sO5mkXTE_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_regime_confluence_mpjNqADq_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_regime_confluence_mpjNqADq_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_regime_confluence_mpjNqADq_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_regime_confluence_mpjNqADq_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_strategy_P5Gu6F8k_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_strategy_P5Gu6F8k_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_strategy_P5Gu6F8k_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_strategy_P5Gu6F8k_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_strategy_VLRj2sG9_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_strategy_VLRj2sG9_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_strategy_VLRj2sG9_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrend_strategy_VLRj2sG9_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrex_strategy_K3U9opwQ_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_supertrex_strategy_K3U9opwQ_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_supertrex_strategy_K3U9opwQ_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supertrex_strategy_K3U9opwQ_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supply_demand_zones_order_block_pro_fusion_auto_order_lQ5zIOGa_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supply_demand_zones_order_block_pro_fusion_auto_order_lQ5zIOGa_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_supply_demand_zones_order_block_pro_fusion_auto_order_lQ5zIOGa_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_supply_demand_zones_order_block_pro_fusion_auto_order_lQ5zIOGa_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_support_resistance_strategy_5min_tf_KOfsPM9h_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_support_resistance_strategy_5min_tf_KOfsPM9h_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_support_resistance_strategy_5min_tf_KOfsPM9h_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_support_resistance_strategy_5min_tf_KOfsPM9h_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_support_resistance_strategy_6GeSAYfE_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_support_resistance_strategy_6GeSAYfE_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_support_resistance_strategy_6GeSAYfE_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_support_resistance_strategy_6GeSAYfE_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_sweep_reverse_liquidity_sweep_reversal_strategy_GoeqO1ev_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_sweep_reverse_liquidity_sweep_reversal_strategy_GoeqO1ev_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_sweep_reverse_liquidity_sweep_reversal_strategy_GoeqO1ev_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_sweep_reverse_liquidity_sweep_reversal_strategy_GoeqO1ev_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tasc_2026_03_one_percent_a_week_nVECqIQx_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tasc_2026_03_one_percent_a_week_nVECqIQx_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tasc_2026_03_one_percent_a_week_nVECqIQx_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tasc_2026_03_one_percent_a_week_nVECqIQx_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_technicals_rating_strategy_v420_preK60Qg_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_technicals_rating_strategy_v420_preK60Qg_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_technicals_rating_strategy_v420_preK60Qg_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_technicals_rating_strategy_v420_preK60Qg_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_the_flash_strategy_momentum_rsi_ema_crossover_atr_XKgLfo15_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_the_flash_strategy_momentum_rsi_ema_crossover_atr_XKgLfo15_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_the_flash_strategy_momentum_rsi_ema_crossover_atr_XKgLfo15_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_the_flash_strategy_momentum_rsi_ema_crossover_atr_XKgLfo15_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_thinktech_ai_signals_xJJYblbA_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_thinktech_ai_signals_xJJYblbA_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_thinktech_ai_signals_xJJYblbA_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_thinktech_ai_signals_xJJYblbA_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tick_scalping_strategy_spy_1_min_yiBwexdm_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_tick_scalping_strategy_spy_1_min_yiBwexdm_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_tick_scalping_strategy_spy_1_min_yiBwexdm_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_tick_scalping_strategy_spy_1_min_yiBwexdm_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_tick_strategy_for_spy_options_5NpphIlt_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tick_strategy_for_spy_options_5NpphIlt_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tick_strategy_for_spy_options_5NpphIlt_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tick_strategy_for_spy_options_5NpphIlt_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_top_40_high_low_strategy_for_spy_5min_3BFuBf4F_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_top_40_high_low_strategy_for_spy_5min_3BFuBf4F_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_top_40_high_low_strategy_for_spy_5min_3BFuBf4F_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_top_40_high_low_strategy_for_spy_5min_3BFuBf4F_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_tp_sl_toolkit_axealgo_iILE5e3m_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tp_sl_toolkit_axealgo_iILE5e3m_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tp_sl_toolkit_axealgo_iILE5e3m_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tp_sl_toolkit_axealgo_iILE5e3m_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tradeiq_crazy_scalping_trading_strategy_kaspricci_R7OSA2ar_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tradeiq_crazy_scalping_trading_strategy_kaspricci_R7OSA2ar_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tradeiq_crazy_scalping_trading_strategy_kaspricci_R7OSA2ar_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tradeiq_crazy_scalping_trading_strategy_kaspricci_R7OSA2ar_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tradepro_s_2_ema_stoch_rsi_atr_strategy_BUsgoYjm_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tradepro_s_2_ema_stoch_rsi_atr_strategy_BUsgoYjm_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tradepro_s_2_ema_stoch_rsi_atr_strategy_BUsgoYjm_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tradepro_s_2_ema_stoch_rsi_atr_strategy_BUsgoYjm_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tradepro_s_trading_idea_cipher_divergence_ema_pb_strategy_ywcSiaaV_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_tradepro_s_trading_idea_cipher_divergence_ema_pb_strategy_ywcSiaaV_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_tradepro_s_trading_idea_cipher_divergence_ema_pb_strategy_ywcSiaaV_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_tradepro_s_trading_idea_cipher_divergence_ema_pb_strategy_ywcSiaaV_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_tradingview_alerts_to_mt4_mt5_dynamic_variables_non_repainting_9MJO3AgE_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tradingview_alerts_to_mt4_mt5_dynamic_variables_non_repainting_9MJO3AgE_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tradingview_alerts_to_mt4_mt5_dynamic_variables_non_repainting_9MJO3AgE_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tradingview_alerts_to_mt4_mt5_dynamic_variables_non_repainting_9MJO3AgE_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tradingview_alerts_to_mt4_mt5_forex_indices_commodities_BTSkg8IP_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tradingview_alerts_to_mt4_mt5_forex_indices_commodities_BTSkg8IP_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tradingview_alerts_to_mt4_mt5_forex_indices_commodities_BTSkg8IP_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tradingview_alerts_to_mt4_mt5_forex_indices_commodities_BTSkg8IP_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_sl_strategy_quantnomad_n3vj0MIi_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_sl_strategy_quantnomad_n3vj0MIi_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_sl_strategy_quantnomad_n3vj0MIi_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_sl_strategy_quantnomad_n3vj0MIi_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_stop_loss_to_long_and_short_0KrB3hnV_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_stop_loss_to_long_and_short_0KrB3hnV_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_stop_loss_to_long_and_short_0KrB3hnV_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_stop_loss_to_long_and_short_0KrB3hnV_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_take_profit_W8nc1c3V_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trailing_take_profit_W8nc1c3V_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trailing_take_profit_W8nc1c3V_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trailing_take_profit_W8nc1c3V_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trailing_take_profit_trailing_stop_loss_V7IfK3mr_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_take_profit_trailing_stop_loss_V7IfK3mr_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trailing_take_profit_trailing_stop_loss_V7IfK3mr_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trailing_take_profit_trailing_stop_loss_V7IfK3mr_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_traling_sl_target_4jxYYaGU_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_traling_sl_target_4jxYYaGU_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_traling_sl_target_4jxYYaGU_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_traling_sl_target_4jxYYaGU_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_following_breakout_vOfNuQ8n_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trend_following_breakout_vOfNuQ8n_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trend_following_breakout_vOfNuQ8n_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_following_breakout_vOfNuQ8n_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_reversal_alerts_strategy_4h_3m_2DxTUzED_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_reversal_alerts_strategy_4h_3m_2DxTUzED_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_reversal_alerts_strategy_4h_3m_2DxTUzED_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_reversal_alerts_strategy_4h_3m_2DxTUzED_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_surfers_premium_breakout_alerts_w91kwvnX_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_surfers_premium_breakout_alerts_w91kwvnX_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_surfers_premium_breakout_alerts_w91kwvnX_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trend_surfers_premium_breakout_alerts_w91kwvnX_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trendline_breaks_with_multi_fibonacci_supertrend_strategy_aVzNdTMg_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trendline_breaks_with_multi_fibonacci_supertrend_strategy_aVzNdTMg_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trendline_breaks_with_multi_fibonacci_supertrend_strategy_aVzNdTMg_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trendline_breaks_with_multi_fibonacci_supertrend_strategy_aVzNdTMg_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_trendlines_with_alerts_vOyqoCwS_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trendlines_with_alerts_vOyqoCwS_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_trendlines_with_alerts_vOyqoCwS_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_trendlines_with_alerts_vOyqoCwS_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_triangular_hull_moving_average_bigbeluga_x_pineindicators_gMeYb8Dp_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_triangular_hull_moving_average_bigbeluga_x_pineindicators_gMeYb8Dp_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_triangular_hull_moving_average_bigbeluga_x_pineindicators_gMeYb8Dp_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_triangular_hull_moving_average_bigbeluga_x_pineindicators_gMeYb8Dp_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_triple_ema_qqe_trend_following_strategy_tradedots_M4y5HT3h_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_triple_ema_qqe_trend_following_strategy_tradedots_M4y5HT3h_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_triple_ema_qqe_trend_following_strategy_tradedots_M4y5HT3h_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_triple_ema_qqe_trend_following_strategy_tradedots_M4y5HT3h_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_triple_ema_rsi_atr_HERuuRt5_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_triple_ema_rsi_atr_HERuuRt5_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_triple_ema_rsi_atr_HERuuRt5_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_triple_ema_rsi_atr_HERuuRt5_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tripple_super_trend_ema_rsi_strategy_aCbQTE0W_240_fut": {
+   "verdict": "ERROR"
+  },
+  "B_tripple_super_trend_ema_rsi_strategy_aCbQTE0W_240_spot": {
+   "verdict": "ERROR"
+  },
+  "B_tripple_super_trend_ema_rsi_strategy_aCbQTE0W_1D_fut": {
+   "verdict": "ERROR"
+  },
+  "B_tripple_super_trend_ema_rsi_strategy_aCbQTE0W_1D_spot": {
+   "verdict": "ERROR"
+  },
+  "B_tristan_s_multi_indicator_reversal_strategy_1wc9v4rw_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tristan_s_multi_indicator_reversal_strategy_1wc9v4rw_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_tristan_s_multi_indicator_reversal_strategy_1wc9v4rw_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_tristan_s_multi_indicator_reversal_strategy_1wc9v4rw_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_strategy_triple_ema_trend_with_adx_and_atr_vzXlqRCT_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_strategy_triple_ema_trend_with_adx_and_atr_vzXlqRCT_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_strategy_triple_ema_trend_with_adx_and_atr_vzXlqRCT_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_strategy_triple_ema_trend_with_adx_and_atr_vzXlqRCT_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_trader_strategy_ZSJlXc15_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_trader_strategy_ZSJlXc15_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_trader_strategy_ZSJlXc15_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_turtle_trader_strategy_ZSJlXc15_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_turtle_trading_strategy_donchian_atr_gbxblhGl_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_trading_strategy_donchian_atr_gbxblhGl_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_trading_strategy_donchian_atr_gbxblhGl_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_trading_strategy_donchian_atr_gbxblhGl_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_turtle_trend_trading_system_racer8_6TnqZSoe_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_trend_trading_system_racer8_6TnqZSoe_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_turtle_trend_trading_system_racer8_6TnqZSoe_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_turtle_trend_trading_system_racer8_6TnqZSoe_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_twin_optimized_trend_tracker_strategy_tott_eENf7NpJ_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_twin_optimized_trend_tracker_strategy_tott_eENf7NpJ_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_twin_optimized_trend_tracker_strategy_tott_eENf7NpJ_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_twin_optimized_trend_tracker_strategy_tott_eENf7NpJ_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_two_take_profits_and_two_stop_loss_tGTV8MkY_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_two_take_profits_and_two_stop_loss_tGTV8MkY_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_two_take_profits_and_two_stop_loss_tGTV8MkY_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_two_take_profits_and_two_stop_loss_tGTV8MkY_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_uhl_ma_system_strategy_analysis_4S9Yz3DB_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_uhl_ma_system_strategy_analysis_4S9Yz3DB_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_uhl_ma_system_strategy_analysis_4S9Yz3DB_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_uhl_ma_system_strategy_analysis_4S9Yz3DB_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ultimate_prop_firm_artillery_PkUPYbw7_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ultimate_prop_firm_artillery_PkUPYbw7_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ultimate_prop_firm_artillery_PkUPYbw7_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ultimate_prop_firm_artillery_PkUPYbw7_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_strategy_VKMgZdYr_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_strategy_VKMgZdYr_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_strategy_VKMgZdYr_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_strategy_VKMgZdYr_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_strategy_with_backtesting_range_quantnomad_RHagaXIp_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_strategy_with_backtesting_range_quantnomad_RHagaXIp_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_strategy_with_backtesting_range_quantnomad_RHagaXIp_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_strategy_with_backtesting_range_quantnomad_RHagaXIp_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_v2_atr_trailing_stop_lDGmh7ou_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_v2_atr_trailing_stop_lDGmh7ou_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_v2_atr_trailing_stop_lDGmh7ou_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_v2_atr_trailing_stop_lDGmh7ou_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_v5_2wkJx7Ix_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_v5_2wkJx7Ix_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_v5_2wkJx7Ix_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_ut_bot_v5_2wkJx7Ix_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_v2_0tristan_s_multi_indicator_reversal_strategy_MmfqVjSS_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_v2_0tristan_s_multi_indicator_reversal_strategy_MmfqVjSS_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_v2_0tristan_s_multi_indicator_reversal_strategy_MmfqVjSS_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_v2_0tristan_s_multi_indicator_reversal_strategy_MmfqVjSS_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vcp_pivot_buy_ZjWK7n8O_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vcp_pivot_buy_ZjWK7n8O_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vcp_pivot_buy_ZjWK7n8O_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vcp_pivot_buy_ZjWK7n8O_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vegas_supertrend_enhanced_strategy_presenttrading_ec57c7xL_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vegas_supertrend_enhanced_strategy_presenttrading_ec57c7xL_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vegas_supertrend_enhanced_strategy_presenttrading_ec57c7xL_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vegas_supertrend_enhanced_strategy_presenttrading_ec57c7xL_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vegas_tunnel_strategy_Grfdbh8A_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vegas_tunnel_strategy_Grfdbh8A_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vegas_tunnel_strategy_Grfdbh8A_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vegas_tunnel_strategy_Grfdbh8A_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_volume_difference_delta_cycle_oscillator_SseQ02vi_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_volume_difference_delta_cycle_oscillator_SseQ02vi_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_volume_difference_delta_cycle_oscillator_SseQ02vi_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_volume_difference_delta_cycle_oscillator_SseQ02vi_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vovix_devma_sZ4986mM_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vovix_devma_sZ4986mM_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vovix_devma_sZ4986mM_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_vovix_devma_sZ4986mM_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_vwap_and_bb_strategy_eemani_oZYSB6Ui_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_and_bb_strategy_eemani_oZYSB6Ui_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_and_bb_strategy_eemani_oZYSB6Ui_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_and_bb_strategy_eemani_oZYSB6Ui_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_and_rsi_strategy_oDnkONvx_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_and_rsi_strategy_oDnkONvx_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_and_rsi_strategy_oDnkONvx_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_and_rsi_strategy_oDnkONvx_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_breakout_strategy_emas_clean_cycle_tp_sl_plots_39HGmmqK_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_breakout_strategy_emas_clean_cycle_tp_sl_plots_39HGmmqK_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_breakout_strategy_emas_clean_cycle_tp_sl_plots_39HGmmqK_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vwap_breakout_strategy_emas_clean_cycle_tp_sl_plots_39HGmmqK_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vwma_with_knn_machine_learning_mfi_adx_73oLZ8IM_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vwma_with_knn_machine_learning_mfi_adx_73oLZ8IM_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_vwma_with_knn_machine_learning_mfi_adx_73oLZ8IM_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vwma_with_knn_machine_learning_mfi_adx_73oLZ8IM_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vxd_cloud_edition_OKKz3vDv_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_vxd_cloud_edition_OKKz3vDv_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_vxd_cloud_edition_OKKz3vDv_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_vxd_cloud_edition_OKKz3vDv_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_wolfe_strategy_trendoscope_EGvQ2nLb_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_wolfe_strategy_trendoscope_EGvQ2nLb_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_wolfe_strategy_trendoscope_EGvQ2nLb_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_wolfe_strategy_trendoscope_EGvQ2nLb_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_wombo_combo_ema_vwap_macd_bb_stc_2mVl2d9h_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_wombo_combo_ema_vwap_macd_bb_stc_2mVl2d9h_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_wombo_combo_ema_vwap_macd_bb_stc_2mVl2d9h_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_wombo_combo_ema_vwap_macd_bb_stc_2mVl2d9h_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_wyckoff_range_strategy_vQSBf9rh_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_wyckoff_range_strategy_vQSBf9rh_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_wyckoff_range_strategy_vQSBf9rh_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_wyckoff_range_strategy_vQSBf9rh_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_xauusd_scalping_agresiv_5q4PsY3a_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_xauusd_scalping_agresiv_5q4PsY3a_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_xauusd_scalping_agresiv_5q4PsY3a_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_xauusd_scalping_agresiv_5q4PsY3a_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_y_profit_maximizer_strategy_with_exit_points_6ZFa2t7o_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_y_profit_maximizer_strategy_with_exit_points_6ZFa2t7o_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_y_profit_maximizer_strategy_with_exit_points_6ZFa2t7o_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_y_profit_maximizer_strategy_with_exit_points_6ZFa2t7o_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_yinyang_rsi_volume_trend_strategy_cO34DTxx_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_yinyang_rsi_volume_trend_strategy_cO34DTxx_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_yinyang_rsi_volume_trend_strategy_cO34DTxx_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_yinyang_rsi_volume_trend_strategy_cO34DTxx_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_zendog_v2_backtest_dca_bot_3commas_9NXf1Bqb_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_zendog_v2_backtest_dca_bot_3commas_9NXf1Bqb_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_zendog_v2_backtest_dca_bot_3commas_9NXf1Bqb_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_zendog_v2_backtest_dca_bot_3commas_9NXf1Bqb_1D_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_zendog_v3_backtest_dca_bot_3commas_Ejzw96lp_240_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_zendog_v3_backtest_dca_bot_3commas_Ejzw96lp_240_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_zendog_v3_backtest_dca_bot_3commas_Ejzw96lp_1D_fut": {
+   "verdict": "NEAR MISS"
+  },
+  "B_zendog_v3_backtest_dca_bot_3commas_Ejzw96lp_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "B_zero_lag_ma_trend_following_7kbjZ4he_240_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_zero_lag_ma_trend_following_7kbjZ4he_240_spot": {
+   "verdict": "REJECTED"
+  },
+  "B_zero_lag_ma_trend_following_7kbjZ4he_1D_fut": {
+   "verdict": "REJECTED"
+  },
+  "B_zero_lag_ma_trend_following_7kbjZ4he_1D_spot": {
+   "verdict": "NEAR MISS"
+  },
+  "C_CustomStoplossWithPSAR_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_CustomStoplossWithPSAR_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_GodStra_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_GodStra_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_Heracles_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_Heracles_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_HourBasedStrategy_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_HourBasedStrategy_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_MultiMa_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_MultiMa_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_PatternRecognition_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_PatternRecognition_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_Supertrend_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_Supertrend_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_TrendRiderStrategy_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_TrendRiderStrategy_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_ADXMomentum_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_ADXMomentum_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_AdxSmas_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_AdxSmas_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_AverageStrategy_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_AverageStrategy_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_AwesomeMacd_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_AwesomeMacd_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_BbandRsi_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_BbandRsi_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_Freqtrade_backtest_validation_freqtrade1_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_Freqtrade_backtest_validation_freqtrade1_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_ReinforcedAverageStrategy_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_ReinforcedAverageStrategy_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_TDSequentialStrategy_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_TDSequentialStrategy_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_FAdxSmaStrategy_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_FAdxSmaStrategy_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_FOttStrategy_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_FOttStrategy_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_FSampleStrategy_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_FSampleStrategy_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_FSupertrendStrategy_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_FSupertrendStrategy_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_VolatilitySystem_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_VolatilitySystem_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_hlhb_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_hlhb_spot": {
+   "verdict": "REJECTED"
+  },
+  "C_mabStra_fut": {
+   "verdict": "REJECTED"
+  },
+  "C_mabStra_spot": {
+   "verdict": "REJECTED"
+  },
+  "D_nfi_2024": {
+   "verdict": "NEAR MISS"
+  },
+  "D_nfi_2025": {
+   "verdict": "PASS"
+  },
+  "D_cryptofrog": {
+   "verdict": "REJECTED"
+  },
+  "E_ewmac16_fut": {
+   "verdict": "REJECTED"
+  },
+  "E_ewmac16_spot": {
+   "verdict": "REJECTED"
+  },
+  "E_ewmac32_fut": {
+   "verdict": "REJECTED"
+  },
+  "E_ewmac32_spot": {
+   "verdict": "REJECTED"
+  },
+  "E_ewmac64_fut": {
+   "verdict": "REJECTED"
+  },
+  "E_ewmac64_spot": {
+   "verdict": "REJECTED"
+  },
+  "E_ewmac_blend_fut": {
+   "verdict": "REJECTED"
+  },
+  "E_ewmac_blend_spot": {
+   "verdict": "REJECTED"
+  },
+  "E_d1_commits_1m_fut": {
+   "verdict": "REJECTED"
+  },
+  "E_d1_commits_1m_spot": {
+   "verdict": "REJECTED"
+  },
+  "E_d1_commits_3m_fut": {
+   "verdict": "REJECTED"
+  },
+  "E_d1_commits_3m_spot": {
+   "verdict": "REJECTED"
+  },
+  "E_d1_authors_1m_fut": {
+   "verdict": "REJECTED"
+  },
+  "E_d1_authors_1m_spot": {
+   "verdict": "REJECTED"
+  },
+  "E_d1_authors_3m_fut": {
+   "verdict": "REJECTED"
+  },
+  "E_d1_authors_3m_spot": {
+   "verdict": "REJECTED"
+  }
+ }
+}

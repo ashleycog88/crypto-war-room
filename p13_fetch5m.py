@@ -7,7 +7,8 @@ import numpy as np
 import crash_replay as cr
 import edge_data as ed
 
-D = os.path.join(ed.DIR, "spot", "5m_long")
+D = os.path.join(ed.DIR, "spot", os.environ.get("P5M_DIR", "5m_long"))
+Y0 = int(os.environ.get("P5M_FROM", "2020"))
 
 
 def fetch(base):
@@ -16,18 +17,22 @@ def fetch(base):
         return p
     os.makedirs(D, exist_ok=True)
     parts = []
-    for y in range(2020, 2027):
+    for y in range(Y0, 2027):
         for m in range(1, 13):
             mo = f"{y}-{m:02d}"
-            if mo > "2026-11":
+            if mo > os.environ.get("P5M_TO_MONTH", "2026-11"):
                 break
+            if mo < os.environ.get("P5M_FROM_MONTH", "2000-01"):
+                continue
             raw = ed.get(f"https://data.binance.vision/data/spot/monthly/klines/{base}USDT/5m/{base}USDT-5m-{mo}.zip")
             if raw is not None:
                 parts.append(ed.parse(raw))
-    for d in ed.NOV_DAYS:
+    for d in ed.NOV_DAYS if "P5M_TO_MONTH" not in os.environ else ():
         raw = ed.get(f"https://data.binance.vision/data/spot/daily/klines/{base}USDT/5m/{base}USDT-5m-{d}.zip")
         if raw is not None:
             parts.append(ed.parse(raw))
+    if not parts:
+        return None
     a = ed.clean(np.concatenate(parts), 300_000)
     np.savez_compressed(p, t=a[:, 0].astype(np.int64), x=a[:, 1:6].astype(np.float32))
     return p

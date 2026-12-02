@@ -156,7 +156,7 @@ def test_slow_healthcheck_does_not_block_and_never_overlaps(cfg, monkeypatch):
     import threading
     gate, calls = threading.Event(), []
     monkeypatch.setattr(wr, "BG_JOIN_S", 0.05)
-    monkeypatch.setattr(wr, "_http_get", lambda url, t: (calls.append(url), gate.wait(2),
+    monkeypatch.setattr(wr, "_http_get", lambda url, t: (calls.append(url), gate.wait(10),
                                                          type("R", (), {"status_code": 200})())[-1])
     cfg.healthcheck_url = "https://hc.example/ping"
     b = FakeBot()
@@ -164,7 +164,10 @@ def test_slow_healthcheck_does_not_block_and_never_overlaps(cfg, monkeypatch):
     t = __import__("time").perf_counter()
     wr.Bot.healthcheck(b)
     wr.Bot.healthcheck(b)  # still waiting: no second ping
-    assert __import__("time").perf_counter() - t < 1.0  # the main loop is not held up
+    # the main loop is not held up: both calls return while the ping is still parked on the gate (event, not a
+    # tight clock); the 5 s bound only tolerates suite load and is still far below the 10 s gate
+    assert b.hc_thread.is_alive() and not gate.is_set()
+    assert __import__("time").perf_counter() - t < 5.0
     assert len(calls) == 1 and "healthcheck" not in b.state
     gate.set()
     b.hc_thread.join(2)
