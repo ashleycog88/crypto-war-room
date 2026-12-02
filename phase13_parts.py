@@ -402,7 +402,7 @@ def part_h(D, R):
         extra[tid] = {c: dca_bot(*five_m(c), st, tp)[0] for c in ("BTC", "ETH", "SOL")}
     for tid, a in (("H_G2_a", (0.05, 0.01, 0.03, 0.01, 0.08)), ("H_G2_b", (0.10, 0.02, 0.05, 0.015, 0.12))):
         out[tid] = [x for c in ("BTC", "ETH", "SOL") for x in trailing(*five_m(c), *a, c, R)]
-    qv = {b: pd.Series(a[:, 5] * a[:, 4], index=a[:, 0].astype(np.int64)).rolling(30).mean() for b, a in D.items()}
+    qv = {b: pd.Series(a[:, 5], index=a[:, 0].astype(np.int64)).rolling(30).mean() for b, a in D.items()}
     for tid, freq in (("H_B1_m", "MS"), ("H_B1_q", "QS")):
         T = []
         dates = ms(pd.date_range("2020-01-01", "2026-11-01", freq=freq))

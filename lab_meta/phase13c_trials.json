@@ -1,0 +1,207 @@
+{
+ "phase": "13c",
+ "before": 3094,
+ "added": 52,
+ "total": 3146,
+ "locks": {
+  "B": "ffd94b8256b5a95269257d2711f4cfc71a14b502f5b0c773b0c5e969aa9fb169",
+  "C": "8c480340d951822dbda60d61de077a6001080338f27f1aafd7348e28034a35a6"
+ },
+ "trials": {
+  "B_D_nfi_2024_cap2": {
+   "verdict": "NEAR MISS",
+   "n": 285
+  },
+  "B_D_nfi_2024_stop25": {
+   "verdict": "NEAR MISS",
+   "n": 288
+  },
+  "B_D_nfi_2024_hold30": {
+   "verdict": "NEAR MISS",
+   "n": 288
+  },
+  "B_D_nfi_2024_brake25": {
+   "verdict": "NEAR MISS",
+   "n": 288
+  },
+  "B_D_nfi_2024_cap2_stop25": {
+   "verdict": "NEAR MISS",
+   "n": 285
+  },
+  "B_D_nfi_2024_cap2_hold30": {
+   "verdict": "NEAR MISS",
+   "n": 285
+  },
+  "B_D_nfi_2025_cap2": {
+   "verdict": "REJECTED",
+   "n": 457
+  },
+  "B_D_nfi_2025_stop25": {
+   "verdict": "NEAR MISS",
+   "n": 621
+  },
+  "B_D_nfi_2025_hold30": {
+   "verdict": "NEAR MISS",
+   "n": 621
+  },
+  "B_D_nfi_2025_brake25": {
+   "verdict": "NEAR MISS",
+   "n": 621
+  },
+  "B_D_nfi_2025_cap2_stop25": {
+   "verdict": "REJECTED",
+   "n": 457
+  },
+  "B_D_nfi_2025_cap2_hold30": {
+   "verdict": "REJECTED",
+   "n": 457
+  },
+  "C1_ls_top10": {
+   "verdict": "REJECTED",
+   "n": 33
+  },
+  "C1_ls_top20": {
+   "verdict": "REJECTED",
+   "n": 33
+  },
+  "C1_spot_top10": {
+   "verdict": "REJECTED",
+   "n": 33
+  },
+  "C1_spot_top20": {
+   "verdict": "REJECTED",
+   "n": 33
+  },
+  "C2_rev8_spot": {
+   "verdict": "REJECTED",
+   "n": 725
+  },
+  "C2_rev10_spot": {
+   "verdict": "REJECTED",
+   "n": 722
+  },
+  "C2_rev8_fut": {
+   "verdict": "REJECTED",
+   "n": 1457
+  },
+  "C2_rev10_fut": {
+   "verdict": "REJECTED",
+   "n": 1455
+  },
+  "C2_momdisp_spot": {
+   "verdict": "REJECTED",
+   "n": 394
+  },
+  "C2_momdisp_fut": {
+   "verdict": "REJECTED",
+   "n": 784
+  },
+  "C4_static_z2": {
+   "verdict": "REJECTED",
+   "n": 110
+  },
+  "C4_kalman_z2": {
+   "verdict": "REJECTED",
+   "n": 106
+  },
+  "C4_kalman_z25": {
+   "verdict": "REJECTED",
+   "n": 69
+  },
+  "C4_static_z25": {
+   "verdict": "REJECTED",
+   "n": 83
+  },
+  "C5_breadth_btc_50_40": {
+   "verdict": "REJECTED",
+   "n": 20
+  },
+  "C5_breadth_btc_60_40": {
+   "verdict": "REJECTED",
+   "n": 15
+  },
+  "C5_breadth_eth_50_40": {
+   "verdict": "REJECTED",
+   "n": 20
+  },
+  "C5_breadth_eth_60_40": {
+   "verdict": "REJECTED",
+   "n": 15
+  },
+  "C6_orb_btc_30": {
+   "verdict": "REJECTED",
+   "n": 748
+  },
+  "C6_orb_btc_60": {
+   "verdict": "REJECTED",
+   "n": 713
+  },
+  "C6_orb_eth_30": {
+   "verdict": "REJECTED",
+   "n": 751
+  },
+  "C6_orb_eth_60": {
+   "verdict": "REJECTED",
+   "n": 701
+  },
+  "C3_vol60": {
+   "verdict": "safer and not worse"
+  },
+  "C3_vol40": {
+   "verdict": "not better"
+  },
+  "C3_trend200_hold": {
+   "verdict": "not better"
+  },
+  "C3_trend200_exit": {
+   "verdict": "not better"
+  },
+  "C3_vol60_trend200": {
+   "verdict": "not better"
+  },
+  "C3_trend100_hold": {
+   "verdict": "not better"
+  },
+  "IL_fcca7dfa19ae21e4513c": {
+   "verdict": "REJECTED"
+  },
+  "IL_65a025064901d88ef753": {
+   "verdict": "REJECTED"
+  },
+  "IL_201b4f57379f8b4172af": {
+   "verdict": "REJECTED"
+  },
+  "IL_a611c402c0491615a2dc": {
+   "verdict": "REJECTED"
+  },
+  "IL_86cf8f7724b4fecc9b7c": {
+   "verdict": "REJECTED"
+  },
+  "IL_58b03fa7c9358bf83470": {
+   "verdict": "REJECTED"
+  },
+  "IL_afe0e8b1ed0008cfdfac": {
+   "verdict": "REJECTED"
+  },
+  "IL_8d6325ae1f9d61589d04": {
+   "verdict": "REJECTED"
+  },
+  "IL_56f6a99f89bc3eba4075": {
+   "verdict": "REJECTED"
+  },
+  "IL_e5526b0178c58cca943c": {
+   "verdict": "REJECTED"
+  },
+  "IL_62fef5ba885514e0eca4": {
+   "verdict": "REJECTED"
+  },
+  "IL_57be29745b00ef13677f": {
+   "verdict": "REJECTED"
+  }
+ },
+ "not_tested": {
+  "C5_coingecko_categories": "not tested \u2014 CoinGecko's free API has no point-in-time category membership history (only today's members), so a rotation backtest would leak the future",
+  "C5_etf_flows": "not tested \u2014 free public ETF-flow tables refused automated access from here (farside.co.uk 403, sosovalue.com 403, bitbo.io 404, theblock.co redirect to a paid page); no guessed data"
+ },
+ "readouts_trials": 0
+}

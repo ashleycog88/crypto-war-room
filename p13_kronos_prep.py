@@ -5,7 +5,7 @@ import edge_data as ed
 import phase13_lab as L
 import phase13_parts as X
 
-OUT = os.path.join(L.P, "kronos", "in")
+OUT = os.path.join(L.P, "kronos", os.environ.get("KIN_NAME", "in"))
 os.makedirs(OUT, exist_ok=True)
 sets = ed.load_sets()[0]
 D = L.all_daily()

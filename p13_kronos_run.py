@@ -22,7 +22,7 @@ np.random.seed(0)
 
 def main(tf, coin):
     out = os.path.join(os.environ.get("KOUT", os.path.join(K, "out")), f"{tf}_{coin}.npy")
-    a = np.load(os.path.join(K, "in", f"{tf}_{coin}.npy"))
+    a = np.load(os.path.join(os.environ.get("KIN", os.path.join(K, "in")), f"{tf}_{coin}.npy"))
     done = np.load(out) if os.path.exists(out) else np.zeros((0, 3))
     tok = KronosTokenizer.from_pretrained(TOK, revision=REV[TOK])
     mdl = Kronos.from_pretrained(MODEL, revision=REV[MODEL])

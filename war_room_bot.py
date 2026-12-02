@@ -298,6 +298,8 @@ class Config:
         raw = f"https://raw.githubusercontent.com/{self.gh_repo}/data/scout/" if self.gh_repo else ""
         self.scout_status_url = env_str("SCOUT_STATUS_URL") or (raw + "health.json" if raw else "")
         self.scout_watch_url = env_str("SCOUT_WATCH_URL") or (raw + "watch.json.enc" if raw else "")
+        lab = f"https://raw.githubusercontent.com/{self.gh_repo}/data/idealab/" if self.gh_repo else ""
+        self.idealab_url = env_str("IDEALAB_URL") or lab  # Phase 13c: watch.json.enc, status.json.enc, health.json
         self.settings_ignored = apply_settings(self, env_str("BOT_SETTINGS"))
         self.__dict__.update(over)
 
@@ -2083,8 +2085,30 @@ class Bot:
             return None
         key = datalock.derive_key(self.cfg.data_key, datalock.read_salt())
         import paper_watch
-        return scout_watch.update(snap, scout_watch.load_cards(r.content, key), now,
-                                  [c.split("/")[0] for c in self.coins], paper_watch.get_klines)
+        cards = scout_watch.load_cards(r.content, key) + self.idealab_fetch(key, now)
+        return scout_watch.update(snap, cards, now, [c.split("/")[0] for c in self.coins], paper_watch.get_klines)
+
+    def idealab_fetch(self, key, now):
+        """Phase 13c: Idea Lab candidates join the quiet paper-watch; its status feeds /lab + the recap; its published
+        AI spend is counted inside the bot share (gemini_cost.note_lab). Any failure → no lab cards, nothing else."""
+        if not self.cfg.idealab_url:
+            return []
+        import scout_watch
+        cards = []
+        try:
+            r = _http_get(self.cfg.idealab_url + "watch.json.enc", 10)
+            if r.status_code == 200:
+                cards = scout_watch.load_cards(r.content, key)
+            r = _http_get(self.cfg.idealab_url + "status.json.enc", 10)
+            if r.status_code == 200:
+                self.idealab_status = json.loads(datalock.decrypt(key, r.content))
+            r = _http_get(self.cfg.idealab_url + "health.json", 10)
+            if r.status_code == 200:
+                import gemini_cost as gc
+                gc.note_lab(self.ai.q.setdefault("usd", {}), gc.published(r.json(), now), now)
+        except Exception as e:
+            log(f"Idea Lab fetch: {err_text(e)}")
+        return cards
 
     def privacy_lines(self):
         if self.cfg.data_key:
@@ -2588,6 +2612,9 @@ class Bot:
         big = bigplayers.section(bp.get("flows"), bp.get("whales"), bp.get("hl"), now)
         if big:
             text += "\n\n" + "\n".join(big)
+        if getattr(self, "idealab_status", None):  # Phase 13c REQ-1745: short 🧪 Idea Lab block
+            import idealab_text as idealab
+            text += "\n\n" + "\n".join(esc(x) for x in idealab.lines(self.idealab_status))
         self.state["last_recap"] = key  # once per week: a failed send waits in the outbox
         self.notify(text)
         self.save()

@@ -1,0 +1,309 @@
+"""Phase 13c Part F: the sweep-run workflow (13b Part F carry-over, REQ-1750/1751). Three jobs:
+  queue  (DATA_KEY, read-only): decrypt the scout's sweep queue → ≤ 100 public repo URLs + commit SHAs (highest score
+         first, malware-flagged never) and the sealing PUBLIC key (derived from DATA_KEY; the private half never leaves).
+  run    (permissions: {}, NO secrets): clone each repo at its SHA, run its freqtrade strategies only inside sandbox13b
+         (chroot + nobody + no_new_privs + seccomp + rlimits, plus an empty network namespace where the runner allows it).
+         The only output is one sealed box (X25519 + HKDF + AES-GCM) to the public key.
+  store  (DATA_KEY, contents: write): unseal, re-price with our costs, judge with PASS v3 + DSR at the global count,
+         count every candidate in the Idea Lab's global ledger, store everything encrypted on the data branch, delete
+         the artifact. Downloaded code is never imported or run outside the sandbox."""
+import glob
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+MAX = 100
+SEAL_MAGIC = b"WRSEAL1"
+TF_OK = ("4h", "1d")  # the lab cache has 4h / 1d bars; faster strategies are "too fast — skipped" (13b rule: < 1h)
+LOCK86 = os.path.join(ROOT, "sandbox13b_files", "locks", "ft2025_x86_64.lock")
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), "[sweeprun]", *a, flush=True)
+
+
+# ---------------------------------------------------------------- sealed box (keypair derived from DATA_KEY)
+def _kdf(material, info):
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info).derive(material)
+
+
+def keypair(data_key_bytes):
+    priv = X25519PrivateKey.from_private_bytes(_kdf(data_key_bytes, b"war-room sweep seal v1"))
+    return priv, priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
+
+
+def seal(pub_hex, data):
+    pub = X25519PublicKey.from_public_bytes(bytes.fromhex(pub_hex))
+    eph = X25519PrivateKey.generate()
+    ep = eph.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    k = _kdf(eph.exchange(pub), b"seal" + ep + bytes.fromhex(pub_hex))
+    nonce = os.urandom(12)
+    return SEAL_MAGIC + ep + nonce + AESGCM(k).encrypt(nonce, data, SEAL_MAGIC)
+
+
+def unseal(priv, blob):
+    if not blob.startswith(SEAL_MAGIC):
+        raise ValueError("not a sealed sweep result")
+    ep, nonce, ct = blob[7:39], blob[39:51], blob[51:]
+    pub = priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    k = _kdf(priv.exchange(X25519PublicKey.from_public_bytes(ep)), b"seal" + ep + pub)
+    return AESGCM(k).decrypt(nonce, ct, SEAL_MAGIC)
+
+
+# ---------------------------------------------------------------- job 1: queue
+def build_queue(st, head_sha, limit=MAX):
+    """st = the scout's gh_sweep state. head_sha(repo) -> commit SHA or None. Public data only."""
+    st = st or {}
+    mal = set(st.get("malware") or {})
+    repos = st.get("repos") or {}
+    q = sorted((n for n in st.get("queued") or [] if n not in mal), key=lambda n: (-(repos.get(n) or {}).get("score", 0), n))
+    out = []
+    for n in q:
+        if len(out) >= limit:
+            break
+        sha = head_sha(n)
+        if sha and re.fullmatch(r"[0-9a-f]{40}", sha) and re.fullmatch(r"[\w.-]+/[\w.-]+", n):
+            out.append({"repo": n, "url": f"https://github.com/{n}", "sha": sha, "score": (repos.get(n) or {}).get("score", 0)})
+    return out
+
+
+def job_queue(out_dir):
+    import datalock
+    import requests
+    key = datalock.key_from_env()
+    if key is None:
+        raise SystemExit("DATA_KEY missing")
+    repo = os.environ.get("GITHUB_WORKSPACE", ROOT)
+    subprocess.run(["git", "fetch", "--quiet", "origin", "data"], cwd=repo, check=False)
+    blob = subprocess.run(["git", "show", "origin/data:scout/gh_sweep.json.enc"], cwd=repo, capture_output=True).stdout
+    st = json.loads(datalock.decrypt(key, blob)) if blob else {}
+    tok = os.environ.get("GITHUB_TOKEN", "")
+
+    def head(n):
+        r = requests.get(f"https://api.github.com/repos/{n}/commits/HEAD", timeout=20,
+                         headers={"Authorization": f"Bearer {tok}"} if tok else {})
+        return r.json().get("sha") if r.status_code == 200 else None
+    q = build_queue(st, head)
+    _, pub = keypair(key)
+    os.makedirs(out_dir, exist_ok=True)
+    json.dump(q, open(os.path.join(out_dir, "queue.json"), "w"))
+    open(os.path.join(out_dir, "seal_pub.hex"), "w").write(pub)
+    log(f"{len(q)} candidates queued (≤ {MAX}, malware-flagged never)")
+    return q, pub
+
+
+# ---------------------------------------------------------------- job 2: run (no secrets)
+STRAT_RE = re.compile(r"^class\s+(\w+)\s*\(\s*IStrategy\s*\)", re.M)
+TF_RE = re.compile(r"^\s+timeframe\s*=\s*['\"](\w+)['\"]", re.M)
+
+
+def strategies(repo_dir, k=3):
+    """(file, class, timeframe) of up to k freqtrade strategies — found by reading text, never importing."""
+    out = []
+    for f in sorted(glob.glob(os.path.join(repo_dir, "**", "*.py"), recursive=True)):
+        if "/." in f or os.path.getsize(f) > 2_000_000:
+            continue
+        txt = open(f, errors="replace").read()
+        for m in STRAT_RE.finditer(txt):
+            tf = (TF_RE.search(txt[m.end():]) or TF_RE.search(txt))
+            out.append((os.path.relpath(f, repo_dir), m.group(1), tf.group(1) if tf else "?"))
+    return out[:k]
+
+
+def pairs_from_lab(n=20):
+    import swing_lab as sl
+    series, sets = sl.load_universe()
+    last = max(sets)
+    top = sorted((r for r in sets[last] if r["venue"] == "binance"), key=lambda r: r["rank"])[:n]
+    by = {s.coin: s for s in series if s.venue == "binance"}
+    return [(r["coin"], by[r["coin"]]) for r in top if r["coin"] in by]
+
+
+def write_data(sbx, pairs):
+    """Host side (our code): lab 4h bars → npz → feather inside the sandbox's read-only /data/ft/binance."""
+    import numpy as np
+    d = os.path.join(sbx, "data", "ft", "binance")
+    os.makedirs(d, exist_ok=True)
+    files = []
+    for c, s in pairs:
+        f = os.path.join(d, f"{c}.npz")
+        np.savez(f, t=s.b4[:, 0].astype("int64"), x=s.b4[:, 1:6])
+        files.append(f)
+    import phase13b_lab as B
+    subprocess.run([os.path.join(sbx, "opt", "ft2025", "bin", "python"), "-c", B.FEATHER, *files], check=True)
+    for f in files:
+        os.remove(f)
+    for g in glob.glob(os.path.join(d, "*-5m.feather")) + glob.glob(os.path.join(d, "*-15m.feather")):
+        os.remove(g)  # 4h bars can't make 5m / 15m candles
+    import gzip
+    open(os.path.join(sbx, "data", "ft", "markets.json"), "wb").write(
+        gzip.open(os.path.join(ROOT, "sandbox13b_files", "locks", "binance_spot_markets.json.gz")).read())
+
+
+def run_candidates(queue, pub, clone, sandbox_run, limit_s=4 * 3600):
+    """clone(cand) -> local dir with the repo at cand['sha'] (or None); sandbox_run(code_dir, file, cls) -> rec.
+    Returns the sealed results (bytes). Nothing but the sealed box leaves this function."""
+    t0, res = time.time(), []
+    for c in queue:
+        if time.time() - t0 > limit_s:
+            res.append({"repo": c["repo"], "sha": c["sha"], "status": "not run", "reason": "time budget"})
+            continue
+        d = clone(c)
+        if not d:
+            res.append({"repo": c["repo"], "sha": c["sha"], "status": "error", "reason": "clone failed"})
+            continue
+        st = strategies(d)
+        if not st:
+            res.append({"repo": c["repo"], "sha": c["sha"], "status": "skipped", "reason": "no freqtrade strategy (no supported runtime)"})
+        for f, cls, tf in st:
+            if tf not in TF_OK:
+                res.append({"repo": c["repo"], "sha": c["sha"], "cls": cls, "status": "skipped",
+                            "reason": f"too fast or unknown timeframe ({tf}) — skipped"})
+                continue
+            rec = sandbox_run(d, f, cls, tf)
+            res.append({"repo": c["repo"], "sha": c["sha"], "cls": cls, "tf": tf, **rec})
+    return seal(pub, json.dumps(res).encode())
+
+
+def job_run(qdir, out_dir):
+    assert not any(k in os.environ for k in ("DATA_KEY", "LLM_API_KEY", "TELEGRAM_BOT_TOKEN")), "job 2 must hold no secrets"
+    import sandbox13b as S
+    q = json.load(open(os.path.join(qdir, "queue.json")))
+    pub = open(os.path.join(qdir, "seal_pub.hex")).read().strip()
+    S.build()
+    dst = os.path.join(S.SBX, "opt", "ft2025")
+    if not os.path.exists(os.path.join(dst, ".ok")):
+        subprocess.run(["/usr/local/bin/python3.11", "-m", "venv", dst], check=True)
+        subprocess.run([os.path.join(dst, "bin", "pip"), "install", "-q", "--require-hashes", "--no-deps", "-r", LOCK86], check=True)
+        open(os.path.join(dst, ".ok"), "w").close()
+    shutil.copy(os.path.join(ROOT, "sandbox13b_files", "ft_driver.py"), os.path.join(S.SBX, "opt", "ft_driver.py"))
+    write_data(S.SBX, pairs_from_lab())
+    if S.netns_ok():
+        S.NETNS = True
+        log("network namespace available: sandboxed runs get no network interfaces (on top of seccomp)")
+    else:
+        log("no network namespace on this runner: seccomp blocks network calls")
+    pairs = ",".join(f"{os.path.basename(f).split('_USDT')[0]}/USDT" for f in glob.glob(os.path.join(S.SBX, "data", "ft", "binance", "*-4h.feather")))
+    work = os.path.join(S.SBX, "code", "sweep")
+
+    def clone(c):
+        d = os.path.join("/tmp", "sweep", hashlib.sha1(c["repo"].encode()).hexdigest()[:12])
+        shutil.rmtree(d, ignore_errors=True)
+        ok = subprocess.run(["git", "clone", "--quiet", "--filter=blob:limit=2m", "--no-checkout", c["url"], d],
+                            capture_output=True, timeout=300).returncode == 0
+        ok = ok and subprocess.run(["git", "-C", d, "checkout", "--quiet", c["sha"]], capture_output=True, timeout=300).returncode == 0
+        if not ok:
+            return None
+        shutil.rmtree(os.path.join(d, ".git"), ignore_errors=True)
+        return d
+
+    def srun(d, f, cls, tf):
+        code = os.path.join(work, os.path.basename(d))
+        shutil.rmtree(code, ignore_errors=True)
+        shutil.copytree(d, code)
+        subprocess.run(["chmod", "-R", "a+rX,go-w", code], check=True)
+        r = S.run(f"sw_{cls}"[:40], ["/opt/ft2025/bin/python", "/opt/ft_driver.py", f"/code/sweep/{os.path.basename(d)}/{f}", cls,
+                                     tf, "20200101-20261127", pairs], cpu_s=3600, mem_mb=3500, wall_s=3600)
+        tj = os.path.join(r["dir"], "trades.json")
+        rec = {"status": r["status"], "reason": r["reason"] or (r["err"][-200:] if r["status"] != "ok" else ""),
+               "secs": r["secs"], "trades": json.load(open(tj)) if os.path.exists(tj) else []}
+        shutil.rmtree(r["dir"], ignore_errors=True)
+        return rec
+    blob = run_candidates(q, pub, clone, srun)
+    os.makedirs(out_dir, exist_ok=True)
+    open(os.path.join(out_dir, "results.sealed"), "wb").write(blob)
+    log(f"{len(q)} candidates run; results sealed ({len(blob)} bytes)")
+
+
+# ---------------------------------------------------------------- job 3: store
+def judge_results(res, lab_px, slip_of, n_global, sr_pool):
+    """Re-price each strategy's trades with our costs (13b ft_raw) and judge with PASS v3 + DSR at the global count."""
+    import pass3 as P3
+    import phase13_lab as L
+    import phase13b_lab as B
+    import swing_lab as sl
+    out = []
+    for r in res:
+        row = {k: r.get(k) for k in ("repo", "sha", "cls", "tf", "status", "reason")}
+        if r.get("status") == "ok":
+            T = [dict(L.tr(c, ti, to, pi, po, side=side), slip=slip_of(c)) for c, ti, to, side, pi, po in B.ft_raw(r["trades"])]
+            u = P3.judge(T, False, lab_px) if T else {"n": 0, "verdict": "REJECTED", "fails": ["no trades"]}
+            if u.get("monthly"):
+                dsr = sl.deflated_sharpe(u["monthly"], sr_pool, n_global)[0] if len(u["monthly"]) >= 3 else 0.0
+                u["fails"] = u["fails"] + ([] if dsr >= 0.95 else ["DSR<0.95"])
+                u["dsr"], u["verdict"] = dsr, L.verdict(u)
+            row.update({k: v for k, v in u.items() if not k.startswith("_") and k in (
+                "n", "avg", "pf", "mtm_dd", "closed_dd", "worst_dip", "longest_hold_d", "max_stake_mult", "dsr", "verdict", "fails")})
+        out.append(row)
+    return out
+
+
+def ledger_add(st, rows, now):
+    """Every run strategy is a trial in the global ledger (Idea Lab ledger, family 'sweep'); same repo@sha:class never twice."""
+    added = 0
+    for r in rows:
+        if r.get("status") != "ok":
+            continue
+        h = hashlib.sha256(f"sweep:{r['repo']}@{r['sha']}:{r.get('cls')}".encode()).hexdigest()[:20]
+        if h in st["ledger"]:
+            continue
+        st["ledger"][h] = {"t": int(now), "week": time.strftime("%G-W%V", time.gmtime(now)), "family": "sweep",
+                           "src": f"{r['repo']}@{r['sha'][:10]}", "text": f"{r.get('cls')} from {r['repo']}", "status": "done",
+                           "verdict": r.get("verdict"), "fails": r.get("fails", [])}
+        added += 1
+    return added
+
+
+def job_store(sealed_path):
+    import datalock
+    import idealab as IL
+    import pass3 as P3
+    import phase13_lab as L
+    import recorder
+    import scout_lab
+    key = datalock.key_from_env()
+    priv, _ = keypair(key)
+    res = json.loads(unseal(priv, open(sealed_path, "rb").read()))
+    repo = os.environ.get("GITHUB_WORKSPACE", ROOT)
+    wt = os.path.join(repo, "_data_wt")
+    br = recorder.DataBranch(repo, wt, sub="idealab")
+    br.setup()
+    store = IL.Store(wt, key)
+    st = store.load()
+    lab = scout_lab.Lab()
+    px = IL.px_from(lab)
+    ranks = {s.coin: s for s in lab.series if s.venue == "binance"}
+    slip = lambda c: L.slip(ranks[c].rank_at(int(time.time() * 1000)) if c in ranks and ranks[c].rank_at(int(time.time() * 1000)) else 999)
+    rows = judge_results(res, px, slip, IL.global_count(st) + len(res), lab.prior_sr())
+    n = ledger_add(st, rows, time.time())
+    store.write("sweep_results.json", {"t": int(time.time()), "rows": rows})
+    store.save(st, time.time(), False)
+    br.push()
+    log(f"{len(rows)} rows judged, {n} new trials in the global ledger; stored encrypted")
+    return rows
+
+
+def main(argv=None):
+    a = argv or sys.argv[1:]
+    if a[0] == "queue":
+        job_queue(a[1])
+    elif a[0] == "run":
+        job_run(a[1], a[2])
+    elif a[0] == "store":
+        job_store(a[1])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

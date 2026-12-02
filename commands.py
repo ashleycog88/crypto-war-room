@@ -16,6 +16,7 @@ HELP = ["🤖 Commands (read-only — none of them change anything):",
         "/analysts — the analysts' calls and how they scored (analyst views, not trade signals)",
         "/check <coin> — due-diligence dossier: renamed coin? float, unlocks, holders, contract, track record "
         "(≤ 10 a day; ticker, name or contract address; info only)",
+        "/lab — the 🧪 Idea Lab: ideas tried, families, best near miss, paper-watch candidates",
         "/help — this list"]
 PLAN = ["🛟 Real-money checklist (full version: PLAYBOOK.md)",
         "1. Only a strategy marked ✅ Ready. Nothing else, ever.",
@@ -39,7 +40,7 @@ SPOT_CORE = ["🧺 Spot core (measured on BTC/ETH 2018-01 → 2026-11, Phase 13 
              "• Expect falls of 75–80% in value on the way. Only money you will not need for years. Never leverage the core.",
              "• Experiments: none passed yet — trading strategies stay paper-only until one is ✅ Ready.",
              "Before tax — tax rules depend on your country; frequent trading is often taxed more. Education, not financial advice."]
-COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/analysts", "/check", "/help")
+COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/analysts", "/check", "/lab", "/help")
 
 
 def parse(text):
@@ -94,6 +95,9 @@ def build(bot, cmd, now, fmt_time):
         return out or ["🔬 Nothing is being paper-watched right now."]
     if cmd == "/plan":
         return PLAN[:-1] + [""] + SPOT_CORE + [""] + PLAN[-1:]
+    if cmd == "/lab":  # Phase 13c REQ-1746: owner chat only (idea_drop ignores every other chat); cached, no network
+        import idealab_text as idealab
+        return [html.escape(x, quote=False) for x in idealab.lines(getattr(v, "idealab_status", None))]
     if cmd == "/analysts":  # REQ-1229: read-only, from the scout's published status (cached, no network here)
         got = (v.scout_status(now) or {}).get("analysts") or []
         return [html.escape(str(x), quote=False) for x in got] or ["📺 Analyst watch: nothing scored yet."]
