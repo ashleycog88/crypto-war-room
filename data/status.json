@@ -1,58 +1,58 @@
 {
- "updated": 1796310678,
+ "updated": 1796311672,
  "encrypted": true,
  "cursor_locked": false,
  "hours_24": 24,
  "sources": {
   "hl_market": {
-   "last_ok": 1796310522,
-   "n24": 28500,
+   "last_ok": 1796311620,
+   "n24": 28900,
    "every_s": 300,
    "err": ""
   },
   "hl_leaderboard": {
-   "last_ok": 1796307200,
-   "n24": 2300,
+   "last_ok": 1796310713,
+   "n24": 2400,
    "every_s": 21600,
    "err": ""
   },
   "hl_wallets": {
-   "last_ok": 1796309941,
-   "n24": 3482,
+   "last_ok": 1796311646,
+   "n24": 3600,
    "every_s": 900,
    "err": "",
    "count": 100
   },
   "hl_fills": {
-   "last_ok": 1796307221,
+   "last_ok": 1796310739,
    "n24": 11458,
    "every_s": 86400,
    "err": ""
   },
   "news": {
-   "last_ok": 1796310523,
-   "n24": 108,
+   "last_ok": 1796311648,
+   "n24": 112,
    "every_s": 300,
    "err": ""
   },
   "news_ai": {
-   "last_ok": 1796309943,
-   "n24": 109,
+   "last_ok": 1796311651,
+   "n24": 113,
    "every_s": 900,
    "err": "",
    "disabled": false,
    "capped": ""
   },
   "listings_okx": {
-   "last_ok": 1796310523,
-   "n24": 11115,
+   "last_ok": 1796311652,
+   "n24": 11271,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_binance": {
-   "last_ok": 1796310523,
-   "n24": 11400,
+   "last_ok": 1796311652,
+   "n24": 11560,
    "every_s": 300,
    "err": "",
    "optional": true
@@ -65,72 +65,72 @@
    "optional": true
   },
   "listings_kucoin": {
-   "last_ok": 1796310524,
-   "n24": 5131,
+   "last_ok": 1796311652,
+   "n24": 5203,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings": {
-   "last_ok": 1796310524,
+   "last_ok": 1796311652,
    "n24": 2,
    "every_s": 300,
    "err": ""
   },
   "whales": {
-   "last_ok": 1796310678,
-   "n24": 1152,
+   "last_ok": 1796311652,
+   "n24": 1177,
    "every_s": 300,
    "err": ""
   },
   "liquidations": {
-   "last_ok": 1796310534,
-   "n24": 3007,
+   "last_ok": 1796311664,
+   "n24": 3070,
    "every_s": 300,
    "err": ""
   },
   "longshort": {
-   "last_ok": 1796309961,
-   "n24": 816,
+   "last_ok": 1796311672,
+   "n24": 834,
    "every_s": 900,
    "err": ""
   },
   "context": {
-   "last_ok": 1796307244,
-   "n24": 69,
+   "last_ok": 1796310765,
+   "n24": 72,
    "every_s": 3600,
    "err": ""
   },
   "unlocks": {
-   "last_ok": 1796307244,
+   "last_ok": 1796310765,
    "n24": 0,
    "every_s": 3600,
    "err": "",
    "optional": true
   },
   "wallets": {
-   "last_ok": 1796307251,
+   "last_ok": 1796310771,
    "n24": 0,
    "every_s": 3600,
    "err": "",
    "optional": true
   },
   "gaps": {
-   "last_ok": 1796307255,
-   "n24": 460,
+   "last_ok": 1796310777,
+   "n24": 480,
    "every_s": 3600,
    "err": "",
    "days": 3,
    "optional": true
   },
   "coinalyze": {
-   "last_ok": 1796307498,
-   "n24": 368,
+   "last_ok": 1796311019,
+   "n24": 384,
    "every_s": 3600,
    "err": "",
    "optional": true
   }
  },
- "ai_spend_month": 0.0225,
+ "ai_spend_month": 0.0228,
  "ai_spend_key": "2026-12"
 }
