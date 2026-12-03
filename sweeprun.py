@@ -26,7 +26,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 MAX = 100
 SEAL_MAGIC = b"WRSEAL1"
 TF_OK = ("4h", "1d")  # the lab cache has 4h / 1d bars; faster strategies are "too fast — skipped" (13b rule: < 1h)
-LOCK86 = os.path.join(ROOT, "sandbox13b_files", "locks", "ft2025_x86_64.lock")
+LOCK86 = os.path.join(ROOT, "sandbox13b_files", "locks", "ft2025_x86_64.requirements.txt")
 
 
 def log(*a):
