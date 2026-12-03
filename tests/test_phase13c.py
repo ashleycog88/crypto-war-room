@@ -457,3 +457,35 @@ def test_no_ideas_are_locked_on_too_short_lab_data():
     late = {k: v[v[:, 0] >= 1704067200000] for k, v in D.items()}
     ok, why = IL.data_ok(late, end_ms=1764547200000)
     assert not ok and "too short" in why
+
+
+def _git(*a):
+    import subprocess
+    return subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True)
+
+
+@pytest.mark.skipif(not os.path.isdir(os.path.join(ROOT, ".git")), reason="needs the git checkout")
+def test_every_sandbox_file_the_runners_need_is_tracked_or_trackable_and_not_a_lock_file():
+    """GitHub 'Save' skips *.lock (ft2025_x86_64.lock never reached main). Every file under sandbox13b_files/ referenced
+    by sweeprun.py, sandbox13b.py or a workflow — and every file sandbox13b copies from there — must exist, must not be
+    git-ignored and must not be named *.lock."""
+    import glob as g
+    import re as rx
+    srcs = [os.path.join(ROOT, f) for f in ("sweeprun.py", "sandbox13b.py")] + g.glob(os.path.join(ROOT, ".github", "workflows", "*.yml"))
+    refs = set()
+    for f in srcs:
+        t = open(f).read()
+        refs |= set(rx.findall(r"sandbox13b_files/[\w./-]+", t))
+        for m in rx.finditer(r'"sandbox13b_files"((?:\s*,\s*"[^"]+")+)', t):
+            refs.add("/".join(["sandbox13b_files"] + rx.findall(r'"([^"]+)"', m.group(1))))
+    refs = {r for r in refs if "." in os.path.basename(r)}  # files, not folders
+    assert SW.LOCK86.replace(ROOT + os.sep, "") in refs
+    everything = {os.path.relpath(p, ROOT) for p in g.glob(os.path.join(ROOT, "sandbox13b_files", "**", "*"), recursive=True)
+                  if os.path.isfile(p) and "__pycache__" not in p}
+    for r in sorted(refs | everything):
+        assert os.path.isfile(os.path.join(ROOT, r)), f"missing: {r}"
+        assert not r.endswith(".lock"), f"{r}: the GitHub save skips *.lock files"
+        assert _git("check-ignore", "-q", r).returncode != 0, f"{r} is git-ignored"
+    for f in (SW.LOCK86,):
+        txt = open(f).read()
+        assert txt.count("--hash=sha256:") >= 80 and "x86_64" in txt
