@@ -1,0 +1,108 @@
+{
+ "phase": "13b",
+ "engine": "PyneCore 6.12.1",
+ "intrabar_path": "TradingView emulator (open -> nearer extreme)",
+ "affected": {
+  "scripts": 137,
+  "trials": 548,
+  "of_scripts": 361,
+  "of_trials": 1444
+ },
+ "verdicts_can_only_get_worse": true,
+ "pass_risk": "none (no Part B trial passed)",
+ "rerun": "not re-run (root decision); 0-trial stop-first readout of the 4 archived near misses",
+ "default_from_now": "stop_first",
+ "ledger_total_unchanged": 3146,
+ "readout": {
+  "B_btfd_strategy_3min_qRwx46ZQ_1D_spot": {
+   "prior_verdict": "NEAR MISS",
+   "prior_fails": [
+    "DSR<0.95"
+   ],
+   "verdict": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "n": 33,
+   "avg": 5.572945134034361,
+   "pf": 12.566099111854939,
+   "mtm_dd": -3.1801074440843125,
+   "closed_dd": -3.1801074440843125,
+   "sr_month_old": 0.22953898431107214,
+   "sr_month_new": 0.2295389843110713,
+   "trades_changed_vs_tv": 3,
+   "tv_rerun_matches_archive": true,
+   "trades_old": 33,
+   "avg_old": 5.572945134034362,
+   "pf_old": 12.566099111854943
+  },
+  "B_btfd_strategy_3min_qRwx46ZQ_1D_fut": {
+   "prior_verdict": "NEAR MISS",
+   "prior_fails": [
+    "DSR<0.95"
+   ],
+   "verdict": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "n": 33,
+   "avg": 5.6925540431252735,
+   "pf": 13.056631616625767,
+   "mtm_dd": -3.116198444084317,
+   "closed_dd": -3.116198444084317,
+   "sr_month_old": 0.23460977261360105,
+   "sr_month_new": 0.23460977261360105,
+   "trades_changed_vs_tv": 3,
+   "tv_rerun_matches_archive": true,
+   "trades_old": 33,
+   "avg_old": 5.692554043125274,
+   "pf_old": 13.05663161662577
+  },
+  "B_supertrex_strategy_K3U9opwQ_240_spot": {
+   "prior_verdict": "NEAR MISS",
+   "prior_fails": [
+    "DSR<0.95"
+   ],
+   "verdict": "NEAR MISS",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95"
+   ],
+   "n": 402,
+   "avg": 9.1790390688051,
+   "pf": 2.906292239236974,
+   "mtm_dd": -39.5753767205538,
+   "closed_dd": -35.66808081582785,
+   "sr_month_old": 0.22596463723847743,
+   "sr_month_new": 0.22596463723847743,
+   "trades_changed_vs_tv": 0,
+   "tv_rerun_matches_archive": true,
+   "trades_old": 402,
+   "avg_old": 9.1790390688051,
+   "pf_old": 2.906292239236974
+  },
+  "B_supertrex_strategy_K3U9opwQ_240_fut": {
+   "prior_verdict": "NEAR MISS",
+   "prior_fails": [
+    "DSR<0.95"
+   ],
+   "verdict": "NEAR MISS",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95"
+   ],
+   "n": 402,
+   "avg": 8.909726183033968,
+   "pf": 2.8421412847212117,
+   "mtm_dd": -39.27979528103126,
+   "closed_dd": -35.65345446273629,
+   "sr_month_old": 0.2174542652656333,
+   "sr_month_new": 0.2174542652656333,
+   "trades_changed_vs_tv": 0,
+   "tv_rerun_matches_archive": true,
+   "trades_old": 402,
+   "avg_old": 8.909726183033968,
+   "pf_old": 2.8421412847212117
+  }
+ }
+}
