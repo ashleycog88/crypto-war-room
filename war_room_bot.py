@@ -61,6 +61,7 @@ SLICE_S, CMD_POLL_S = 5, 15  # between scans: answer commands in 5 s slices, rea
 CMD_WAIT_S = 2  # long main-thread waits (fetches, derivatives) are cut into slices this long to answer commands
 SCOUT_WORKFLOW, SCOUT_OVERDUE_S, SCOUT_CHECK_S = "scout.yml", 26 * 3600, 3600  # missed-daily-run backstop
 LIVE_RUN_STATES = ("in_progress", "queued", "pending", "waiting", "requested")
+IDEALAB_WORKFLOW, IDEALAB_STALE_S, IDEALAB_GAP_S, IDEALAB_CHECK_S = "idealab.yml", 7 * 3600, 6 * 3600, 1800  # cron backstop
 BG_JOIN_S = 0.5  # background network calls: wait this long, then carry on (the result is picked up later)
 CLOSED_CAP = 1000
 WATCHDOG_MAX_AGE_S = 7200
@@ -1889,6 +1890,54 @@ def scout_backstop(c, now):
         return False, f"check failed ({type(e).__name__})"
 
 
+def idealab_backstop(c, now, last_dispatch=0):
+    """GitHub's cron may never fire a new schedule: when idealab/health.json says the last good run is > 7 h old and
+    no run is going, start ONE Idea Lab run — at most one per 6 h (bot state + the workflow's own run list, so the
+    watchdog can use it statelessly). Strict: any failed check → no dispatch. Never raises.
+    -> (started, text, health or None)"""
+    health = None
+    try:
+        if now - last_dispatch < IDEALAB_GAP_S:
+            return False, "dispatched < 6 h ago", None
+        r = _http_get(c.idealab_url + "health.json", 10)
+        if r.status_code != 200:
+            return False, f"health check failed (HTTP {r.status_code})", None
+        health = r.json() or {}
+        if health.get("running") and now - int(health.get("updated") or 0) < IDEALAB_STALE_S:
+            return False, "a run is going", health
+        if now - int(health.get("last_ok") or 0) < IDEALAB_STALE_S:
+            return False, "not overdue", health
+        base = f"{c.gh_api}/repos/{c.gh_repo}/actions/workflows/{IDEALAB_WORKFLOW}"
+        for st in LIVE_RUN_STATES:
+            r = _gh_request("GET", f"{base}/runs", c.gh_token, params={"status": st, "per_page": 1})
+            if r.status_code != 200:
+                return False, f"check failed (HTTP {r.status_code})", health
+            if (r.json() or {}).get("total_count", 0) > 0:
+                return False, f"an Idea Lab run is {st}", health
+        r = _gh_request("GET", f"{base}/runs", c.gh_token, params={"per_page": 1})
+        if r.status_code != 200:
+            return False, f"check failed (HTTP {r.status_code})", health
+        runs = (r.json() or {}).get("workflow_runs") or []
+        newest = max((_gh_time(x.get("created_at")) for x in runs), default=0.0)
+        if now - newest < IDEALAB_GAP_S:
+            return False, "an Idea Lab run started < 6 h ago", health
+        r = _gh_request("POST", f"{base}/dispatches", c.gh_token, json_body={"ref": c.gh_ref or "main"})
+        if r.status_code in (200, 201, 204):
+            return True, "started a missed Idea Lab run", health
+        return False, f"dispatch failed (HTTP {r.status_code})", health
+    except Exception as e:
+        return False, f"check failed ({type(e).__name__})", health
+
+
+def idealab_next_due(now):
+    """Next cron slot ('23 */6 * * *', UTC)."""
+    d = datetime.fromtimestamp(now, timezone.utc).replace(minute=23, second=0, microsecond=0)
+    d = d.replace(hour=d.hour - d.hour % 6)
+    while d.timestamp() <= now:
+        d += timedelta(hours=6)
+    return d.timestamp()
+
+
 def idle_until(bot, until, sleep=None, clock=time.time):
     """Between scans: sleep in SLICE_S slices; after each, merge a finished Telegram read and answer its commands
     at once, and start the next read every CMD_POLL_S (fixes 1-4 minute /status replies)."""
@@ -2105,7 +2154,8 @@ class Bot:
             r = _http_get(self.cfg.idealab_url + "health.json", 10)
             if r.status_code == 200:
                 import gemini_cost as gc
-                gc.note_lab(self.ai.q.setdefault("usd", {}), gc.published(r.json(), now), now)
+                self.idealab_health = r.json()
+                gc.note_lab(self.ai.q.setdefault("usd", {}), gc.published(self.idealab_health, now), now)
         except Exception as e:
             log(f"Idea Lab fetch: {err_text(e)}")
         return cards
@@ -2429,7 +2479,7 @@ class Bot:
                 "ai_unclear": self.state["hour_stats"].get("ai_unclear", 0), "unavailable": self.unavailable,
                 "skipped": sorted(set(self.skipped) | self.pegged), "quiet": self.cfg.quiet, "fast_off": not self.cfg.fast_trades,
                 "extra": [self.healthcheck_line()] + self.privacy_lines() + recorder_warnings(self.recorder_status(now), now)
-                + self.scout_lines(now),
+                + self.scout_lines(now) + self.idealab_lines(now),
                 "chain": self.chain_text()}
 
     def maybe_heartbeat(self, now):
@@ -2782,6 +2832,46 @@ class Bot:
                                           daemon=True)
         self.sb_thread.start()
 
+    def maybe_idealab_backstop(self, now):
+        """Every 30 min, in the background: start a missed Idea Lab run (see idealab_backstop). A failed check or
+        dispatch records nothing, so the next check tries again."""
+        c = self.cfg
+        if c.dry_run or not (c.gh_token and c.gh_repo and c.idealab_url) or env_str("IDEALAB_BACKSTOP", "1") != "1":
+            return
+        if getattr(self, "il_thread", None) is not None:
+            if self.il_thread.is_alive():
+                return
+            self.il_thread = None
+            started, text, health = self.il_box.pop("res", (False, "no answer", None))
+            log(f"Idea Lab backstop: {text}")
+            if health is not None:
+                self.idealab_health = health
+            if started:
+                self.state["idealab_backstop"] = {"t": int(now)}
+        if now - getattr(self, "il_t", 0.0) < IDEALAB_CHECK_S:
+            return
+        self.il_t = now
+        rec = (self.state.get("idealab_backstop") or {}).get("t", 0)
+        box = self.il_box = {}
+        self.il_thread = threading.Thread(target=lambda: box.update(res=idealab_backstop(c, now, rec)),
+                                          name="idealab-backstop", daemon=True)
+        self.il_thread.start()
+
+    def idealab_lines(self, now):
+        h = getattr(self, "idealab_health", None)
+        if not self.cfg.idealab_url or h is None:
+            return []
+        last = int(h.get("last_ok") or 0)
+        age = f"last run {fmt_age(now - last)} ago" if last else "no good run yet"
+        started = (self.state.get("idealab_backstop") or {}).get("t", 0)
+        if h.get("running") and now - int(h.get("updated") or 0) < IDEALAB_STALE_S:
+            nxt = "running now"
+        elif now - last > IDEALAB_STALE_S:
+            nxt = "overdue" + (f" (started a missed run {fmt_age(now - started)} ago)" if now - started < IDEALAB_GAP_S else "")
+        else:
+            nxt = "next due in " + fmt_age(idealab_next_due(now) - now)
+        return [f"🧪 Idea Lab: {age} · {nxt}"]
+
     def answer_commands(self, now):
         """Phase 11 REQ-1110..1118: build replies on the main thread (local data only), send them in the background."""
         import commands
@@ -2924,6 +3014,7 @@ class Bot:
         self._safe("idea drop", self.maybe_idea_drop, now)
         self._safe("calendar", self.maybe_calendar, now)
         self._safe("scout backstop", self.maybe_scout_backstop, now)
+        self._safe("idea lab backstop", self.maybe_idealab_backstop, now)
         self._safe("dossiers", self.maybe_dossiers, time.time())
         self._safe("all-coin watch", self.maybe_allcoin, now)
         scan = list(dict.fromkeys(self.coins + [t["symbol"] for t in self.state["active_trades"]]))
@@ -3072,6 +3163,8 @@ def run_watchdog(cfg):
     now = time.time()
     revive = watchdog_revive(cfg, state, now)
     log(f"Watchdog revive: {revive}")
+    if cfg.gh_token and cfg.gh_repo and cfg.idealab_url and env_str("IDEALAB_BACKSTOP", "1") == "1":
+        log(f"Watchdog Idea Lab backstop: {idealab_backstop(cfg, now)[1]}")  # stateless: ≤ 1 run per 6 h via the run list
     msg = watchdog_message(state, now)
     if msg is not None and not alert_slot(now):
         log("Watchdog: bot looks down; the BOT DOWN alert waits for the 2-hourly slot (no alert spam every 30 min)")
