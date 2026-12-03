@@ -494,7 +494,7 @@ class _FakeSbx:
         return {"status": "blocked", "reason": "forbidden system call", "out": "", "dir": "/nonexistent/x"}
 
 
-def _selftest(monkeypatch, tmp_path, capsys, fake, pip_rc=0, pip_err="", fixture=None, py=None):
+def _selftest(monkeypatch, tmp_path, capsys, fake, pip_rc=0, pip_err="", fixture=None, py=None, lab_missing=()):
     import subprocess as sp
     monkeypatch.setitem(sys.modules, "sandbox13b", fake)
     for k in ("DATA_KEY", "LLM_API_KEY", "TELEGRAM_BOT_TOKEN"):
@@ -518,6 +518,7 @@ def _selftest(monkeypatch, tmp_path, capsys, fake, pip_rc=0, pip_err="", fixture
     monkeypatch.setattr(SW.subprocess, "run", fake_run)
     monkeypatch.setattr(SW, "pairs_from_lab", lambda: ["BTC"])
     monkeypatch.setattr(SW, "write_data", lambda sbx, pairs: None)
+    monkeypatch.setattr(SW, "lab_missing", lambda: list(lab_missing))
     monkeypatch.setattr(SW, "_sweep_fns", lambda S: (lambda c: "/tmp/fx", lambda d, f, cls, tf: fixture or {"status": "ok", "trades": [1]}))
     if py:
         monkeypatch.setattr(SW, "LOCK_PY", py)
@@ -535,11 +536,15 @@ def _selftest(monkeypatch, tmp_path, capsys, fake, pip_rc=0, pip_err="", fixture
 def test_selftest_all_green_prints_notices_and_a_summary_table(monkeypatch, tmp_path, capsys):
     rep, ok, out, cmds = _selftest(monkeypatch, tmp_path, capsys, _FakeSbx(tmp_path / "sbx"))
     assert ok and "::error" not in out and rep["trials_added"] == 0
-    for c in ("python", "container tools", "sandbox build", "netns", "lock wheels", "lock build tools",
-              "lock sdist builds", "lock local wheels", "lab data", "probe tcp", "probe see", "fixture"):
-        assert f"::notice title=selftest {c}::" in out, c
+    notes = [x for x in out.splitlines() if x.startswith("::notice")]
+    assert len(notes) <= 10  # GitHub shows at most 10 notices per step
+    for g in ("runner", "sandbox build", "netns", "lock", "lab data", "probes", "fixture"):
+        assert sum(x.startswith(f"::notice title=selftest {g}::") for x in notes) == 1, g
+    assert "::notice title=selftest probes::8/8 blocked: tcp, udp, dns, listen, unix, outside, write, see" in out
     summ = open(tmp_path / "summary.md").read()
     assert "| fixture | ✅ ok |" in summ and "| netns | ✅ ok | OFF" in summ
+    for c in ("python", "container tools", "lock wheels", "lock sdist builds", "probe tcp", "probe see"):
+        assert f"| {c} | ✅ ok |" in summ, c  # per-check detail stays in the step summary
     wheels = next(c for c in cmds if "--only-binary" in c and "wheels.txt" in " ".join(c))
     assert "--require-hashes" in wheels
     sd = next(c for c in cmds if "wheel" in c and "-w" in c)
@@ -548,7 +553,7 @@ def test_selftest_all_green_prints_notices_and_a_summary_table(monkeypatch, tmp_
     assert len([x for x in loc if x.endswith(".whl")]) == len(SW.SDIST_ONLY)
 
 
-@pytest.mark.parametrize("case", ["python", "build", "pip", "probe", "fixture", "unexpected"])
+@pytest.mark.parametrize("case", ["python", "build", "pip", "probe", "fixture", "unexpected", "labdata"])
 def test_every_selftest_failure_path_emits_an_error_annotation(monkeypatch, tmp_path, capsys, case):
     fake = _FakeSbx(tmp_path / "sbx", build_err=RuntimeError("/lib64/ld-linux-x86-64.so.2 is missing") if case == "build" else None,
                     leak={"tcp"} if case == "probe" else None)
@@ -561,13 +566,23 @@ def test_every_selftest_failure_path_emits_an_error_annotation(monkeypatch, tmp_
         kw["fixture"] = {"status": "error", "reason": "No data found. Terminating."}
     if case == "unexpected":
         monkeypatch.setattr(SW, "probes", lambda S: 1 / 0)
+    if case == "labdata":
+        kw["lab_missing"] = ["backtest_data/swing_v1/bn", "backtest_data/swing_v1/sets.json"]
     rep, ok, out, _ = _selftest(monkeypatch, tmp_path, capsys, fake, **kw)
     assert not ok and "::error title=selftest " in out
-    want = {"python": "::error title=selftest python::", "build": "::error title=selftest sandbox build::RuntimeError",
-            "pip": "::error title=selftest lock wheels::pip exit 1: ERROR: No matching distribution found for py_find_1st==1.1.7",
-            "probe": "::error title=selftest probe tcp::TCP connect: NOT blocked",
-            "fixture": "::error title=selftest fixture::", "unexpected": "::error title=selftest selftest::unexpected ZeroDivisionError"}
-    assert want[case] in out
+    want = {"python": "::error title=selftest runner::python: CPython",
+            "build": "::error title=selftest sandbox build::RuntimeError",
+            "pip": "::error title=selftest lock::lock wheels: pip exit 1: ERROR: No matching distribution found for py_find_1st==1.1.7",
+            "probe": "::error title=selftest probes::7/8 blocked: udp, dns, listen, unix, outside, write, see · NOT blocked: tcp",
+            "fixture": "::error title=selftest fixture::", "unexpected": "::error title=selftest selftest::unexpected ZeroDivisionError",
+            "labdata": "::error title=selftest lab data::missing backtest_data/swing_v1/bn, backtest_data/swing_v1/sets.json"}
+    assert want[case] in out, [x for x in out.splitlines() if x.startswith("::")]
+    lines = out.splitlines()
+    assert sum(x.startswith("::error") for x in lines) <= 10 and sum(x.startswith("::notice") for x in lines) <= 10
+    if case in ("python", "pip", "labdata", "build"):
+        fx = next(x for x in lines if x.startswith("::") and "title=selftest fixture::" in x)
+        need = {"python": "runner", "pip": "lock", "labdata": "lab data", "build": "sandbox build"}[case]
+        assert "sandbox or lock not ready" not in fx and f"missing prerequisite: {need}" in fx
     assert "❌ FAIL" in open(tmp_path / "summary.md").read()
 
 
@@ -589,3 +604,31 @@ def test_artifact_actions_are_node24_releases_pinned_by_sha():
     downs = re.findall(r"actions/download-artifact@([0-9a-f]{40}) # v(\d+)", txt)
     assert ups and downs and all(int(v) >= 7 for _, v in ups) and all(int(v) >= 8 for _, v in downs)
     assert "ea165f8d65b6e75b540449e92b4886f43607fa02" not in txt and "d3f86a106a0bac45b974a628896c90dbdf5c8093" not in txt
+
+
+def test_sweep_reads_the_lab_data_layout_that_the_cache_and_ensure_provide():
+    """Run #4: the run job looked for backtest_data/swing_v1/bn and it wasn't there. sweeprun must read exactly the
+    layout that `scout_data.py ensure` builds and the scout's lab-data cache holds — and the container job must be able
+    to restore that cache (zstd, same paths + key) and fall back to ensure on a miss."""
+    import swing_data as sd
+    sc = wf("scout.yml")
+    saved = next(st for j in sc["jobs"].values() for st in j["steps"] if "actions/cache" in st.get("uses", ""))["with"]
+    paths = [x.strip() for x in saved["path"].strip().splitlines()]
+    for p in SW.lab_needs():
+        rel = os.path.relpath(p, ROOT)
+        assert any(rel == q or rel.startswith(q.rstrip("/") + "/") for q in paths), rel
+    assert os.path.relpath(sd.DIR, ROOT) in paths
+    w = wf("sweeprun.yml")
+    for job in ("run", "store"):
+        steps = w["jobs"][job]["steps"]
+        ci = next(i for i, st in enumerate(steps) if "actions/cache/restore" in st.get("uses", ""))
+        assert [x.strip() for x in steps[ci]["with"]["path"].strip().splitlines()] == paths
+        assert steps[ci]["with"]["key"] == saved["key"]
+        ens = next(i for i, st in enumerate(steps) if st.get("run") == "python scout_data.py ensure")
+        assert ens > ci and steps[ens]["env"]["LAB_END"] == "${{ steps.lab.outputs.end }}"
+        use = next(i for i, st in enumerate(steps) if "sweeprun.py" in st.get("run", ""))
+        assert ens < use
+    run = w["jobs"]["run"]["steps"]
+    z = next(i for i, st in enumerate(run) if "zstd" in st.get("run", ""))
+    assert z < next(i for i, st in enumerate(run) if "actions/cache/restore" in st.get("uses", ""))
+    assert any(st.get("env", {}).get("LAB_CACHE_HIT") == "${{ steps.labcache.outputs.cache-hit }}" for st in run)

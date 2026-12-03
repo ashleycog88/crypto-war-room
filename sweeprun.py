@@ -205,35 +205,81 @@ def probes(S):
     return out
 
 
+GROUP = {"no secrets": "runner", "python": "runner", "container tools": "runner", "lock wheels": "lock",
+         "lock build tools": "lock", "lock sdist builds": "lock", "lock local wheels": "lock", "lock install": "lock"}
+
+
 class Checks:
-    """Public, self-diagnosing results: one GitHub annotation per check + a step-summary table. Never prints env values."""
+    """Public, self-diagnosing results. Every check goes to the log and the $GITHUB_STEP_SUMMARY table; flush() prints
+    ONE GitHub annotation per group (runner, sandbox build, netns, lock, lab data, probes, fixture) so GitHub's cap of
+    10 notices / 10 errors per step never drops one. Never prints env values."""
+    MAX = 10
 
     def __init__(self, gha=None):
         self.rows, self.gha = [], (os.environ.get("GITHUB_ACTIONS") == "true") if gha is None else gha
 
     @staticmethod
     def _esc(t):
-        t = " ".join(str(t).split())[:400]
+        t = " ".join(str(t).split())[:600]
         return t.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
     def add(self, check, ok, msg):
-        self.rows.append((check, bool(ok), " ".join(str(msg).split())[:400]))
-        line = f"::{'notice' if ok else 'error'} title=selftest {check}::{self._esc(msg)}"
-        print(line if self.gha else f"[{'ok' if ok else 'FAIL'}] {check}: {msg}", flush=True)
+        g = "probes" if check.startswith("probe ") else GROUP.get(check, check)
+        self.rows.append((check, bool(ok), " ".join(str(msg).split())[:400], g))
+        print(f"[{'ok' if ok else 'FAIL'}] {check}: {msg}", flush=True)
         return bool(ok)
+
+    def failed(self, group):
+        rs = [r for r in self.rows if r[3] == group]
+        return not rs or any(not r[1] for r in rs)
 
     @property
     def ok(self):
         return bool(self.rows) and all(r[1] for r in self.rows)
 
-    def summary(self):
-        out = ["| check | result | detail |", "|---|---|---|"] + [
-            f"| {c} | {'✅ ok' if o else '❌ FAIL'} | {m.replace('|', '/')} |" for c, o, m in self.rows]
+    def annotations(self):
+        groups = {}
+        for r in self.rows:
+            groups.setdefault(r[3], []).append(r)
+        out = []
+        for g, rs in groups.items():
+            bad = [r for r in rs if not r[1]]
+            short = lambda r: r[0].replace("probe ", "") if g == "probes" else r[0]
+            if g == "probes":
+                msg = (f"{len(rs) - len(bad)}/{len(rs)} blocked: " + ", ".join(short(r) for r in rs if r[1])
+                       + ("" if not bad else " · NOT blocked: " + ", ".join(short(r) for r in bad)))
+            elif len(rs) == 1 and rs[0][0] == g:
+                msg = rs[0][2]
+            else:
+                msg = "; ".join(f"{short(r)}: {r[2]}" for r in (bad or rs))
+            out.append(("error" if bad else "notice", g, msg))
+        errs = [x for x in out if x[0] == "error"][:self.MAX]
+        notes = [x for x in out if x[0] == "notice"][:self.MAX]
+        return errs + notes
+
+    def flush(self):
+        lines = [f"::{lvl} title=selftest {g}::{self._esc(m)}" for lvl, g, m in self.annotations()]
+        if self.gha:
+            print("\n".join(lines), flush=True)
+        table = ["| check | result | detail |", "|---|---|---|"] + [
+            f"| {c} | {'✅ ok' if o else '❌ FAIL'} | {m.replace('|', '/')} |" for c, o, m, _ in self.rows]
         f = os.environ.get("GITHUB_STEP_SUMMARY")
         if f:
             with open(f, "a") as fh:
-                fh.write("### Sweep-run isolation self-test\n\n" + "\n".join(out) + "\n")
-        return out
+                fh.write("### Sweep-run isolation self-test\n\n" + "\n".join(table) + "\n")
+        return lines
+
+    summary = flush
+
+
+def lab_needs():
+    """What pairs_from_lab reads (swing_lab.load_universe): the layout scout_data ensure builds and the lab-data cache holds."""
+    import swing_data as sd
+    return [os.path.join(sd.DIR, "bn"), sd.sets_file()]
+
+
+def lab_missing():
+    return [os.path.relpath(p, ROOT) for p in lab_needs() if not os.path.exists(p)]
 
 
 SDIST_ONLY = ("py_find_1st", "sdnotify", "ta")  # PyPI has no wheels for these pins: built in-job from hash-pinned sdists
@@ -326,15 +372,23 @@ def _prepare(ck=None):
             lock_ok = ck.add("lock install", False, f"{type(e).__name__}: {_first_error(getattr(e, 'stderr', '') or str(e))}")
         if lock_ok:
             open(os.path.join(dst, ".ok"), "w").close()
-    if lock_ok:
-        try:
-            shutil.copy(os.path.join(ROOT, "sandbox13b_files", "ft_driver.py"), os.path.join(S.SBX, "opt", "ft_driver.py"))
-            pairs = pairs_from_lab()
-            write_data(S.SBX, pairs)
-            ck.add("lab data", True, f"{len(pairs)} pairs of 4h bars written read-only into the sandbox")
-        except Exception as e:
-            lock_ok = ck.add("lab data", False, f"{type(e).__name__}: {e}")
-    return S, lock_ok, netns
+    miss = lab_missing()
+    hit = os.environ.get("LAB_CACHE_HIT", "?")
+    if miss:
+        ck.add("lab data", False, f"missing {', '.join(miss)} (lab-data cache-hit={hit}; the 'Lab data' ensure step "
+                                  "should have built it)")
+        return S, False, netns
+    if not lock_ok:
+        ck.add("lab data", True, f"present (cache-hit={hit}); not written into the sandbox: lock not ready")
+        return S, False, netns
+    try:
+        shutil.copy(os.path.join(ROOT, "sandbox13b_files", "ft_driver.py"), os.path.join(S.SBX, "opt", "ft_driver.py"))
+        pairs = pairs_from_lab()
+        write_data(S.SBX, pairs)
+        ck.add("lab data", True, f"{len(pairs)} pairs of 4h bars written read-only into the sandbox (cache-hit={hit})")
+    except Exception as e:
+        return S, ck.add("lab data", False, f"{type(e).__name__}: {e}"), netns
+    return S, True, netns
 
 
 def _sweep_fns(S):
@@ -368,9 +422,14 @@ def _sweep_fns(S):
 
 
 def job_run(qdir, out_dir):
-    S, lock_ok, _ = _prepare()
-    if not lock_ok:
-        raise SystemExit("sandbox / ft2025 lock not ready (see the annotations): no candidate runs")
+    ck = Checks()
+    try:
+        S, ready, _ = _prepare(ck)
+    finally:
+        ck.flush()
+    if not ready:
+        raise SystemExit("not ready: " + ", ".join(g for g in ("runner", "sandbox build", "lock", "lab data") if ck.failed(g))
+                         + " (see the annotations): no candidate runs")
     q = json.load(open(os.path.join(qdir, "queue.json")))
     pub = open(os.path.join(qdir, "seal_pub.hex")).read().strip()
     clone, srun = _sweep_fns(S)
@@ -457,11 +516,11 @@ def job_selftest(ck=None):
     """Isolation proof on the runner: python, tools, sandbox build, netns, lock install, escape probes, one pinned
     fixture run. Nothing is kept or uploaded and 0 trials are counted (no ledger is opened here)."""
     ck = ck or Checks()
-    fx = {"status": "not run", "reason": "sandbox or lock not ready"}
+    fx = None
     pr = {}
     try:
         S, lock_ok, netns = _prepare(ck)
-        if any(c == "sandbox build" and o for c, o, _ in ck.rows):
+        if not ck.failed("sandbox build"):
             pr = probes(S)
             for w, ok in pr.items():
                 ck.add(f"probe {w}", ok, f"{PROBE_WHAT[w]}: " + ("blocked" if ok else "NOT blocked"))
@@ -469,16 +528,21 @@ def job_selftest(ck=None):
             clone, srun = _sweep_fns(S)
             d = clone(SELFTEST)
             fx = srun(d, SELFTEST["only"], "AverageStrategy", "4h") if d else {"status": "error", "reason": "clone failed"}
+        if fx is None:
+            need = [g for g in ("runner", "sandbox build", "lock", "lab data") if ck.failed(g)]
+            fx = {"status": "not run", "reason": "missing prerequisite: " + ", ".join(need)}
         ck.add("fixture", fx.get("status") == "ok", f"{SELFTEST['repo']}@{SELFTEST['sha'][:8]} AverageStrategy 4h: "
                f"{fx.get('status')} {str(fx.get('reason') or '')[:200]} · {len(fx.get('trades') or [])} trades (discarded)")
     except SystemExit:
+        ck.flush()
         raise
     except Exception as e:
         ck.add("selftest", False, f"unexpected {type(e).__name__}: {e}")
+    fx = fx or {}
     rep = {"netns": bool(getattr(sys.modules.get("sandbox13b"), "NETNS", False)), "checks": ck.rows,
            "probes_blocked": pr, "all_probes_blocked": bool(pr) and all(pr.values()),
            "fixture": {"status": fx.get("status"), "trades": len(fx.get("trades") or [])}, "trials_added": 0}
-    ck.summary()
+    ck.flush()
     log("SELFTEST " + ("PASSED" if ck.ok else "FAILED") + " — results discarded, 0 trials")
     return rep, ck.ok
 
