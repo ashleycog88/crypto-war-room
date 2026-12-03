@@ -15,6 +15,8 @@ if mode == "convert":
 elif mode == "batch":
     import json
     src, jobs = sys.argv[2], sys.argv[3:]
+    broker = "tv" if jobs[:1] == ["--broker=tv"] else "stop_first"  # default: conservative stop-first brackets
+    jobs = [j for j in jobs if not j.startswith("--broker=")]
     shutil.copy(src, "workdir/scripts/")
     if os.path.isdir("/code/pynecore-strategies/scripts/lib"):
         shutil.copytree("/code/pynecore-strategies/scripts/lib", "workdir/scripts/lib", dirs_exist_ok=True)
@@ -27,6 +29,10 @@ elif mode == "batch":
     # spawn uses pipes only, so hide forkserver before pynecore picks its start method
     multiprocessing.get_all_start_methods = lambda: [m for m in _starts() if m != "forkserver"]
     from pynecore.cli import app as APP
+    if broker == "stop_first":
+        import pyne_stopfirst
+        pyne_stopfirst.apply()
+    open("res/_broker.txt", "w").write(broker)
     log = {}
     running = {}  # pid -> (key, t0)
 

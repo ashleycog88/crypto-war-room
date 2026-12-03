@@ -1,8 +1,10 @@
 """Phase 13c: PASS v3 (MTM drawdown), the 🧪 Idea Lab and the sweep-run workflow (fixtures and fakes only)."""
+import glob
 import json
 import os
 import re
 import sys
+import time
 
 import numpy as np
 import pytest
@@ -632,3 +634,92 @@ def test_sweep_reads_the_lab_data_layout_that_the_cache_and_ensure_provide():
     z = next(i for i, st in enumerate(run) if "zstd" in st.get("run", ""))
     assert z < next(i for i, st in enumerate(run) if "actions/cache/restore" in st.get("uses", ""))
     assert any(st.get("env", {}).get("LAB_CACHE_HIT") == "${{ steps.labcache.outputs.cache-hit }}" for st in run)
+
+
+# ---------------------------------------------------------------- audit item 4: PyneCore stop-first brackets
+def test_stop_first_path_visits_the_adverse_extreme_first():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pyne_stopfirst", os.path.join(ROOT, "sandbox13b_files", "pyne_stopfirst.py"))
+    PS = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(PS)
+    bar = dict(o=100.0, h=101.0, l=90.0)  # high is nearer the open: TradingView path goes open -> HIGH first
+    mk = lambda size: type("P", (), dict(bar, size=size))()
+    assert PS.stop_first_path(mk(0)) is True  # flat: TradingView path unchanged
+    assert PS.stop_first_path(mk(1.0)) is False  # long: open -> LOW first -> the stop below fills before the target
+    assert PS.stop_first_path(mk(-1.0)) is True  # short: open -> HIGH first -> the stop above fills first
+
+
+def test_stop_first_patch_rewrites_exactly_the_audited_line_or_refuses(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pyne_stopfirst", os.path.join(ROOT, "sandbox13b_files", "pyne_stopfirst.py"))
+    PS = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(PS)
+    good = ("class SimPosition:\n    size = 1.0\n    o, h, l = 100.0, 101.0, 90.0\n"
+            "    def process_orders(self, coof=False):\n        ohlc = self.h - self.o < self.o - self.l\n        return ohlc\n")
+    for name, src in (("fake_pyne_ok", good), ("fake_pyne_bad", good.replace("self.h - self.o", "self.h-self.o"))):
+        (tmp_path / f"{name}.py").write_text(src)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    import fake_pyne_ok
+    import fake_pyne_bad
+    assert fake_pyne_ok.SimPosition().process_orders() is True  # TradingView: high first
+    PS.apply(fake_pyne_ok)
+    assert fake_pyne_ok.SimPosition().process_orders() is False  # long: low (stop) first
+    with pytest.raises(RuntimeError, match="refusing"):
+        PS.apply(fake_pyne_bad)
+    drv = open(os.path.join(ROOT, "sandbox13b_files", "p13b_driver.py")).read()
+    assert 'broker = "tv" if jobs[:1] == ["--broker=tv"] else "stop_first"' in drv and "pyne_stopfirst.apply()" in drv
+
+
+SF_SCRIPT = "/sbx/root/code/pynecore-strategies/scripts/strategy_btfd_strategy_3min_qRwx46ZQ.py"
+
+
+@pytest.mark.skipif(not (os.geteuid() == 0 and os.path.exists(SF_SCRIPT) and os.path.exists("/sbx/root/data/ohlcv/BTC_1D.ohlcv")),
+                    reason="needs root and the built lab sandbox with the 13b scripts + data")
+def test_single_bar_with_stop_and_target_fills_the_stop_in_the_real_sandbox():
+    """BTC 2020-03-14 daily bar: btfd's bracket has both its stop and its targets inside the bar. TradingView path:
+    three target exits ~5,595–5,614; stop-first: all three legs at the stop 5,336.05."""
+    import shutil as sh
+    import sandbox13b as S
+    import phase13b_lab as B
+    got = {}
+    for broker in ("stop_first", "tv"):
+        r = S.run(f"sf_test_{broker}", ["/opt/venv/bin/python", "/opt/p13b_driver.py", "batch",
+                                        "/code/pynecore-strategies/scripts/strategy_btfd_strategy_3min_qRwx46ZQ.py",
+                                        *(["--broker=tv"] if broker == "tv" else []), "BTC_1D|2019-05-01|2020-05-01"],
+                  cpu_s=600, mem_mb=1500, wall_s=600)
+        try:
+            assert r["status"] == "ok", r
+            assert open(os.path.join(r["dir"], "res", "_broker.txt")).read() == broker
+            f = glob.glob(os.path.join(r["dir"], "res", "BTC_1D.csv*"))[0]
+            got[broker] = [t for t in B.pyne_trades(f, "BTC") if time.strftime("%Y-%m-%d", time.gmtime(t[2] / 1000)) == "2020-03-14"]
+        finally:
+            sh.rmtree(r["dir"], ignore_errors=True)
+    # the trade entered at 5,576.05 on that bar has its stop (5,336.05) and its 3 targets (5,595–5,614) inside the bar
+    same_bar = {k: [round(t[5], 2) for t in v if round(t[4], 2) == 5576.05] for k, v in got.items()}
+    assert same_bar["stop_first"] == [5336.05] * 3
+    assert len(same_bar["tv"]) == 3 and min(same_bar["tv"]) > 5590
+
+
+NOTE = os.path.join(ROOT, "lab_meta", "phase13b_pyne_broker.json")
+
+
+@pytest.mark.skipif(not os.path.exists(NOTE), reason="the stop-first readout has not been run")
+def test_stop_first_readout_is_zero_trials_and_the_ledger_is_unchanged():
+    import subprocess as sp
+    note = json.load(open(NOTE))
+    assert note["affected"] == {"scripts": 137, "trials": 548, "of_scripts": 361, "of_trials": 1444}
+    assert note["verdicts_can_only_get_worse"] and note["default_from_now"] == "stop_first"
+    led13c = json.load(open(os.path.join(ROOT, "lab_meta", "phase13c_trials.json")))
+    led13b = json.load(open(os.path.join(ROOT, "lab_meta", "phase13b_trials.json")))
+    assert note["ledger_total_unchanged"] == led13c["total"] == 3146 and led13b["total"] == 3094
+    if os.path.isdir(os.path.join(ROOT, ".git")):
+        for f in ("lab_meta/phase13b_trials.json", "lab_meta/phase13c_trials.json"):
+            assert sp.run(["git", "-C", ROOT, "diff", "--quiet", "--", f]).returncode == 0, f"{f} changed"
+    assert set(note["readout"]) == {"B_btfd_strategy_3min_qRwx46ZQ_1D_spot", "B_btfd_strategy_3min_qRwx46ZQ_1D_fut",
+                                    "B_supertrex_strategy_K3U9opwQ_240_spot", "B_supertrex_strategy_K3U9opwQ_240_fut"}
+    for k, v in note["readout"].items():
+        assert v["tv_rerun_matches_archive"] and v["verdict"] in ("NEAR MISS", "REJECTED") and "DSR<0.95" in v["fails"]
+        m = json.load(open(os.path.join(ROOT, "backtest_data", "near_misses", k, "meta.json")))
+        assert m["stop_first"]["readout_trials"] == 0 and m["prior_verdict"] == "NEAR MISS"
+        assert m["stop_first"]["label"] in ("changed under stop-first", "unchanged under stop-first")
+        assert "mtm_drawdown_pct" in m and "pass_v3" in m and m["pass_v3"] is False
