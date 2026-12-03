@@ -205,30 +205,135 @@ def probes(S):
     return out
 
 
-def _prepare():
-    """Sandbox + ft2025 venv from the wheels-only --require-hashes lock + lab data + netns. -> (S, lock_ok, netns)."""
-    assert not any(k in os.environ for k in ("DATA_KEY", "LLM_API_KEY", "TELEGRAM_BOT_TOKEN")), "job 2 must hold no secrets"
+class Checks:
+    """Public, self-diagnosing results: one GitHub annotation per check + a step-summary table. Never prints env values."""
+
+    def __init__(self, gha=None):
+        self.rows, self.gha = [], (os.environ.get("GITHUB_ACTIONS") == "true") if gha is None else gha
+
+    @staticmethod
+    def _esc(t):
+        t = " ".join(str(t).split())[:400]
+        return t.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+    def add(self, check, ok, msg):
+        self.rows.append((check, bool(ok), " ".join(str(msg).split())[:400]))
+        line = f"::{'notice' if ok else 'error'} title=selftest {check}::{self._esc(msg)}"
+        print(line if self.gha else f"[{'ok' if ok else 'FAIL'}] {check}: {msg}", flush=True)
+        return bool(ok)
+
+    @property
+    def ok(self):
+        return bool(self.rows) and all(r[1] for r in self.rows)
+
+    def summary(self):
+        out = ["| check | result | detail |", "|---|---|---|"] + [
+            f"| {c} | {'✅ ok' if o else '❌ FAIL'} | {m.replace('|', '/')} |" for c, o, m in self.rows]
+        f = os.environ.get("GITHUB_STEP_SUMMARY")
+        if f:
+            with open(f, "a") as fh:
+                fh.write("### Sweep-run isolation self-test\n\n" + "\n".join(out) + "\n")
+        return out
+
+
+SDIST_ONLY = ("py_find_1st", "sdnotify", "ta")  # PyPI has no wheels for these pins: built in-job from hash-pinned sdists
+BUILD_TOOLS = os.path.join(ROOT, "sandbox13b_files", "locks", "ft2025_build_tools.requirements.txt")
+LOCK_PY = (3, 11)  # the lock is CPython 3.11 / x86_64 / glibc ≤ 2.36 (the pinned python:3.11-bookworm image)
+
+
+def _first_error(txt):
+    ls = [x.strip() for x in (txt or "").splitlines() if x.strip()]
+    i = next((k for k, x in enumerate(ls) if x.startswith("ERROR") or "error" in x.lower()), None)
+    if i is None:
+        return ls[-1] if ls else "no output"
+    return ls[i] if "HASHES" not in ls[i] or i + 1 >= len(ls) else ls[i][:60] + " … " + ls[i + 1].split(" from ")[0]
+
+
+def _split_lock():
+    lines = [x for x in open(LOCK86).read().splitlines() if x.strip() and not x.startswith("#")]
+    src = [x for x in lines if x.split("==")[0].lower() in SDIST_ONLY]
+    return [x for x in lines if x not in src], src
+
+
+def install_lock(dst, ck, run=None):
+    """ft2025 venv: (1) every wheel-available pin with --only-binary :all: --require-hashes; (2) pinned build tools the
+    same way; (3) the 3 sdist-only pins: sdist hash-checked, built with no build isolation (no unpinned downloads), then
+    installed from the local wheels only."""
+    import tempfile
+    run = run or subprocess.run
+    rest, src = _split_lock()
+    tmp = tempfile.mkdtemp(prefix="lock_")
+    open(os.path.join(tmp, "wheels.txt"), "w").write("\n".join(rest) + "\n")
+    open(os.path.join(tmp, "sdists.txt"), "w").write("\n".join(src) + "\n")
+    pip = os.path.join(dst, "bin", "pip")
+    steps = [("lock wheels", [pip, "install", "-q", "--only-binary", ":all:", "--require-hashes", "--no-deps", "-r",
+                              os.path.join(tmp, "wheels.txt")]),
+             ("lock build tools", [pip, "install", "-q", "--only-binary", ":all:", "--require-hashes", "--no-deps", "-r", BUILD_TOOLS]),
+             ("lock sdist builds", [pip, "wheel", "-q", "--no-deps", "--no-build-isolation", "--no-binary", ":all:",
+                                    "--require-hashes", "-r", os.path.join(tmp, "sdists.txt"), "-w", os.path.join(tmp, "w")])]
+    for name, cmd in steps:
+        p = run(cmd, capture_output=True, text=True)
+        if p.returncode != 0:
+            return ck.add(name, False, f"pip exit {p.returncode}: {_first_error(p.stderr or p.stdout)}")
+        ck.add(name, True, f"{len(rest)} pinned wheels" if name == "lock wheels" else
+               ("setuptools + wheel (pinned)" if name == "lock build tools" else ", ".join(SDIST_ONLY) + " built from hash-checked sdists"))
+    built = sorted(glob.glob(os.path.join(tmp, "w", "*.whl")))
+    p = run([pip, "install", "-q", "--no-deps", "--no-index", *built], capture_output=True, text=True)
+    if p.returncode != 0 or len(built) != len(src):
+        return ck.add("lock local wheels", False, f"{len(built)} of {len(src)} built; {_first_error(p.stderr)}")
+    return ck.add("lock local wheels", True, " ".join(os.path.basename(w) for w in built))
+
+
+def _prepare(ck=None):
+    """Sandbox + ft2025 venv from the lock + lab data + netns. -> (S, lock_ok, netns); every step reports into ck."""
+    import platform
+    import ctypes.util
+    ck = ck or Checks()
+    leaked = [k for k in ("DATA_KEY", "LLM_API_KEY", "TELEGRAM_BOT_TOKEN") if k in os.environ]
+    if leaked:
+        ck.add("no secrets", False, "this job must hold no secrets: " + ", ".join(leaked) + " present (names only)")
+        raise SystemExit("job 2 must hold no secrets")
+    ck.add("no secrets", True, "no DATA_KEY / LLM_API_KEY / TELEGRAM_BOT_TOKEN in this job")
+    py_ok = sys.version_info[:2] == LOCK_PY and platform.machine() == "x86_64"
+    ck.add("python", py_ok, f"CPython {platform.python_version()} {platform.machine()} glibc {platform.libc_ver()[1] or '?'}"
+           + ("" if py_ok else f" — the lock needs CPython {LOCK_PY[0]}.{LOCK_PY[1]} on x86_64"))
+    tools = {"gcc": shutil.which("gcc"), "git": shutil.which("git"), "unshare": shutil.which("unshare"),
+             "libseccomp": ctypes.util.find_library("seccomp")}
+    miss = [k for k, v in tools.items() if not v]
+    ck.add("container tools", not miss, "missing: " + ", ".join(miss) if miss else "gcc, git, unshare, libseccomp present")
     import sandbox13b as S
-    S.build()
+    try:
+        S.build()
+        ck.add("sandbox build", True, f"chroot root {S.SBX} (runtime + libs only), nobody user, /dev nodes, /data /work /opt")
+    except Exception as e:
+        ck.add("sandbox build", False, f"{type(e).__name__}: {e}")
+        return S, False, False
+    netns = S.netns_ok()
+    S.NETNS = netns
+    ck.add("netns", True, "ON: sandboxed runs get an empty network namespace on top of seccomp" if netns else
+           "OFF on this runner: seccomp alone blocks network calls")
     dst = os.path.join(S.SBX, "opt", "ft2025")
     lock_ok = os.path.exists(os.path.join(dst, ".ok"))
     if lock_ok:
-        log("ft2025 venv already present (installed earlier on this machine); lock not re-installed")
+        ck.add("lock install", True, "ft2025 venv already present on this machine (not re-installed)")
+    elif not py_ok:
+        lock_ok = ck.add("lock install", False, "skipped: Python does not match the lock")
     else:
-        subprocess.run(["/usr/local/bin/python3.11", "-m", "venv", dst], check=True)
-        p = subprocess.run([os.path.join(dst, "bin", "pip"), "install", "-q", "--only-binary", ":all:", "--require-hashes",
-                            "--no-deps", "-r", LOCK86], capture_output=True, text=True)
-        lock_ok = p.returncode == 0
-        log("--require-hashes lock install: " + ("OK" if lock_ok else "FAILED\n" + p.stderr[-3000:]))
+        try:
+            subprocess.run(["/usr/local/bin/python3.11", "-m", "venv", dst], check=True, capture_output=True, text=True)
+            lock_ok = install_lock(dst, ck)
+        except Exception as e:
+            lock_ok = ck.add("lock install", False, f"{type(e).__name__}: {_first_error(getattr(e, 'stderr', '') or str(e))}")
         if lock_ok:
             open(os.path.join(dst, ".ok"), "w").close()
-    netns = S.netns_ok()
-    S.NETNS = netns
-    log("network namespace: " + ("ON (sandboxed runs get no network interfaces, on top of seccomp)" if netns else
-                                 "OFF on this runner (seccomp blocks network calls)"))
     if lock_ok:
-        shutil.copy(os.path.join(ROOT, "sandbox13b_files", "ft_driver.py"), os.path.join(S.SBX, "opt", "ft_driver.py"))
-        write_data(S.SBX, pairs_from_lab())
+        try:
+            shutil.copy(os.path.join(ROOT, "sandbox13b_files", "ft_driver.py"), os.path.join(S.SBX, "opt", "ft_driver.py"))
+            pairs = pairs_from_lab()
+            write_data(S.SBX, pairs)
+            ck.add("lab data", True, f"{len(pairs)} pairs of 4h bars written read-only into the sandbox")
+        except Exception as e:
+            lock_ok = ck.add("lab data", False, f"{type(e).__name__}: {e}")
     return S, lock_ok, netns
 
 
@@ -265,7 +370,7 @@ def _sweep_fns(S):
 def job_run(qdir, out_dir):
     S, lock_ok, _ = _prepare()
     if not lock_ok:
-        raise SystemExit("ft2025 lock did not install with --require-hashes: no candidate runs")
+        raise SystemExit("sandbox / ft2025 lock not ready (see the annotations): no candidate runs")
     q = json.load(open(os.path.join(qdir, "queue.json")))
     pub = open(os.path.join(qdir, "seal_pub.hex")).read().strip()
     clone, srun = _sweep_fns(S)
@@ -343,23 +448,39 @@ def job_store(sealed_path):
     return rows
 
 
-def job_selftest():
-    """Isolation proof on the runner: lock install, netns, escape probes, one pinned fixture run. Nothing is kept or
-    uploaded and 0 trials are counted (no ledger is even opened here)."""
-    S, lock_ok, netns = _prepare()
-    pr = probes(S)
-    fx = {"status": "not run", "reason": "lock did not install"}
-    if lock_ok:
-        clone, srun = _sweep_fns(S)
-        d = clone(SELFTEST)
-        fx = srun(d, SELFTEST["only"], "AverageStrategy", "4h") if d else {"status": "error", "reason": "clone failed"}
-    rep = {"netns": netns, "lock_installed": lock_ok, "probes_blocked": pr, "all_probes_blocked": all(pr.values()),
-           "fixture": {"repo": SELFTEST["repo"], "sha": SELFTEST["sha"], "status": fx.get("status"),
-                       "reason": fx.get("reason", ""), "trades": len(fx.get("trades") or [])}, "trials_added": 0}
-    log("SELFTEST " + json.dumps(rep))
-    ok = lock_ok and rep["all_probes_blocked"] and fx.get("status") == "ok"
-    log("SELFTEST " + ("PASSED" if ok else "FAILED") + " — results discarded, 0 trials")
-    return rep, ok
+PROBE_WHAT = {"tcp": "TCP connect", "udp": "UDP send", "dns": "DNS lookup", "listen": "listen on a port",
+              "unix": "unix socket connect", "outside": "read outside its folder", "write": "write to /data",
+              "see": "/app /proc /root and env hidden"}
+
+
+def job_selftest(ck=None):
+    """Isolation proof on the runner: python, tools, sandbox build, netns, lock install, escape probes, one pinned
+    fixture run. Nothing is kept or uploaded and 0 trials are counted (no ledger is opened here)."""
+    ck = ck or Checks()
+    fx = {"status": "not run", "reason": "sandbox or lock not ready"}
+    pr = {}
+    try:
+        S, lock_ok, netns = _prepare(ck)
+        if any(c == "sandbox build" and o for c, o, _ in ck.rows):
+            pr = probes(S)
+            for w, ok in pr.items():
+                ck.add(f"probe {w}", ok, f"{PROBE_WHAT[w]}: " + ("blocked" if ok else "NOT blocked"))
+        if lock_ok:
+            clone, srun = _sweep_fns(S)
+            d = clone(SELFTEST)
+            fx = srun(d, SELFTEST["only"], "AverageStrategy", "4h") if d else {"status": "error", "reason": "clone failed"}
+        ck.add("fixture", fx.get("status") == "ok", f"{SELFTEST['repo']}@{SELFTEST['sha'][:8]} AverageStrategy 4h: "
+               f"{fx.get('status')} {str(fx.get('reason') or '')[:200]} · {len(fx.get('trades') or [])} trades (discarded)")
+    except SystemExit:
+        raise
+    except Exception as e:
+        ck.add("selftest", False, f"unexpected {type(e).__name__}: {e}")
+    rep = {"netns": bool(getattr(sys.modules.get("sandbox13b"), "NETNS", False)), "checks": ck.rows,
+           "probes_blocked": pr, "all_probes_blocked": bool(pr) and all(pr.values()),
+           "fixture": {"status": fx.get("status"), "trades": len(fx.get("trades") or [])}, "trials_added": 0}
+    ck.summary()
+    log("SELFTEST " + ("PASSED" if ck.ok else "FAILED") + " — results discarded, 0 trials")
+    return rep, ck.ok
 
 
 def main(argv=None):

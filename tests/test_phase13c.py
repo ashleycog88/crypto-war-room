@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import sys
 
 import numpy as np
 import pytest
@@ -272,27 +273,6 @@ def test_sweep_selftest_input_runs_only_the_pinned_fixture_and_keeps_nothing():
     assert re.fullmatch(r"[0-9a-f]{40}", SW.SELFTEST["sha"]) and SW.SELFTEST["repo"] == "freqtrade/freqtrade-strategies"
 
 
-def test_selftest_reports_netns_lock_probes_and_adds_no_trials(monkeypatch):
-    class FakeS:
-        SBX = "/nonexistent"
-        def run(self, run_id, argv, **k):
-            w = argv[-1]
-            if w == "see":
-                return {"status": "ok", "out": "False False False ['HOME', 'PATH']\n", "dir": "/nonexistent/x"}
-            return {"status": "blocked", "reason": "forbidden system call", "out": "", "dir": "/nonexistent/x"}
-    S = FakeS()
-    monkeypatch.setattr(SW, "_prepare", lambda: (S, True, False))
-    monkeypatch.setattr(SW, "_sweep_fns", lambda S: (lambda c: "/tmp/fx", lambda d, f, cls, tf: {"status": "ok", "trades": [1, 2]}))
-    import idealab as IL
-    monkeypatch.setattr(IL, "global_count", lambda st: (_ for _ in ()).throw(AssertionError("no ledger in selftest")))
-    rep, ok = SW.job_selftest()
-    assert ok and rep["netns"] is False and rep["lock_installed"] is True and rep["trials_added"] == 0
-    assert rep["all_probes_blocked"] and set(rep["probes_blocked"]) >= {"tcp", "udp", "dns", "listen", "unix", "outside", "write", "see"}
-    S.run = lambda run_id, argv, **k: {"status": "ok", "out": "", "dir": "/nonexistent/x"}  # a probe that got through
-    rep, ok = SW.job_selftest()
-    assert not ok and not rep["all_probes_blocked"]
-
-
 def test_lab_status_shows_the_sweep_queue_line(tmp_path):
     import idealab_text
     import datalock
@@ -342,7 +322,7 @@ def test_run_job_refuses_secrets_and_seals_everything(tmp_path, monkeypatch):
     rows = json.loads(SW.unseal(priv, blob))
     assert [r["status"] for r in rows] == ["skipped", "ok"] and "too fast" in rows[0]["reason"]
     monkeypatch.setenv("DATA_KEY", "x")
-    with pytest.raises(AssertionError):
+    with pytest.raises(SystemExit, match="no secrets"):
         SW.job_run(str(tmp_path), str(tmp_path / "o"))
 
 
@@ -489,3 +469,123 @@ def test_every_sandbox_file_the_runners_need_is_tracked_or_trackable_and_not_a_l
     for f in (SW.LOCK86,):
         txt = open(f).read()
         assert txt.count("--hash=sha256:") >= 80 and "x86_64" in txt
+
+
+class _FakeSbx:
+    """Stands in for sandbox13b inside the selftest (no chroot needed)."""
+
+    def __init__(self, root, build_err=None, leak=None):
+        self.SBX, self.NETNS, self.build_err, self.leak = str(root), False, build_err, leak or set()
+
+    def build(self):
+        if self.build_err:
+            raise self.build_err
+        os.makedirs(os.path.join(self.SBX, "opt"), exist_ok=True)
+
+    def netns_ok(self):
+        return False
+
+    def run(self, run_id, argv, **k):
+        w = argv[-1]
+        if w in self.leak:
+            return {"status": "ok", "out": "True True True ['DATA_KEY']\n", "dir": "/nonexistent/x"}
+        if w == "see":
+            return {"status": "ok", "out": "False False False ['HOME', 'PATH']\n", "dir": "/nonexistent/x"}
+        return {"status": "blocked", "reason": "forbidden system call", "out": "", "dir": "/nonexistent/x"}
+
+
+def _selftest(monkeypatch, tmp_path, capsys, fake, pip_rc=0, pip_err="", fixture=None, py=None):
+    import subprocess as sp
+    monkeypatch.setitem(sys.modules, "sandbox13b", fake)
+    for k in ("DATA_KEY", "LLM_API_KEY", "TELEGRAM_BOT_TOKEN"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("SOME_SECRET_LOOKING_VAR", "value-that-must-never-print")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary.md"))
+    cmds = []
+
+    def fake_run(cmd, **k):
+        cmds.append(cmd)
+        if "venv" in cmd:
+            os.makedirs(cmd[-1], exist_ok=True)
+            return sp.CompletedProcess(cmd, 0, "", "")
+        if "wheel" in cmd and "-w" in cmd:
+            w = cmd[cmd.index("-w") + 1]
+            os.makedirs(w, exist_ok=True)
+            for n in SW.SDIST_ONLY:
+                open(os.path.join(w, f"{n}-1-py3-none-any.whl"), "w").close()
+        rc = pip_rc if "--only-binary" in cmd and "wheels.txt" in " ".join(cmd) else 0
+        return sp.CompletedProcess(cmd, rc, "", pip_err if rc else "")
+    monkeypatch.setattr(SW.subprocess, "run", fake_run)
+    monkeypatch.setattr(SW, "pairs_from_lab", lambda: ["BTC"])
+    monkeypatch.setattr(SW, "write_data", lambda sbx, pairs: None)
+    monkeypatch.setattr(SW, "_sweep_fns", lambda S: (lambda c: "/tmp/fx", lambda d, f, cls, tf: fixture or {"status": "ok", "trades": [1]}))
+    if py:
+        monkeypatch.setattr(SW, "LOCK_PY", py)
+    import platform
+    monkeypatch.setattr(platform, "machine", lambda: "x86_64")
+    os.makedirs(os.path.join(fake.SBX, "opt"), exist_ok=True)
+    open(os.path.join(fake.SBX, "opt", "ft_driver.py"), "w").close()
+    monkeypatch.setattr(SW.shutil, "copy", lambda a, b: None)
+    rep, ok = SW.job_selftest(SW.Checks(gha=True))
+    out = capsys.readouterr().out
+    assert "value-that-must-never-print" not in out and "value-that-must-never-print" not in open(tmp_path / "summary.md").read()
+    return rep, ok, out, cmds
+
+
+def test_selftest_all_green_prints_notices_and_a_summary_table(monkeypatch, tmp_path, capsys):
+    rep, ok, out, cmds = _selftest(monkeypatch, tmp_path, capsys, _FakeSbx(tmp_path / "sbx"))
+    assert ok and "::error" not in out and rep["trials_added"] == 0
+    for c in ("python", "container tools", "sandbox build", "netns", "lock wheels", "lock build tools",
+              "lock sdist builds", "lock local wheels", "lab data", "probe tcp", "probe see", "fixture"):
+        assert f"::notice title=selftest {c}::" in out, c
+    summ = open(tmp_path / "summary.md").read()
+    assert "| fixture | ✅ ok |" in summ and "| netns | ✅ ok | OFF" in summ
+    wheels = next(c for c in cmds if "--only-binary" in c and "wheels.txt" in " ".join(c))
+    assert "--require-hashes" in wheels
+    sd = next(c for c in cmds if "wheel" in c and "-w" in c)
+    assert {"--require-hashes", "--no-build-isolation", "--no-deps"} <= set(sd)
+    loc = next(c for c in cmds if "--no-index" in c)
+    assert len([x for x in loc if x.endswith(".whl")]) == len(SW.SDIST_ONLY)
+
+
+@pytest.mark.parametrize("case", ["python", "build", "pip", "probe", "fixture", "unexpected"])
+def test_every_selftest_failure_path_emits_an_error_annotation(monkeypatch, tmp_path, capsys, case):
+    fake = _FakeSbx(tmp_path / "sbx", build_err=RuntimeError("/lib64/ld-linux-x86-64.so.2 is missing") if case == "build" else None,
+                    leak={"tcp"} if case == "probe" else None)
+    kw = {}
+    if case == "python":
+        kw["py"] = (3, 99)
+    if case == "pip":
+        kw.update(pip_rc=1, pip_err="Collecting x\nERROR: No matching distribution found for py_find_1st==1.1.7\n")
+    if case == "fixture":
+        kw["fixture"] = {"status": "error", "reason": "No data found. Terminating."}
+    if case == "unexpected":
+        monkeypatch.setattr(SW, "probes", lambda S: 1 / 0)
+    rep, ok, out, _ = _selftest(monkeypatch, tmp_path, capsys, fake, **kw)
+    assert not ok and "::error title=selftest " in out
+    want = {"python": "::error title=selftest python::", "build": "::error title=selftest sandbox build::RuntimeError",
+            "pip": "::error title=selftest lock wheels::pip exit 1: ERROR: No matching distribution found for py_find_1st==1.1.7",
+            "probe": "::error title=selftest probe tcp::TCP connect: NOT blocked",
+            "fixture": "::error title=selftest fixture::", "unexpected": "::error title=selftest selftest::unexpected ZeroDivisionError"}
+    assert want[case] in out
+    assert "❌ FAIL" in open(tmp_path / "summary.md").read()
+
+
+def test_lock_split_and_build_tools_are_hash_pinned():
+    rest, src = SW._split_lock()
+    assert sorted(x.split("==")[0] for x in src) == sorted(SW.SDIST_ONLY) and len(rest) + len(src) == 86
+    assert all("--hash=sha256:" in x for x in rest + src)
+    tools = [x for x in open(SW.BUILD_TOOLS).read().splitlines() if x and not x.startswith("#")]
+    assert {x.split("==")[0] for x in tools} == {"setuptools", "wheel"} and all("--hash=sha256:" in x for x in tools)
+    assert SW.LOCK_PY == (3, 11)
+    w = wf("sweeprun.yml")
+    img = w["jobs"]["run"]["container"]["image"]
+    assert img.startswith("python:3.11-bookworm@sha256:") and len(img.split("@sha256:")[1]) == 64
+
+
+def test_artifact_actions_are_node24_releases_pinned_by_sha():
+    txt = open(os.path.join(ROOT, ".github", "workflows", "sweeprun.yml")).read()
+    ups = re.findall(r"actions/upload-artifact@([0-9a-f]{40}) # v(\d+)", txt)
+    downs = re.findall(r"actions/download-artifact@([0-9a-f]{40}) # v(\d+)", txt)
+    assert ups and downs and all(int(v) >= 7 for _, v in ups) and all(int(v) >= 8 for _, v in downs)
+    assert "ea165f8d65b6e75b540449e92b4886f43607fa02" not in txt and "d3f86a106a0bac45b974a628896c90dbdf5c8093" not in txt

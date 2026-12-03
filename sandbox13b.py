@@ -84,8 +84,12 @@ def build():
         for d in ("usr/local", f"usr/lib/{arch}-linux-gnu", "usr/share/zoneinfo", "usr/bin/env", "usr/bin/sh",
                   "usr/bin/dash", loader):
             dst = os.path.join(SBX, d)
+            if not os.path.lexists("/" + d):
+                if d in ("usr/share/zoneinfo", "usr/bin/dash"):  # optional (slim / bookworm images may lack tzdata)
+                    continue
+                raise RuntimeError(f"/{d} is missing on this machine (needed inside the sandbox)")
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            subprocess.run(["cp", "-a", "/" + d, dst], check=True)
+            subprocess.run(["cp", "-a", "/" + d, dst], check=True, capture_output=True, text=True)
         for d in ("bin", "lib", "lib64", "sbin"):
             if os.path.islink("/" + d):
                 os.symlink(os.readlink("/" + d), os.path.join(SBX, d))
