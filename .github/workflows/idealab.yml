@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write  # only to push the encrypted idealab/ folder to the data branch
+  actions: read    # last sweep-run time for the /lab line
 
 concurrency:
   group: war-room-idealab
@@ -61,5 +62,6 @@ jobs:
           BOT_SETTINGS: ${{ secrets.BOT_SETTINGS }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
           IDEALAB_LLM_MODEL: ${{ vars.IDEALAB_LLM_MODEL || 'gemini-3-flash-preview' }}
         run: python idealab.py

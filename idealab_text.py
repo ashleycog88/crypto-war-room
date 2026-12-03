@@ -17,4 +17,11 @@ def lines(s, now=None):
                 for c in s["cands"][:5]]
     else:
         out.append("Paper-watch candidates: none yet")
+    sw = s.get("sweep")
+    if sw:
+        n = sw.get("waiting")
+        lr = sw.get("last_run") or {}
+        when = (lr.get("t") or "never").replace("T", " ").replace("Z", " UTC")
+        out.append(f"Sweep queue: {'?' if n is None else n} waiting · last sweep-run {when}"
+                   + (f" ({lr['conclusion']})" if lr.get("conclusion") else ""))
     return out
