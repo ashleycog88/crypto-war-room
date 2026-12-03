@@ -12,6 +12,7 @@ import idealab as IL
 import idealab_text
 import pass3 as P3
 import phase13_lab as L
+import scout_rules as sr
 import sweeprun as SW
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -113,7 +114,7 @@ def test_family_cap_is_30_percent_of_a_week_and_every_idea_is_counted_once(tmp_p
     clock = [1_800_000_000.0]
     st = None
     for _ in range(12):
-        st = IL.Run(FakeStore(tmp_path), now=lambda: clock[0], rng=np.random.default_rng(1), run_ideas=8).run()
+        st = IL.Run(FakeStore(tmp_path), now=lambda: clock[0], rng=np.random.default_rng(1), run_ideas=8, day_ideas=1000).run()
         clock[0] += 3600
     wk = st["weeks"][IL.week_key(clock[0])]
     assert max(wk.values()) <= IL.FAMILY_WEEK_CAP == 12
@@ -244,9 +245,72 @@ def test_sweep_workflow_job2_has_no_secrets_no_permissions_and_artifacts_die():
     ups = [s for j in w["jobs"].values() for s in j["steps"] if "upload-artifact" in s.get("uses", "")]
     assert ups and all(s["with"]["retention-days"] == 1 for s in ups)
     st = w["jobs"]["store"]
-    assert st["permissions"] == {"contents": "write", "actions": "write"}
-    assert any("DELETE" in s.get("run", "") for s in st["steps"])
+    assert st["permissions"] == {"contents": "write"} and "!inputs.selftest" in st["if"]
     assert w["jobs"]["queue"]["permissions"] == {"contents": "read"}
+
+
+def test_sweep_artifacts_are_deleted_even_when_the_queue_is_empty():
+    w = wf("sweeprun.yml")
+    c = w["jobs"]["cleanup"]
+    assert c["if"] == "always()" and set(c["needs"]) == {"queue", "run", "store"}
+    assert c["permissions"] == {"actions": "write"} and any("DELETE" in s.get("run", "") for s in c["steps"])
+    assert "secrets." not in json.dumps(c)
+
+
+def test_sweep_selftest_input_runs_only_the_pinned_fixture_and_keeps_nothing():
+    w = wf("sweeprun.yml")
+    on = w.get("on") or w.get(True)
+    inp = on["workflow_dispatch"]["inputs"]["selftest"]
+    assert inp["type"] == "boolean" and inp["default"] is False
+    run = w["jobs"]["run"]
+    assert "inputs.selftest" in run["if"]
+    steps = {s.get("name", s.get("uses", "")): s for s in run["steps"]}
+    st = next(s for n, s in steps.items() if n.startswith("Isolation self-test"))
+    assert st["if"] == "inputs.selftest" and st["run"] == "python sweeprun.py selftest"
+    up = next(s for s in run["steps"] if "upload-artifact" in s.get("uses", ""))
+    assert up["if"] == "${{ !inputs.selftest }}"  # selftest results never leave the job
+    assert re.fullmatch(r"[0-9a-f]{40}", SW.SELFTEST["sha"]) and SW.SELFTEST["repo"] == "freqtrade/freqtrade-strategies"
+
+
+def test_selftest_reports_netns_lock_probes_and_adds_no_trials(monkeypatch):
+    class FakeS:
+        SBX = "/nonexistent"
+        def run(self, run_id, argv, **k):
+            w = argv[-1]
+            if w == "see":
+                return {"status": "ok", "out": "False False False ['HOME', 'PATH']\n", "dir": "/nonexistent/x"}
+            return {"status": "blocked", "reason": "forbidden system call", "out": "", "dir": "/nonexistent/x"}
+    S = FakeS()
+    monkeypatch.setattr(SW, "_prepare", lambda: (S, True, False))
+    monkeypatch.setattr(SW, "_sweep_fns", lambda S: (lambda c: "/tmp/fx", lambda d, f, cls, tf: {"status": "ok", "trades": [1, 2]}))
+    import idealab as IL
+    monkeypatch.setattr(IL, "global_count", lambda st: (_ for _ in ()).throw(AssertionError("no ledger in selftest")))
+    rep, ok = SW.job_selftest()
+    assert ok and rep["netns"] is False and rep["lock_installed"] is True and rep["trials_added"] == 0
+    assert rep["all_probes_blocked"] and set(rep["probes_blocked"]) >= {"tcp", "udp", "dns", "listen", "unix", "outside", "write", "see"}
+    S.run = lambda run_id, argv, **k: {"status": "ok", "out": "", "dir": "/nonexistent/x"}  # a probe that got through
+    rep, ok = SW.job_selftest()
+    assert not ok and not rep["all_probes_blocked"]
+
+
+def test_lab_status_shows_the_sweep_queue_line(tmp_path):
+    import idealab_text
+    import datalock
+    import idealab as IL
+    os.makedirs(tmp_path / "scout")
+    open(tmp_path / "scout" / "gh_sweep.json.enc", "wb").write(datalock.encrypt(KEY, json.dumps(
+        {"queued": ["a/b", "c/d", "bad/x"], "malware": {"bad/x": ["x"]}}).encode()))
+    info = IL.sweep_info(str(tmp_path), KEY, lambda: [{"run_started_at": "2026-12-02T22:31:00Z", "conclusion": "success"}])
+    assert info == {"waiting": 2, "last_run": {"t": "2026-12-02T22:31:00Z", "conclusion": "success"}}
+    s = {"week": 1, "total": 1, "global": 3147, "families": ["gen"], "best": None, "cands": [], "last_ok": 0, "sweep": info}
+    assert idealab_text.lines(s)[-1] == "Sweep queue: 2 waiting · last sweep-run 2026-12-02 22:31:00 UTC (success)"
+    none = IL.sweep_info(str(tmp_path / "nope"), KEY, lambda: [])
+    assert idealab_text.lines(dict(s, sweep=none))[-1] == "Sweep queue: ? waiting · last sweep-run never"
+    st = IL.new_state()
+    store = IL.Store(str(tmp_path), KEY)
+    store.extra = {"sweep": info}
+    store.save(st, 1_800_000_000, False)
+    assert json.loads(datalock.read_plain(str(tmp_path / "idealab" / "status.json.enc"), KEY))["sweep"] == info
 
 
 # ---------------------------------------------------------------- sweep pieces
@@ -337,3 +401,59 @@ def test_bot_merges_lab_cards_reads_status_and_counts_lab_ai_spend(monkeypatch):
     assert [c["id"] for c in cards] == ["lab:x"] and me.idealab_status["global"] == 3149
     assert me.ai.q["usd"]["lab_usd"] == pytest.approx(0.12)
     assert "3 ideas this week" in "\n".join(idealab_text.lines(me.idealab_status))
+
+
+def test_pace_is_a_daily_budget_spread_over_the_four_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(IL, "judge_idea", fake_judge())
+    store = FakeStore(tmp_path)
+    day0 = 1_800_014_400.0 - 1_800_014_400.0 % 86400  # a UTC midnight
+    sizes = []
+    for k in range(4):  # the cron runs at 00:23, 06:23, 12:23, 18:23
+        before = len(store.load()["ledger"])
+        IL.Run(store, now=lambda: day0 + k * 6 * 3600 + 23 * 60, rng=np.random.default_rng(k), day_ideas=6).run()
+        sizes.append(len(store.load()["ledger"]) - before)
+    assert sizes == [2, 2, 1, 1]
+    IL.Run(store, now=lambda: day0 + 23 * 3600, rng=np.random.default_rng(7), day_ideas=6).run()
+    assert len(store.load()["ledger"]) == 6  # the day's budget is spent: an extra run adds nothing
+    fams = {e["family"] for e in store.load()["ledger"].values()}
+    assert {"gen", "tweak"} <= fams  # families rotate (scout / AI have nothing here)
+    assert IL.DAY_IDEAS == 6
+
+
+def test_quantifycrypto_seed_families_are_generator_ideas_through_the_normal_pipeline():
+    rng = np.random.default_rng(0)
+    seeds = [IL.seed_idea(rng) for _ in range(200)]
+    srcs = {s["src"] for s in seeds}
+    assert any("EMA ribbon" in x for x in srcs) and any("inverse RSI" in x for x in srcs)
+    assert any("weekly" in x for x in srcs) and any("daily" in x for x in srcs)
+    for i in seeds:
+        assert i["family"] == "gen" and IL.idea_hash(i)  # normalized + hashable (counted like any idea)
+        r = sr.validate(i["rule"])
+        if "ribbon" in i["src"]:
+            assert r["tf"] in ("4h", "1d") and r["long"][0]["a"]["x"] == "ema_ribbon" and r["long"][0]["b"] == 70
+            assert r["exit"]["exit_long"][0]["b"] == 30
+            assert (r["short"] is not None) == (i["version"] == "futures")
+        if "inverse RSI" in i["src"]:
+            assert r["tf"] == "4h" and r["long"][0]["op"] == "cross_above" and r["long"][0]["b"] >= 70
+    gen = IL.gen_ideas(np.random.default_rng(3), 60)
+    share = sum(g["src"].startswith("generator seed") for g in gen) / len(gen)
+    assert 0.15 < share < 0.55  # seeds are part of 'gen', so the gen family's 30 % cap covers them
+
+
+def test_ema_ribbon_score_counts_fast_over_slow_pairs():
+    c = np.linspace(100, 200, 400)  # steady rise: every faster EMA is above every slower one
+    b = np.column_stack([np.arange(400) * 86400000, c, c, c, c, np.ones(400)])
+    up = sr._raw(b, "ema_ribbon", 5, 0)
+    assert np.isnan(up[53]) and up[-1] == pytest.approx(100.0)
+    dn = sr._raw(b[::-1].copy(), "ema_ribbon", 5, 0)
+    assert dn[-1] == pytest.approx(0.0)
+    assert sr.BLOCKS["ema_ribbon"][:2] == (True, 5)
+
+
+def test_no_ideas_are_locked_on_too_short_lab_data():
+    full = np.column_stack([np.arange(1577836800000, 1764460800000, 86400000)] + [np.ones(2160)] * 6)[:, :7]
+    D = {f"C{i}": full for i in range(40)} | {"BTC": full}
+    assert IL.data_ok(D, end_ms=1764547200000)[0]
+    late = {k: v[v[:, 0] >= 1704067200000] for k, v in D.items()}
+    ok, why = IL.data_ok(late, end_ms=1764547200000)
+    assert not ok and "too short" in why

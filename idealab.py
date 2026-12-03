@@ -5,6 +5,7 @@ ideas each. Every idea is normalized + hash-locked (and counted) before its resu
 checkpoint without counting twice. Screen ≤ 2023-12-31, then PASS v3 + DSR at the global count + 1.5× cost stress +
 robustness + positive at $10,000. Survivors join the quiet paper-watch (watch.json.enc) and get ≤ 1 Telegram a day.
 Ledger, results and near misses are encrypted on the data branch (DATA_KEY). 0 order calls."""
+import collections
 import hashlib
 import json
 import os
@@ -26,6 +27,9 @@ WEEK_IDEAS = 40
 FAMILY_SHARE = 0.30
 FAMILY_WEEK_CAP = int(WEEK_IDEAS * FAMILY_SHARE)  # 12
 RUN_IDEAS = 6
+DAY_IDEAS = int(os.environ.get("IDEALAB_DAY_IDEAS") or 6)  # pace: ~42/week, spread over the 4 daily runs (2,2,1,1)
+RUNS_PER_DAY = 4  # cron 23 */6
+SEED_SHARE = 0.35  # share of generator ideas drawn from the QuantifyCrypto seed families
 RUN_BUDGET_S = 4.5 * 3600  # stop starting new tests after this; the workflow's timeout is 5 h
 DISCOVERY_END = 1704067200000  # 2024-01-01: screen on data up to 2023-12-31
 CAVEAT = "needs ≥ 8 weeks of paper before any real-money talk — not a trade signal"
@@ -95,10 +99,55 @@ def _cond(t):
     return {"a": t[0], "op": t[1], "b": t[2]}
 
 
+def _c(a, op, b):
+    return {"a": a, "op": op, "b": b}
+
+
+def seed_idea(rng):
+    """Generator seeds from QuantifyCrypto's public descriptions (their scores are closed and have no history: we test
+    only the ideas). ribbon: 11-EMA ribbon score ≥ 70 long, ≤ 30 flat (spot) or short (futures), 4h / 1d.
+    inverse_rsi: 4h RSI crossing above 70 as a breakout entry. rsi_revert: plain RSI mean-reversion on daily / weekly."""
+    kind = str(rng.choice(["ribbon", "inverse_rsi", "rsi_revert"]))
+    version = "spot" if rng.random() < 0.5 else "futures"
+    if kind == "ribbon":
+        R = {"x": "ema_ribbon", "n": int(rng.choice([3, 4, 5, 6, 8]))}
+        fut = version == "futures"
+        ex = {"hold_days": 30, "exit_long": [_c(R, "<", 30)]}  # 55 pairs: '< 30' == '≤ 30', '> 70' == '≥ 70'
+        if fut:
+            ex["exit_short"] = [_c(R, ">", 70)]
+        if rng.random() < 0.4:
+            ex["trail_atr"] = float(rng.choice([2.5, 3.0, 4.0]))
+        rule = {"tf": str(rng.choice(["4h", "1d"])), "long": [_c(R, ">", 70)], "short": [_c(R, "<", 30)] if fut else None,
+                "exit": ex}
+        label = "EMA ribbon score"
+    elif kind == "inverse_rsi":
+        r = {"x": "rsi", "n": int(rng.choice([7, 14, 21]))}
+        thr = float(rng.choice([70, 75]))
+        ex = {"hold_days": int(rng.choice([3, 7, 14]))}
+        if rng.random() < 0.5:
+            ex["trail_atr"] = float(rng.choice([2.0, 3.0]))
+        else:
+            ex["exit_long"] = [_c(r, "<", 50)]
+        rule = {"tf": "4h", "long": [_c(r, "cross_above", thr)], "short": None, "exit": ex}
+        label = "inverse RSI (4h RSI > 70 = breakout)"
+    else:
+        otf = str(rng.choice(["1d", "1w"]))
+        r = {"x": "rsi", "n": int(rng.choice([7, 14])), "tf": otf}
+        rule = {"tf": "1d", "long": [_c(r, "<", float(rng.choice([25, 30])))], "short": None,
+                "exit": {"hold_days": int(rng.choice([14, 30])), "exit_long": [_c(r, ">", 50)]}}
+        label = f"RSI mean-reversion ({'weekly' if otf == '1w' else 'daily'})"
+    return {"family": "gen", "rule": rule, "version": version, "src": f"generator seed: QuantifyCrypto {label}"}
+
+
 def gen_ideas(rng, k):
-    """Rule generator: 1–2 features + 0–1 filter + an exit kit + timeframe + spot/futures version."""
+    """Rule generator: 1–2 features + 0–1 filter + an exit kit + timeframe + spot/futures version (or a seed family)."""
     out = []
     for _ in range(k * 4):
+        if rng.random() < SEED_SHARE:
+            out.append(seed_idea(rng))
+            if len(out) >= k:
+                break
+            continue
         feats = [FEATURES[i] for i in rng.choice(len(FEATURES), int(rng.integers(1, 3)), replace=False)]
         flt = [FILTERS[int(rng.integers(len(FILTERS)))]] if rng.random() < 0.7 else []
         side = "long" if rng.random() < 0.8 else "short"
@@ -294,6 +343,7 @@ def new_state():
 class Store:
     def __init__(self, root, key):
         self.dir, self.key = os.path.join(root, "idealab"), key
+        self.extra = {}  # e.g. {"sweep": sweep_info(...)} merged into status.json
 
     def _p(self, name):
         return os.path.join(self.dir, name + (".enc" if self.key else ""))
@@ -314,7 +364,7 @@ class Store:
 
     def save(self, st, now, running):
         self.write("state.json", st)
-        self.write("status.json", status(st, now, running))  # encrypted: the bot decrypts it for /lab + the recap
+        self.write("status.json", status(st, now, running) | self.extra)  # encrypted: the bot decrypts it for /lab + the recap
         self.write("watch.json", [{"id": "lab:" + c["id"], "name": c["name"], "rule": c["rule"], "paths": c.get("paths", {}),
                                    "version": c.get("version", "spot")} for c in st["cands"]])
         self.write("health.json", {"updated": int(now), "ok": True, "running": running, "last_ok": st["last_ok"],
@@ -342,6 +392,37 @@ def status(st, now, running=False):
             "last_ok": st["last_ok"], "running": running, "updated": int(now)}
 
 
+def sweep_info(wt, key, get_runs):
+    """/lab + recap line: queued sweep candidates (malware never) and the last sweep-run workflow run."""
+    waiting = None
+    p = os.path.join(wt, "scout", "gh_sweep.json.enc")
+    if os.path.exists(p):
+        try:
+            g = json.loads(datalock.read_plain(p, key))
+            mal = set(g.get("malware") or {})
+            waiting = len([n for n in g.get("queued") or [] if n not in mal])
+        except (datalock.LockError, ValueError):
+            pass
+    last = None
+    try:
+        runs = get_runs() or []
+        if runs:
+            r = runs[0]
+            last = {"t": r.get("run_started_at") or r.get("created_at"), "conclusion": r.get("conclusion") or r.get("status")}
+    except Exception as e:
+        log(f"sweep-run lookup: {e}")
+    return {"waiting": waiting, "last_run": last}
+
+
+def gh_runs(repo, token, wf="sweeprun.yml"):
+    import requests
+    def get():
+        r = requests.get(f"https://api.github.com/repos/{repo}/actions/workflows/{wf}/runs?per_page=1", timeout=20,
+                         headers={"Authorization": f"Bearer {token}"} if token else {})
+        return r.json().get("workflow_runs", []) if r.status_code == 200 else None
+    return get
+
+
 def candidate_msg(c):
     return (f"🧪 IDEA LAB — new candidate: {c['text']}, lab results: {c['results']}, paper-watch started, {CAVEAT}")
 
@@ -349,39 +430,61 @@ def candidate_msg(c):
 # ---------------------------------------------------------------- one run
 class Run:
     def __init__(self, store, now=time.time, lab=None, ask=None, send=None, scout_state=None, M=None, sr_pool=None,
-                 rng=None, budget_s=RUN_BUDGET_S, run_ideas=RUN_IDEAS, persist=None):
+                 rng=None, budget_s=RUN_BUDGET_S, run_ideas=RUN_IDEAS, persist=None, day_ideas=None):
         self.store, self.now, self.lab, self.ask, self.send = store, now, lab, ask, send
         self.scout_state, self.M, self.sr_pool = scout_state, M, sr_pool or []
         self.rng = rng or np.random.default_rng(int(now()) % 2 ** 31)
         self.t0, self.budget_s, self.run_ideas = now(), budget_s, run_ideas
+        self.day_ideas = DAY_IDEAS if day_ideas is None else day_ideas
         self.persist = persist or (lambda: None)  # push the encrypted files to the data branch
 
     def save(self, st, running=True):
         self.store.save(st, self.now(), running)
         self.persist()
 
+    def run_size(self, st, now):
+        """Pace: ≤ DAY_IDEAS per UTC day, spread over the day's remaining runs (6 → 2, 2, 1, 1)."""
+        today = day_key(now)
+        used = sum(1 for e in st["ledger"].values() if day_key(e.get("t", 0)) == today)
+        left = max(0, self.day_ideas - used)
+        runs_left = max(1, RUNS_PER_DAY - int(time.gmtime(now).tm_hour // (24 // RUNS_PER_DAY)))
+        return min(self.run_ideas, left, -(-left // runs_left)), used
+
     def collect(self, st):
         now = self.now()
         q = quotas(st, now)
         tried = set(st["ledger"]) | base_count()[1]
-        per = max(1, self.run_ideas // len(FAMILIES))
-        ideas = []
-        ideas += scout_ideas(self.scout_state, tried, min(per, q["scout"]))
-        if q["ai"] and self.ask and not gc.blocked(st["ai"].setdefault("usd", {}), "idealab", now, AI_RESERVE):
-            ideas += ai_ideas(lambda p: self.ask(p, st["ai"]["usd"]), st["types"], min(per, q["ai"]))
-        ideas += gen_ideas(self.rng, min(per, q["gen"]))
-        ideas += tweak_ideas(st["near"] or seed_near(), self.rng, min(per, q["tweak"]))
-        out, seen = [], set()
-        for i in ideas:
-            try:
-                h = idea_hash(i)
-            except sr.RuleError:
-                continue
-            if h in tried or h in seen:
-                continue
-            seen.add(h)
-            out.append(dict(i, h=h))
-        return out[:self.run_ideas]
+        n, used = self.run_size(st, now)
+        src = {"scout": lambda k: scout_ideas(self.scout_state, tried, k),
+               "ai": lambda k: ai_ideas(lambda p: self.ask(p, st["ai"]["usd"]), st["types"], k)
+               if self.ask and not gc.blocked(st["ai"].setdefault("usd", {}), "idealab", now, AI_RESERVE) else [],
+               "gen": lambda k: gen_ideas(self.rng, k),
+               "tweak": lambda k: tweak_ideas(st["near"] or seed_near(), self.rng, k)}
+        off = len(st["runs"]) % len(FAMILIES)  # rotate which family goes first, so all get turns
+        order = FAMILIES[off:] + FAMILIES[:off]
+        pools, out, seen = {}, [], set()
+        for _ in range(n):
+            for f in order:
+                if len(out) >= n:
+                    break
+                taken = sum(1 for i in out if i["family"] == f)
+                if taken >= q[f]:
+                    continue
+                if f not in pools:
+                    pools[f] = src[f](min(n, q[f])) if q[f] else []
+                while pools[f]:
+                    i = pools[f].pop(0)
+                    try:
+                        h = idea_hash(i)
+                    except sr.RuleError:
+                        continue
+                    if h not in tried and h not in seen:
+                        seen.add(h)
+                        out.append(dict(i, h=h))
+                        break
+        log(f"this run: {len(out)} ideas {dict(collections.Counter(i['family'] for i in out))} · today {used}+{len(out)} "
+            f"of {self.day_ideas} · week quotas left {q} · global count {global_count(st)}")
+        return out
 
     def run(self):
         import pass3 as P3
@@ -460,6 +563,23 @@ def seed_near():
         "exit": {"hold_days": 14, "stop_atr": 2.0, "target_r": 3.0}}}]
 
 
+def data_ok(D, end_ms=None):
+    """The screen needs discovery history from 2020 and the judge needs the later windows up to the lab end."""
+    import edge_data as ed
+    end_ms = end_ms or ed.END
+    if not D:
+        return False, "lab data: no Binance series"
+    first = min(int(b[0, 0]) for b in D.values() if len(b))
+    last = max(int(b[-1, 0]) for b in D.values() if len(b))
+    btc = D.get("BTC")
+    n_disc = sum(1 for b in D.values() if len(b) and int(b[0, 0]) < DISCOVERY_END - 365 * 86400000)
+    txt = (f"lab data: {len(D)} Binance coins, {time.strftime('%Y-%m-%d', time.gmtime(first / 1000))} → "
+           f"{time.strftime('%Y-%m-%d', time.gmtime(last / 1000))}, {n_disc} with ≥ 1 year before 2024")
+    ok = (first <= 1583020800000 and last >= end_ms - 40 * 86400000 and btc is not None and len(btc)
+          and int(btc[0, 0]) <= 1583020800000 and n_disc >= 30)  # 2020-03-01
+    return bool(ok), txt + ("" if ok else " — too short for the screen + judge: no ideas tested this run")
+
+
 # ---------------------------------------------------------------- Actions entry point
 def main(argv=None):
     import recorder
@@ -473,10 +593,15 @@ def main(argv=None):
     br = recorder.DataBranch(repo, wt, sub="idealab")
     br.setup()
     store = Store(wt, key)
+    store.extra = {"sweep": sweep_info(wt, key, gh_runs(os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GITHUB_TOKEN", "")))}
     import scout_lab
     import capital13b as CAP
     lab = scout_lab.Lab()
     D = {s.coin: s.b1 for s in lab.series if s.venue == "binance"}
+    ok, why = data_ok(D)
+    log(why)
+    if not ok:  # nothing is locked or counted on short data; the next run tries again
+        return 1
     scout_state = None
     sp = os.path.join(wt, "scout", "state.json.enc")
     if os.path.exists(sp):

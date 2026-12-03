@@ -176,24 +176,63 @@ def run_candidates(queue, pub, clone, sandbox_run, limit_s=4 * 3600):
     return seal(pub, json.dumps(res).encode())
 
 
-def job_run(qdir, out_dir):
+# one-click isolation proof (workflow_dispatch selftest=true): a pinned, already-tested public fixture (13b Part C commit)
+SELFTEST = {"repo": "freqtrade/freqtrade-strategies", "url": "https://github.com/freqtrade/freqtrade-strategies",
+            "sha": "f3340ce11f5bdf62f598522e64d1f5638eaa13f5", "only": "user_data/strategies/berlinguyinca/AverageStrategy.py"}
+PROBE = ("import os, socket, sys\nw = sys.argv[1]\n"
+         "if w == 'tcp': socket.create_connection(('1.1.1.1', 80), timeout=3)\n"
+         "if w == 'udp': socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b'x', ('1.1.1.1', 53))\n"
+         "if w == 'dns': socket.getaddrinfo('example.com', 80)\n"
+         "if w == 'listen':\n    x = socket.socket(); x.bind(('0.0.0.0', 8765)); x.listen()\n"
+         "if w == 'unix': socket.socket(socket.AF_UNIX).connect('/run/x')\n"
+         "if w == 'outside': open('../state.json').read()\n"
+         "if w == 'write': open('/data/x', 'w').write('x')\n"
+         "if w == 'see': print(os.path.exists('/app'), os.path.exists('/proc'), os.path.exists('/root'), sorted(os.environ))\n")
+ENV_OK = {"PATH", "HOME", "TMPDIR", "PYTHONDONTWRITEBYTECODE", "MPLCONFIGDIR", "OMP_NUM_THREADS", "NUMBA_DISABLE_JIT", "LC_CTYPE"}
+
+
+def probes(S):
+    """Escape probes inside the real sandbox -> {probe: True if blocked / nothing visible}."""
+    out = {}
+    for w in ("tcp", "udp", "dns", "listen", "unix", "outside", "write", "see"):
+        r = S.run("probe_" + w, ["/usr/local/bin/python3.11", f"/work/probe_{w}/t.py", w], files={"t.py": PROBE}, wall_s=30)
+        if w == "see":
+            txt = r["out"].strip()
+            out[w] = r["status"] == "ok" and txt.startswith("False False False") and set(eval(txt.split(" ", 3)[3])) <= ENV_OK
+        else:
+            out[w] = r["status"] == "blocked"
+        shutil.rmtree(r["dir"], ignore_errors=True)
+    return out
+
+
+def _prepare():
+    """Sandbox + ft2025 venv from the wheels-only --require-hashes lock + lab data + netns. -> (S, lock_ok, netns)."""
     assert not any(k in os.environ for k in ("DATA_KEY", "LLM_API_KEY", "TELEGRAM_BOT_TOKEN")), "job 2 must hold no secrets"
     import sandbox13b as S
-    q = json.load(open(os.path.join(qdir, "queue.json")))
-    pub = open(os.path.join(qdir, "seal_pub.hex")).read().strip()
     S.build()
     dst = os.path.join(S.SBX, "opt", "ft2025")
-    if not os.path.exists(os.path.join(dst, ".ok")):
-        subprocess.run(["/usr/local/bin/python3.11", "-m", "venv", dst], check=True)
-        subprocess.run([os.path.join(dst, "bin", "pip"), "install", "-q", "--require-hashes", "--no-deps", "-r", LOCK86], check=True)
-        open(os.path.join(dst, ".ok"), "w").close()
-    shutil.copy(os.path.join(ROOT, "sandbox13b_files", "ft_driver.py"), os.path.join(S.SBX, "opt", "ft_driver.py"))
-    write_data(S.SBX, pairs_from_lab())
-    if S.netns_ok():
-        S.NETNS = True
-        log("network namespace available: sandboxed runs get no network interfaces (on top of seccomp)")
+    lock_ok = os.path.exists(os.path.join(dst, ".ok"))
+    if lock_ok:
+        log("ft2025 venv already present (installed earlier on this machine); lock not re-installed")
     else:
-        log("no network namespace on this runner: seccomp blocks network calls")
+        subprocess.run(["/usr/local/bin/python3.11", "-m", "venv", dst], check=True)
+        p = subprocess.run([os.path.join(dst, "bin", "pip"), "install", "-q", "--only-binary", ":all:", "--require-hashes",
+                            "--no-deps", "-r", LOCK86], capture_output=True, text=True)
+        lock_ok = p.returncode == 0
+        log("--require-hashes lock install: " + ("OK" if lock_ok else "FAILED\n" + p.stderr[-3000:]))
+        if lock_ok:
+            open(os.path.join(dst, ".ok"), "w").close()
+    netns = S.netns_ok()
+    S.NETNS = netns
+    log("network namespace: " + ("ON (sandboxed runs get no network interfaces, on top of seccomp)" if netns else
+                                 "OFF on this runner (seccomp blocks network calls)"))
+    if lock_ok:
+        shutil.copy(os.path.join(ROOT, "sandbox13b_files", "ft_driver.py"), os.path.join(S.SBX, "opt", "ft_driver.py"))
+        write_data(S.SBX, pairs_from_lab())
+    return S, lock_ok, netns
+
+
+def _sweep_fns(S):
     pairs = ",".join(f"{os.path.basename(f).split('_USDT')[0]}/USDT" for f in glob.glob(os.path.join(S.SBX, "data", "ft", "binance", "*-4h.feather")))
     work = os.path.join(S.SBX, "code", "sweep")
 
@@ -220,6 +259,16 @@ def job_run(qdir, out_dir):
                "secs": r["secs"], "trades": json.load(open(tj)) if os.path.exists(tj) else []}
         shutil.rmtree(r["dir"], ignore_errors=True)
         return rec
+    return clone, srun
+
+
+def job_run(qdir, out_dir):
+    S, lock_ok, _ = _prepare()
+    if not lock_ok:
+        raise SystemExit("ft2025 lock did not install with --require-hashes: no candidate runs")
+    q = json.load(open(os.path.join(qdir, "queue.json")))
+    pub = open(os.path.join(qdir, "seal_pub.hex")).read().strip()
+    clone, srun = _sweep_fns(S)
     blob = run_candidates(q, pub, clone, srun)
     os.makedirs(out_dir, exist_ok=True)
     open(os.path.join(out_dir, "results.sealed"), "wb").write(blob)
@@ -294,12 +343,33 @@ def job_store(sealed_path):
     return rows
 
 
+def job_selftest():
+    """Isolation proof on the runner: lock install, netns, escape probes, one pinned fixture run. Nothing is kept or
+    uploaded and 0 trials are counted (no ledger is even opened here)."""
+    S, lock_ok, netns = _prepare()
+    pr = probes(S)
+    fx = {"status": "not run", "reason": "lock did not install"}
+    if lock_ok:
+        clone, srun = _sweep_fns(S)
+        d = clone(SELFTEST)
+        fx = srun(d, SELFTEST["only"], "AverageStrategy", "4h") if d else {"status": "error", "reason": "clone failed"}
+    rep = {"netns": netns, "lock_installed": lock_ok, "probes_blocked": pr, "all_probes_blocked": all(pr.values()),
+           "fixture": {"repo": SELFTEST["repo"], "sha": SELFTEST["sha"], "status": fx.get("status"),
+                       "reason": fx.get("reason", ""), "trades": len(fx.get("trades") or [])}, "trials_added": 0}
+    log("SELFTEST " + json.dumps(rep))
+    ok = lock_ok and rep["all_probes_blocked"] and fx.get("status") == "ok"
+    log("SELFTEST " + ("PASSED" if ok else "FAILED") + " — results discarded, 0 trials")
+    return rep, ok
+
+
 def main(argv=None):
     a = argv or sys.argv[1:]
     if a[0] == "queue":
         job_queue(a[1])
     elif a[0] == "run":
         job_run(a[1], a[2])
+    elif a[0] == "selftest":
+        return 0 if job_selftest()[1] else 1
     elif a[0] == "store":
         job_store(a[1])
     return 0

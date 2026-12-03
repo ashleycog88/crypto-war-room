@@ -4,6 +4,11 @@ name: Sweep run (queued GitHub strategies → locked sandbox, sealed results)
 # only output is a box sealed to a public key derived from DATA_KEY (the private half lives only in jobs 1 and 3).
 on:
   workflow_dispatch:
+    inputs:
+      selftest:
+        description: 'Isolation self-test only: one pinned, already-tested fixture through the real sandbox (results discarded, 0 trials)'
+        type: boolean
+        default: false
   schedule:
     - cron: '7 5 * * 3'  # weekly, Wednesday
 
@@ -46,7 +51,7 @@ jobs:
 
   run:
     needs: queue
-    if: needs.queue.outputs.n != '0'
+    if: needs.queue.outputs.n != '0' || inputs.selftest
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions: {}  # no token scopes, no secrets: this job runs downloaded code (sandboxed)
@@ -74,11 +79,18 @@ jobs:
         with:
           name: sweep-queue
           path: sweep_q
+      - name: Isolation self-test (netns on/off, --require-hashes lock, escape probes, one pinned fixture; 0 trials)
+        if: inputs.selftest
+        env:
+          SBX_ROOT: /sbx/root
+        run: python sweeprun.py selftest
       - name: Run the candidates in the locked sandbox (no secrets in this job)
+        if: ${{ !inputs.selftest }}
         env:
           SBX_ROOT: /sbx/root
         run: python sweeprun.py run sweep_q sweep_out
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - if: ${{ !inputs.selftest }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sweep-sealed
           path: sweep_out/results.sealed
@@ -86,11 +98,11 @@ jobs:
 
   store:
     needs: run
+    if: ${{ !inputs.selftest }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
       contents: write  # push the encrypted results to the data branch
-      actions: write   # delete this run's artifacts
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -118,8 +130,16 @@ jobs:
         env:
           DATA_KEY: ${{ secrets.DATA_KEY }}
         run: python sweeprun.py store sweep_out/results.sealed
+
+  cleanup:  # always: also when the queue is empty (run/store skipped) or a job failed
+    needs: [queue, run, store]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write  # delete this run's artifacts
+    steps:
       - name: Delete this run's artifacts
-        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

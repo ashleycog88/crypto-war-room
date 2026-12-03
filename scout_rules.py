@@ -28,7 +28,9 @@ BLOCKS = {  # name → (needs n, default n, uses k, default k)
     "volume_sma": (True, 20, False, 0), "ret": (True, 1, False, 0), "funding": (True, 3, False, 0),
     "btc_close": (False, 0, False, 0), "btc_ema": (True, 50, False, 0), "btc_sma": (True, 50, False, 0),
     "btc_ret": (True, 30, False, 0),
+    "ema_ribbon": (True, 5, False, 0),  # 13c seed (QuantifyCrypto idea): 11 EMAs n,2n..11n, % of fast>slow pairs, 0–100
 }
+RIBBON = 11
 OPS = (">", "<", "cross_above", "cross_below")
 EXIT_NUM = {"stop_atr": (0.3, 10.0), "target_r": (0.5, 10.0), "trail_atr": (0.3, 10.0)}
 
@@ -160,6 +162,12 @@ def _raw(b, x, n, k, s=None, close_t=None):
         return v
     if x in ("ema", "btc_ema"):
         return sl.ema(c, n)
+    if x == "ema_ribbon":
+        E = np.vstack([sl.ema(c, n * i) for i in range(1, RIBBON + 1)])
+        up = sum((E[i] > E[j]).astype(float) for i in range(RIBBON) for j in range(i + 1, RIBBON))
+        out = up / (RIBBON * (RIBBON - 1) / 2) * 100
+        out[np.isnan(E).any(axis=0)] = np.nan
+        return out
     if x in ("sma", "btc_sma", "bb_mid"):
         return sl.sma(c, n)
     if x == "rsi":
@@ -317,6 +325,11 @@ def _raw2(d, x, n, k, s, close_t):
         return {"close": c, "btc_close": c, "open": d.o, "high": d.h, "low": d.l, "volume": d.v}[x]
     if x in ("ema", "btc_ema"):
         return c.ewm(span=n, adjust=False).mean().where(pd.Series(range(len(c))) >= n - 1)
+    if x == "ema_ribbon":
+        idx = pd.Series(range(len(c)), index=c.index)
+        E = [c.ewm(span=n * i, adjust=False).mean().where(idx >= n * i - 1) for i in range(1, RIBBON + 1)]
+        up = sum((E[i] > E[j]).astype(float) for i in range(RIBBON) for j in range(i + 1, RIBBON))
+        return (up / (RIBBON * (RIBBON - 1) / 2) * 100).where(E[-1].notna())
     if x in ("sma", "btc_sma", "bb_mid", "volume_sma"):
         return (d.v if x == "volume_sma" else c).rolling(n).mean()
     if x == "rsi":
