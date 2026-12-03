@@ -43,7 +43,7 @@ jobs:
         run: |
           python sweeprun.py queue sweep_q
           echo "n=$(python -c 'import json;print(len(json.load(open("sweep_q/queue.json"))))')" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (node24)
         with:
           name: sweep-queue
           path: sweep_q
@@ -56,7 +56,7 @@ jobs:
     timeout-minutes: 300
     permissions: {}  # no token scopes, no secrets: this job runs downloaded code (sandboxed)
     container:
-      image: python:3.11-bookworm
+      image: python:3.11-bookworm@sha256:9884c17ef6d305098e3111a7d285941b247fadbd5e0292563b32f8c04bb8ebe0  # = the lock's CPython 3.11 / x86_64 / glibc 2.36
       options: --cap-add SYS_ADMIN --security-opt seccomp=unconfined  # chroot + unshare(CLONE_NEWNET) for the sandbox
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -75,7 +75,7 @@ jobs:
             backtest_data/edge_v2/stock_tokens.json
           key: lab-data-v1-${{ steps.lab.outputs.end }}
           restore-keys: lab-data-v1-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2 (node24)
         with:
           name: sweep-queue
           path: sweep_q
@@ -90,7 +90,7 @@ jobs:
           SBX_ROOT: /sbx/root
         run: python sweeprun.py run sweep_q sweep_out
       - if: ${{ !inputs.selftest }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (node24)
         with:
           name: sweep-sealed
           path: sweep_out/results.sealed
@@ -122,7 +122,7 @@ jobs:
             backtest_data/edge_v2/stock_tokens.json
           key: lab-data-v1-${{ steps.lab.outputs.end }}
           restore-keys: lab-data-v1-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2 (node24)
         with:
           name: sweep-sealed
           path: sweep_out
