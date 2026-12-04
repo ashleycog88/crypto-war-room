@@ -1,12 +1,12 @@
 {
- "updated": 1796394410,
+ "updated": 1796395131,
  "encrypted": true,
  "cursor_locked": false,
  "hours_24": 24,
  "sources": {
   "hl_market": {
-   "last_ok": 1796394199,
-   "n24": 28600,
+   "last_ok": 1796395110,
+   "n24": 28900,
    "every_s": 300,
    "err": ""
   },
@@ -30,7 +30,7 @@
    "err": ""
   },
   "news": {
-   "last_ok": 1796394200,
+   "last_ok": 1796395111,
    "n24": 96,
    "every_s": 300,
    "err": ""
@@ -44,15 +44,15 @@
    "capped": ""
   },
   "listings_okx": {
-   "last_ok": 1796394200,
-   "n24": 11154,
+   "last_ok": 1796395111,
+   "n24": 11271,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_binance": {
-   "last_ok": 1796394200,
-   "n24": 11440,
+   "last_ok": 1796395112,
+   "n24": 11560,
    "every_s": 300,
    "err": "",
    "optional": true
@@ -65,27 +65,27 @@
    "optional": true
   },
   "listings_kucoin": {
-   "last_ok": 1796394201,
-   "n24": 4972,
+   "last_ok": 1796395112,
+   "n24": 5023,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings": {
-   "last_ok": 1796394201,
+   "last_ok": 1796395112,
    "n24": 3,
    "every_s": 300,
    "err": ""
   },
   "whales": {
-   "last_ok": 1796394201,
-   "n24": 1172,
+   "last_ok": 1796395131,
+   "n24": 1191,
    "every_s": 300,
    "err": ""
   },
   "liquidations": {
-   "last_ok": 1796394211,
-   "n24": 3160,
+   "last_ok": 1796395122,
+   "n24": 3198,
    "every_s": 300,
    "err": ""
   },
