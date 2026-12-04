@@ -192,22 +192,32 @@ def tweak_ideas(near, rng, k):
     return out
 
 
-def scout_ideas(scout_state, tried, k):
+def _first_untried(rule, src, tried):
+    for version in ("spot", "futures"):
+        idea = {"family": "scout", "rule": rule, "version": version, "src": src}
+        try:
+            if idea_hash(idea) not in tried:
+                return idea
+        except sr.RuleError:
+            return None
+    return None
+
+
+def scout_ideas(scout_state, tried, k, paper_cards=None):
+    """Scout-card family: Phase 8 cards and (Phase 13e) testable paper cards, best-ranked paper card first, taking
+    turns, inside the same family quota — the paper scout adds no pace of its own (REQ-1830 / 1831)."""
+    old = [_first_untried(c["rule"], f"scout card {cid}", tried)
+           for cid, c in sorted(((scout_state or {}).get("cards") or {}).items())
+           if c.get("rule") and c.get("status") != "tested" and not c.get("result")]
+    new = [_first_untried(c["rule"], f"paper card {c['id']}", tried)
+           for c in sorted(paper_cards or [], key=lambda c: (-c.get("rank", 0), c["id"]))]
+    old, new = [i for i in old if i], [i for i in new if i]
     out = []
-    for cid, c in sorted(((scout_state or {}).get("cards") or {}).items()):
-        if len(out) >= k:
-            break
-        if not c.get("rule") or c.get("status") == "tested" or c.get("result"):
-            continue
-        for version in ("spot", "futures"):
-            idea = {"family": "scout", "rule": c["rule"], "version": version, "src": f"scout card {cid}"}
-            try:
-                if idea_hash(idea) not in tried:
-                    out.append(idea)
-                    break
-            except sr.RuleError:
-                break
-    return out[:k]
+    while (old or new) and len(out) < k:
+        for q in (new, old):
+            if q and len(out) < k:
+                out.append(q.pop(0))
+    return out
 
 
 AI_PROMPT = """You propose NEW crypto trading-rule ideas for a backtest lab. Reply ONLY with a JSON array of {k} objects
@@ -386,7 +396,10 @@ def status(st, now, running=False):
     wk = week_key(now)
     week = [v for v in st["ledger"].values() if v.get("week") == wk]
     best = st["near"][0] if st["near"] else None
+    papers = [v for v in st["ledger"].values() if str(v.get("src", "")).startswith("paper card ")]
+    pv = collections.Counter(v.get("verdict") or "testing" for v in papers)
     return {"week": len(week), "total": len(st["ledger"]), "global": global_count(st),
+            "paper_lab": {"tested": len({v["src"] for v in papers}), "verdicts": dict(pv)},
             "families": sorted({v["family"] for v in week}), "best": best and {k: best[k] for k in ("id", "text", "fails", "avg")},
             "cands": [{k: c.get(k) for k in ("id", "text", "added", "paper")} for c in st["cands"]],
             "last_ok": st["last_ok"], "running": running, "updated": int(now)}
@@ -430,8 +443,9 @@ def candidate_msg(c):
 # ---------------------------------------------------------------- one run
 class Run:
     def __init__(self, store, now=time.time, lab=None, ask=None, send=None, scout_state=None, M=None, sr_pool=None,
-                 rng=None, budget_s=RUN_BUDGET_S, run_ideas=RUN_IDEAS, persist=None, day_ideas=None):
+                 rng=None, budget_s=RUN_BUDGET_S, run_ideas=RUN_IDEAS, persist=None, day_ideas=None, paper_cards=None):
         self.store, self.now, self.lab, self.ask, self.send = store, now, lab, ask, send
+        self.paper_cards = paper_cards or []
         self.scout_state, self.M, self.sr_pool = scout_state, M, sr_pool or []
         self.rng = rng or np.random.default_rng(int(now()) % 2 ** 31)
         self.t0, self.budget_s, self.run_ideas = now(), budget_s, run_ideas
@@ -455,7 +469,7 @@ class Run:
         q = quotas(st, now)
         tried = set(st["ledger"]) | base_count()[1]
         n, used = self.run_size(st, now)
-        src = {"scout": lambda k: scout_ideas(self.scout_state, tried, k),
+        src = {"scout": lambda k: scout_ideas(self.scout_state, tried, k, self.paper_cards),
                "ai": lambda k: ai_ideas(lambda p: self.ask(p, st["ai"]["usd"]), st["types"], k)
                if self.ask and not gc.blocked(st["ai"].setdefault("usd", {}), "idealab", now, AI_RESERVE) else [],
                "gen": lambda k: gen_ideas(self.rng, k),
@@ -611,8 +625,18 @@ def main(argv=None):
             log("scout state can't be unlocked; scout family skipped this run")
     ask = gemini_ask() if os.environ.get("LLM_API_KEY") else None
     send = telegram_send()
+    paper_cards = []
+    pp = os.path.join(wt, "scout", "papers.json.gz.enc")
+    if os.path.exists(pp):  # Phase 13e: testable paper cards join the scout-card family; counts go to /lab + the recap
+        try:
+            import paper_scout
+            pst = json.loads(datalock.read_plain(pp, key))
+            paper_cards = paper_scout.idea_cards(pst)
+            store.extra["papers"] = paper_scout.counts(pst)
+        except (datalock.LockError, ValueError) as e:
+            log(f"paper scout state can't be read ({type(e).__name__}); paper cards skipped this run")
     r = Run(store, lab=lab, ask=ask, send=send, scout_state=scout_state, M=CAP.market(D), sr_pool=lab.prior_sr(),
-            persist=lambda: br.push())
+            persist=lambda: br.push(), paper_cards=paper_cards)
     st = r.run()
     log(f"done: {len(st['ledger'])} ideas in the ledger, {len(st['cands'])} candidates")
     return 0
