@@ -62,6 +62,7 @@ CMD_WAIT_S = 2  # long main-thread waits (fetches, derivatives) are cut into sli
 SCOUT_WORKFLOW, SCOUT_OVERDUE_S, SCOUT_CHECK_S = "scout.yml", 26 * 3600, 3600  # missed-daily-run backstop
 LIVE_RUN_STATES = ("in_progress", "queued", "pending", "waiting", "requested")
 IDEALAB_WORKFLOW, IDEALAB_STALE_S, IDEALAB_GAP_S, IDEALAB_CHECK_S = "idealab.yml", 7 * 3600, 6 * 3600, 1800  # cron backstop
+IDEALAB_STATUS_S = 3600  # /lab + recap status: fetched soon after each start, then hourly (not the 4 h paper-watch timer)
 BG_JOIN_S = 0.5  # background network calls: wait this long, then carry on (the result is picked up later)
 CLOSED_CAP = 1000
 WATCHDOG_MAX_AGE_S = 7200
@@ -2859,6 +2860,47 @@ class Bot:
                                           name="idealab-backstop", daemon=True)
         self.il_thread.start()
 
+    def maybe_idealab_status(self, now):
+        """The Idea Lab status behind /lab and the recap's 🧪 + 📚 blocks. The last good copy is kept in the encrypted
+        bot state, so a restarted bot answers at once; a background thread re-fetches it on the first tick after each
+        start and then hourly. Commands never wait for it. AI spend stays with idealab_fetch (gemini_cost.note_lab)."""
+        if getattr(self, "idealab_status", None) is None and self.state.get("idealab_status"):
+            self.idealab_status = self.state["idealab_status"]
+        c = self.cfg
+        if not (c.idealab_url and c.data_key):
+            return
+        th = getattr(self, "ils_thread", None)
+        if th is not None:
+            if th.is_alive():
+                return
+            self.ils_thread = None
+            box = self.ils_box
+            if box.get("status") is not None:
+                self.idealab_status = self.state["idealab_status"] = box["status"]
+            if box.get("health") is not None:
+                self.idealab_health = box["health"]
+            if box.get("error"):
+                log(f"Idea Lab status fetch: {box['error']}")
+        if now - getattr(self, "ils_t", 0.0) < IDEALAB_STATUS_S:
+            return
+        self.ils_t = now
+        box = self.ils_box = {}
+
+        def fetch():
+            try:
+                if getattr(self, "ils_key", None) is None:  # Scrypt once per run
+                    self.ils_key = datalock.derive_key(c.data_key, datalock.read_salt())
+                r = _http_get(c.idealab_url + "status.json.enc", 10)
+                if r.status_code == 200:
+                    box["status"] = json.loads(datalock.decrypt(self.ils_key, r.content))
+                r = _http_get(c.idealab_url + "health.json", 10)
+                if r.status_code == 200:
+                    box["health"] = r.json()
+            except Exception as e:
+                box["error"] = err_text(e)
+        self.ils_thread = threading.Thread(target=fetch, name="idealab-status", daemon=True)
+        self.ils_thread.start()
+
     def idealab_lines(self, now):
         h = getattr(self, "idealab_health", None)
         if not self.cfg.idealab_url or h is None:
@@ -3009,6 +3051,7 @@ class Bot:
         self._safe("v10 live message", self.maybe_live_message)
         self._safe("guide message", self.maybe_guide)
         self._safe("quiet notice", self.maybe_quiet_notice)
+        self._safe("idea lab status", self.maybe_idealab_status, now)
         self._safe("daily summary", self.maybe_daily_summary, now)
         self._safe("weekly recap", self.maybe_weekly_recap, now)
         self._safe("lock warning", self.maybe_lock_warning)
