@@ -603,3 +603,94 @@ def test_backlog_tick_starts_and_continues_when_the_week_is_already_reported(tmp
     st, http = run()  # PAPER_BACKLOG unset: the stored request keeps the sweep going
     assert st["backlog"]["listed"] and st["backlog"]["ranked"] == 3 and len(st["papers"]) == 3
     assert any("crossref" in u for _, u, _ in http.calls)
+
+
+# ---------------------------------------------------------------- follow-up: /lab + recap status after a bot restart
+def _lab_files(now):
+    st = dict(STATUS, last_ok=int(now) - 3600)
+    return {"status.json.enc": datalock.encrypt(KEY, json.dumps(st).encode()),
+            "health.json": json.dumps({"ok": True, "last_ok": int(now) - 3600, "updated": int(now) - 3600}).encode()}
+
+
+class _R:
+    def __init__(self, b):
+        self.status_code, self.content = (200, b) if b is not None else (404, b"")
+
+    def json(self):
+        return json.loads(self.content)
+
+
+def _fresh_bot(state):
+    import types
+    return types.SimpleNamespace(cfg=types.SimpleNamespace(idealab_url="https://x/data/idealab/", data_key="k"),
+                                 state=state)  # no .ai: this path must not touch the AI ledger (note_lab)
+
+
+def test_restarted_bot_answers_lab_after_the_first_background_tick(monkeypatch):
+    import commands
+    import scout_watch
+    import war_room_bot as wr
+    now = 1_800_000_000.0
+    files, calls = _lab_files(now), []
+    monkeypatch.setattr(wr, "_http_get", lambda url, t: calls.append(url) or _R(files.get(url.rsplit("/", 1)[1])))
+    monkeypatch.setattr(wr.datalock, "derive_key", lambda *a: KEY)
+    sw = {"last_ok": now - 600, "cards": {}}
+    assert not scout_watch.due(sw, now)  # the 4-hour paper-watch timer would NOT fetch the status now
+    me = _fresh_bot({"scout_watch": sw})
+    lab = lambda: "\n".join(commands.build(me, "/lab", now, lambda t: ""))
+    assert "no status yet" in lab()
+    wr.Bot.maybe_idealab_status(me, now)  # first tick after the start: background fetch
+    me.ils_thread.join(5)
+    wr.Bot.maybe_idealab_status(me, now + 30)  # next tick: harvest
+    t = lab()
+    assert "🧪 Idea Lab" in t and "no status yet" not in t and "📚 Papers: 3634 listed · 212 read · 6 queued · 3 tested" in t
+    assert me.state["idealab_status"]["papers"]["listed"] == 3634 and me.idealab_health["ok"]
+    n = len(calls)
+    wr.Bot.maybe_idealab_status(me, now + 1800)
+    assert len(calls) == n and me.ils_thread is None  # hourly, not every tick
+    wr.Bot.maybe_idealab_status(me, now + 3700)
+    me.ils_thread.join(5)
+    assert len(calls) == n + 2
+
+
+def test_status_survives_a_restart_and_the_recap_has_both_blocks(monkeypatch):
+    import recap
+    import war_room_bot as wr
+    now = 1_800_000_000.0
+    monkeypatch.setattr(wr, "_http_get", lambda url, t: (_ for _ in ()).throw(OSError("offline")))
+    me = _fresh_bot({"idealab_status": dict(STATUS), "paper_watch": {"started": 0}, "closed_trades": [], "totals": {},
+                     "dossier": {}})
+    wr.Bot.maybe_idealab_status(me, now)  # restored from the encrypted state at once, before any fetch answers
+    assert me.idealab_status["papers"]["listed"] == 3634
+    me.ils_thread.join(5)
+    wr.Bot.maybe_idealab_status(me, now + 30)  # a failed fetch keeps the last good status
+    assert me.idealab_status["papers"]["listed"] == 3634
+    sent = []
+    me.cfg.paper_watch, me.cfg.summary_time, me.cfg.summary_tz, me.cfg.earn_apr = True, "21:00", "Asia/Kolkata", 0
+    me.cfg.watch_s6 = me.cfg.watch_s8 = me.cfg.watch_s12 = me.cfg.fast_trades = False
+    me.notify, me.save = sent.append, lambda: None
+    monkeypatch.setattr(recap, "due", lambda *a: ("2026-12-06", False))
+    monkeypatch.setattr(recap, "recap_slot", lambda *a: (None, now))
+    monkeypatch.setattr(recap, "btc_prices", lambda *a: (lambda t: None))
+    monkeypatch.setattr(recap, "build", lambda *a, **k: ("📊 recap", None))
+    monkeypatch.setattr(wr, "final_scoreboard", lambda *a: "")
+    wr.Bot.maybe_weekly_recap(me, now)
+    assert len(sent) == 1 and "🧪 Idea Lab" in sent[0] and "📚 Paper Scout" in sent[0] and "Backlog: 200 of 400 read" in sent[0]
+
+
+def test_lab_command_makes_no_network_call(monkeypatch):
+    import commands
+    import requests
+    import war_room_bot as wr
+
+    def boom(*a, **k):
+        raise AssertionError("network call inside command handling")
+    monkeypatch.setattr(wr, "_http_get", boom)
+    monkeypatch.setattr(requests.Session, "request", boom)
+    monkeypatch.setattr(requests, "get", boom)
+    me = _fresh_bot({"idealab_status": dict(STATUS)})
+    me.idealab_status = STATUS
+    assert any("📚 Papers" in x for x in commands.build(me, "/lab", 1_800_000_000.0, lambda t: ""))
+    src = open(os.path.join(ROOT, "war_room_bot.py")).read()
+    body = src.split("    def maybe_idealab_status(self, now):")[1].split("\n    def ")[0]
+    assert "note_lab" not in body.replace("gemini_cost.note_lab)", "")  # AI spend stays counted once (idealab_fetch)
