@@ -160,8 +160,13 @@ class Config:
         self.lab = env_str("SCOUT_LAB", "1") == "1"
         self.gh_sweep = env_str("SCOUT_GH_SWEEP", "1") == "1"  # Phase 13 Part J deep sweep (text only, resumable)
         self.gh_sweep_min = float(num("SCOUT_GH_SWEEP_MIN", 15))
+        self.papers = env_str("SCOUT_PAPERS", "1") == "1"  # Phase 13e 📚 Paper Scout (Crossref + OpenAlex, never SSRN)
+        self.paper_backlog = env_str("PAPER_BACKLOG") == "1"  # manual workflow input: start the one-time backlog sweep
+        self.paper_min = float(num("SCOUT_PAPER_MIN", 90))
+        self.crossref_mailto = str(settings.get("CROSSREF_MAILTO") or env_str("CROSSREF_MAILTO"))
+        self.openalex_key = env_str("OPENALEX_API_KEY")
         self.__dict__.update(over)
-        for v in (self.data_key, self.llm_key, self.yt_key, self.x_token, self.gh_token, self.tg_token):
+        for v in (self.data_key, self.llm_key, self.yt_key, self.x_token, self.gh_token, self.tg_token, self.openalex_key):
             wr.register_secret(v)
             if gha and v and len(v) >= 5:
                 print(f"::add-mask::{v}", flush=True)
@@ -658,6 +663,8 @@ class Scout:
             doc["last_ok"] = self.d["history"][-1].get("date")
         doc["ai_spend_month"] = round(gc.month_usd(self.ai.q.get("usd"), time.time()), 4)  # for the bot's /status total
         doc["ai_spend_key"] = gc.month_key(time.time())
+        if self.d.get("papers"):  # Phase 13e: plain counts only (no titles, abstracts or rules)
+            doc["papers"] = self.d["papers"]
         doc["ideas"] = self.idea_statuses()  # Phase 11 /ideas: drop ids and statuses only, never the texts
         if self.d.get("analysts"):  # Phase 12 /analysts: public analysts' public calls and their scorecards only
             import analyst_watch as aw
@@ -1291,7 +1298,7 @@ class Scout:
                 ("pullpush", self.src_pullpush), ("medium", self.src_medium), ("substack", self.src_substack),
                 ("telegram", self.src_telegram)] + \
                [(f"site:{d}", (lambda d=d: self.src_site(d))) for d in SITES] + \
-               [("youtube", self.src_youtube), ("x", self.src_x)]
+               [("youtube", self.src_youtube), ("x", self.src_x), ("ssrn", self.src_ssrn)]
         for name, fn in plan:
             if name in r["done"]:
                 continue
@@ -1357,6 +1364,44 @@ class Scout:
         log(self.d["gh_sweep_line"])
         return st
 
+    def paper_scout(self):
+        import paper_scout as ps
+        p = ps.PaperScout(self.http, ps.Store(self.cfg.out_dir, self.key), self.ai, mailto=self.cfg.crossref_mailto,
+                          oa_key=self.cfg.openalex_key, budget_s=self.cfg.paper_min * 60, scout_items=self.d["items"],
+                          scout_cards=self.d["cards"])
+        p.store.locked = p.store.locked or self.store.locked
+        p.verdicts = ps.lab_verdicts(self.cfg.out_dir, self.key)
+        if self.cfg.paper_backlog and not p.st["backlog"].get("requested"):
+            p.st["backlog"].update(requested=True, started=int(time.time()))
+        return p
+
+    def src_ssrn(self):
+        """Phase 13e weekly step: SSRN papers indexed since the last good Crossref run, ≤ 40 new abstracts read."""
+        if not self.cfg.papers:
+            return
+        import paper_scout as ps
+        p = self.paper_scout()
+        p.weekly()
+        self.d["run"]["skipped"].update(p.st["skipped"])
+        self.d["papers"] = ps.counts(p.st)
+
+    def paper_backlog(self):
+        """Phase 13e one-time backlog sweep: some progress on every run (weekly + daily) until done; resumable."""
+        if not self.cfg.papers or self.store.locked:
+            return
+        import paper_scout as ps
+        p = self.paper_scout()
+        try:
+            b = p.backlog()
+        except Exception as e:
+            log(f"paper backlog stopped ({plain_reason(e)}); resumes next run")
+            p.save()
+            b = p.st["backlog"]
+        self.d["papers"] = ps.counts(p.st)
+        if b and b.get("requested"):
+            log(f"paper backlog: {b.get('read', 0)} of {min(b.get('ranked', 0), b.get('target', 0))} read"
+                + (f" (paused: {b['paused']})" if b.get("paused") else "") + ("" if b.get("listed") else " — still listing"))
+
     def card_only(self):
         """Daily light job: card queued items within today's quota. No collecting, testing or report."""
         if self.store.locked:
@@ -1367,6 +1412,7 @@ class Scout:
         self.gh_sweep()
         n0 = sum(1 for i in self.d["items"].values() if not i["carded"])
         self.make_cards()
+        self.paper_backlog()
         n1 = sum(1 for i in self.d["items"].values() if not i["carded"])
         log(f"daily carding: {n0 - n1} items handled, {n1} still queued, AI: {self.ai.available() or 'ok'}")
         self.analyst_daily(time.time())  # after the user's own drops: they get today's quota first
@@ -1608,6 +1654,7 @@ class Scout:
             self.save(push=True)
         if not r.get("swept"):
             self.gh_sweep()
+            self.paper_backlog()
             r["swept"] = True
         r["ai_used"] = self.d["ai"].get("total", 0) - r.get("ai_start", 0)
         if self.ai.available() and self.ai.available() != "daily cap reached":

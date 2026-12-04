@@ -2664,7 +2664,9 @@ class Bot:
             text += "\n\n" + "\n".join(big)
         if getattr(self, "idealab_status", None):  # Phase 13c REQ-1745: short 🧪 Idea Lab block
             import idealab_text as idealab
-            text += "\n\n" + "\n".join(esc(x) for x in idealab.lines(self.idealab_status))
+            text += "\n\n" + "\n".join(esc(x) for x in idealab.lines(self.idealab_status, papers_line=False))
+            if idealab.paper_block(self.idealab_status):  # Phase 13e REQ-1841: 📚 Paper Scout block
+                text += "\n\n" + "\n".join(esc(x) for x in idealab.paper_block(self.idealab_status))
         self.state["last_recap"] = key  # once per week: a failed send waits in the outbox
         self.notify(text)
         self.save()

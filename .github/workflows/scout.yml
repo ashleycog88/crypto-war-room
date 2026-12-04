@@ -12,6 +12,10 @@ on:
         type: choice
         options: [full, cards]
         default: full
+      paper_backlog:
+        description: '📚 Paper Scout: start the one-time SSRN backlog sweep (2017 → now, via Crossref + OpenAlex; AI reads the top 400). It continues on later runs until done.'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -85,6 +89,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SCOUT_DIR: ${{ runner.temp }}/scout_data
+          PAPER_BACKLOG: ${{ inputs.paper_backlog && '1' || '' }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: python scout.py run --mode "$MODE"
 
       - name: Push scout data (always)
