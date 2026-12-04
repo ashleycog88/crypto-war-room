@@ -579,3 +579,27 @@ def test_jrn533_no_order_calls_and_the_workflow_input():
     env = next(s for s in w["jobs"]["scout"]["steps"] if s.get("name") == "Run scout")["env"]
     assert "inputs.paper_backlog" in env["PAPER_BACKLOG"] and "OPENALEX_API_KEY" in env
     assert "pypdf" in open(os.path.join(ROOT, "requirements.txt")).read()
+
+
+# ---------------------------------------------------------------- follow-up: backlog tick on an already-reported week
+def test_backlog_tick_starts_and_continues_when_the_week_is_already_reported(tmp_path, monkeypatch):
+    monkeypatch.setattr(ps.time, "sleep", lambda s: None)
+    items = [cr_item(9300 + i, f"Bitcoin momentum strategy {i}", f"We backtest bitcoin momentum rules {i}.") for i in range(3)]
+    now = time.time()
+    done_week = {"week": scout.week_key(now), "stage": "done", "done": [], "skipped": {}}
+
+    def run(d="sd", **over):
+        http = HTTP({"api.crossref.org": crossref(items), "api.openalex.org": openalex({})})
+        s = scout.Scout(cfg(tmp_path, out_dir=str(tmp_path / d), **over), http=http)
+        s.d["run"] = dict(done_week)
+        assert s.run(now) == 0
+        key = datalock.derive_key("test-scout-key", datalock.read_salt())
+        return json.loads(datalock.read_plain(str(tmp_path / d / "scout" / "papers.json.gz.enc"), key)), http
+
+    st, http = run("tick", paper_backlog=True)  # the manual full run with the tick: listing starts at once
+    assert st["backlog"]["requested"] and st["backlog"]["listed"] and len(st["papers"]) == 3
+    st, http = run(paper_backlog=True, paper_min=0)  # time budget 0: requested, nothing listed yet
+    assert st["backlog"]["requested"] and not st["backlog"]["listed"]
+    st, http = run()  # PAPER_BACKLOG unset: the stored request keeps the sweep going
+    assert st["backlog"]["listed"] and st["backlog"]["ranked"] == 3 and len(st["papers"]) == 3
+    assert any("crossref" in u for _, u, _ in http.calls)
