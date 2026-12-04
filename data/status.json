@@ -1,12 +1,12 @@
 {
- "updated": 1796346859,
+ "updated": 1796347774,
  "encrypted": true,
  "cursor_locked": false,
  "hours_24": 24,
  "sources": {
   "hl_market": {
-   "last_ok": 1796346667,
-   "n24": 28500,
+   "last_ok": 1796347581,
+   "n24": 28800,
    "every_s": 300,
    "err": ""
   },
@@ -17,8 +17,8 @@
    "err": ""
   },
   "hl_wallets": {
-   "last_ok": 1796346851,
-   "n24": 3659,
+   "last_ok": 1796347765,
+   "n24": 3673,
    "every_s": 900,
    "err": "",
    "count": 100
@@ -30,68 +30,68 @@
    "err": ""
   },
   "news": {
-   "last_ok": 1796346667,
-   "n24": 122,
+   "last_ok": 1796347581,
+   "n24": 123,
    "every_s": 300,
    "err": ""
   },
   "news_ai": {
-   "last_ok": 1796346851,
-   "n24": 122,
+   "last_ok": 1796347766,
+   "n24": 123,
    "every_s": 900,
    "err": "",
    "disabled": false,
    "capped": ""
   },
   "listings_okx": {
-   "last_ok": 1796346668,
-   "n24": 11115,
+   "last_ok": 1796347582,
+   "n24": 11232,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_binance": {
-   "last_ok": 1796346668,
-   "n24": 11400,
+   "last_ok": 1796347582,
+   "n24": 11520,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_upbit": {
-   "last_ok": 1796346668,
-   "n24": 20,
+   "last_ok": 1796347582,
+   "n24": 60,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_kucoin": {
-   "last_ok": 1796346668,
-   "n24": 5116,
+   "last_ok": 1796347582,
+   "n24": 5167,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings": {
-   "last_ok": 1796346668,
+   "last_ok": 1796347582,
    "n24": 4,
    "every_s": 300,
    "err": ""
   },
   "whales": {
-   "last_ok": 1796346668,
-   "n24": 1441,
+   "last_ok": 1796347582,
+   "n24": 1446,
    "every_s": 300,
    "err": ""
   },
   "liquidations": {
-   "last_ok": 1796346681,
-   "n24": 3858,
+   "last_ok": 1796347595,
+   "n24": 3883,
    "every_s": 300,
    "err": ""
   },
   "longshort": {
-   "last_ok": 1796346859,
-   "n24": 864,
+   "last_ok": 1796347774,
+   "n24": 874,
    "every_s": 900,
    "err": ""
   },
@@ -131,6 +131,6 @@
    "optional": true
   }
  },
- "ai_spend_month": 0.0275,
+ "ai_spend_month": 0.0276,
  "ai_spend_key": "2026-12"
 }
