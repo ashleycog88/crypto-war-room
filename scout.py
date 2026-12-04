@@ -1629,6 +1629,7 @@ class Scout:
             if r.get("week") == wk and r.get("stage") == "done":
                 log(f"week {wk} already reported")
                 self.gh_sweep()
+                self.paper_backlog()  # Phase 13e: a manual full run with paper_backlog starts / continues it any day
                 self.analyst_daily(now)
                 self.save(push=True)
                 return 0
