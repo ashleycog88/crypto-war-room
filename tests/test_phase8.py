@@ -372,8 +372,10 @@ def test_jrn227_second_path_disagree_then_agree(tmp_path, monkeypatch):
     assert lines[0].startswith("🧪 New candidate: Mock pass") and lines[1].startswith("📋 Mock pass: watched 10 days")
     st["cards"]["p1"].update(tot=-20.0)
     assert "⚠️ Mock pass is doing worse than its test — not ready" in scout_watch.summary_lines(st, 10 * 86400)
-    st["cards"]["p1"].update(tot=5.0, n=12)
-    assert "✅ Ready for a small real-money trial: Mock pass" in scout_watch.summary_lines(st, 40 * 86400)
+    st["cards"]["p1"].update(tot=5.0, n=12)  # Phase 13d REQ-1943: the bar is now ≥ 8 weeks AND ≥ 30 paper trades in the band
+    assert not any("✅ Ready" in x for x in scout_watch.summary_lines(st, 40 * 86400))
+    st["cards"]["p1"].update(n=30)
+    assert "✅ Ready for a small real-money trial: Mock pass" in scout_watch.summary_lines(st, 56 * 86400)
 
 
 def test_scout_watch_update_opens_and_closes_from_rule_definition():

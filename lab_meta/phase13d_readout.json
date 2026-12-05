@@ -1,0 +1,1426 @@
+{
+ "changed": [
+  "changed under gate v2: A_W4_h14: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: A_W4_h14_fut: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: A_W4_h7: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: A_W4_h7_fut: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_2mars_ma_bb_supertrend_Y68meyX1_240_fut: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_2mars_ma_bb_supertrend_Y68meyX1_240_spot: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_D_nfi_2025_brake25: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_D_nfi_2025_stop25: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_acrypto_weighted_strategy_OF3TzrNS_240_fut: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_240_fut: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_240_spot: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_fractal_breakout_strategy_kl_agyP7x3R_1D_fut: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_fractal_breakout_strategy_kl_agyP7x3R_1D_spot: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_multi_step_flexima_strategy_presenttrading_627VbHkS_240_spot: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_supertrex_strategy_K3U9opwQ_240_fut: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: B_supertrex_strategy_K3U9opwQ_240_spot: NEAR MISS \u2192 REJECTED",
+  "changed under gate v2: D_nfi_2024: NEAR MISS \u2192 REJECTED"
+ ],
+ "funding_paths": [
+  [
+   "phase13_lab futures twins + F_H1 futures (Part A/F)",
+   "fixed",
+   "funding was not modelled; now real Binance rate \u00d7 interval notional (1h perp closes)"
+  ],
+  [
+   "phase13b_lab.reprice futures (PyneCore Part B, NFI)",
+   "fixed",
+   "was the plain sum of rates (entry notional) and 0 when unknown; now interval notional, unknown \u2192 trade left out"
+  ],
+  [
+   "phase13c_ideas.fund_sum (C1 basket / C4 pairs)",
+   "fixed",
+   "C4 pairs used the entry notional over the hold; now each day's rate \u00d7 that day's notional"
+  ],
+  [
+   "swing_lab.Coin.funding (Phase 7 family, scout lab, Idea Lab)",
+   "fixed",
+   "plain sum of rates; now each settlement \u00d7 its 4h-close notional"
+  ],
+  [
+   "freqtrade (13b Part A engine)",
+   "ok",
+   "freqtrade charges each 8h/1h funding candle on the open position's current value"
+  ],
+  [
+   "phase13d carry / ATR futures",
+   "ok",
+   "built on the interval-notional helper (gate2.interval_funding)"
+  ],
+  [
+   "edge_v2 / paper_watch (live S1 / S6 / S8, feeding S12)",
+   "fixed",
+   "root-authorised live change: S1 trades and S6 / S8 periods charge each Hyperliquid settlement's rate \u00d7 that settlement's notional (latest 4h / daily open at or before it \u00f7 entry); no record for the hold \u2192 'funding unknown' on the trade (S6 / S8: a note), nothing charged; S12 blends those nets. Alerts, quiet mode and commands unchanged. edge_v2's research-only copy is not used live"
+  ]
+ ],
+ "readout_trials": 0,
+ "ledger_before": 3146,
+ "ledger_after": 3146,
+ "paper_watch": "S1 = archived A_S1L_n20 (re-judged above); S5 / S6 / S8 / S12: no archived backtest trade lists on disk \u2192 not re-judged here (their live paper results keep running; 0 trials)",
+ "rows": [
+  {
+   "id": "A_K1L",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -95.30238512599416,
+   "closed_dd": -94.2179801809728,
+   "break_even_bps": 216.79486272463296,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $44 \u00b7 95th pct MTM DD 98% \u00b7 ruin 76.1% \u00b7 jitter n/a \u00b7 without best 9 trades +120.2% \u00b7 without ADA +1114.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 405,
+   "avg": 3.9845392298013014,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "A_K1L_fut",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -90.62502035011548,
+   "closed_dd": -89.3117459956967,
+   "break_even_bps": 217.0872049382674,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $86 \u00b7 95th pct MTM DD 96% \u00b7 ruin 62.6% \u00b7 jitter n/a \u00b7 without best 8 trades +227.4% \u00b7 without ADA +1119.1% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled); 18 trades without funding history left out",
+   "n": 387,
+   "avg": 4.044844873959145,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "A_LIST_30",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "avg<=0",
+    "stress<=0",
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -99.99523211539827,
+   "closed_dd": -99.99357641605269,
+   "break_even_bps": -325.3754792356534,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $0 \u00b7 95th pct MTM DD 100% \u00b7 ruin 100.0% \u00b7 jitter n/a \u00b7 without best 12 trades -8929.3% \u00b7 without GMT -5642.1% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; execution noise <= 0; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "execution noise <= 0",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 562,
+   "avg": -7.307509584713068,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "events": "562 events on 400 distinct dates"
+  },
+  {
+   "id": "A_LIST_7",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "avg<=0",
+    "stress<=0",
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -99.99892541509587,
+   "closed_dd": -99.9987896599008,
+   "break_even_bps": -328.3468677171597,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $0 \u00b7 95th pct MTM DD 100% \u00b7 ruin 100.0% \u00b7 jitter n/a \u00b7 without best 12 trades -6376.8% \u00b7 without GMT -4603.7% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; execution noise <= 0; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "execution noise <= 0",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 582,
+   "avg": -7.366937354343193,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "events": "582 events on 404 distinct dates"
+  },
+  {
+   "id": "A_RSI7_25",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "stress<=0",
+    "PF<1.2",
+    "last12<=0",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -15.75353705842688,
+   "closed_dd": -13.375546302698194,
+   "break_even_bps": 18.921459309349196,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $370 \u00b7 95th pct MTM DD 32% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 3 trades -54.7% \u00b7 single-coin: n/a \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 55,
+   "avg": 0.07842918618698362,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "A_RSI7_25_fut",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "avg<=0",
+    "stress<=0",
+    "PF<1.2",
+    "last12<=0",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -9.503549337288842,
+   "closed_dd": -7.945814891981485,
+   "break_even_bps": 0.6385002698748743,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $398 \u00b7 95th pct MTM DD 26% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 3 trades -45.0% \u00b7 single-coin: n/a \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; execution noise <= 0; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "execution noise <= 0",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled); 17 trades without funding history left out",
+   "n": 38,
+   "avg": -0.18722999460250295,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "A_RSI7_30",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "PF<1.2",
+    "last12<=0",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -16.811415898047233,
+   "closed_dd": -14.337112316715118,
+   "break_even_bps": 44.40437656466433,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $388 \u00b7 95th pct MTM DD 31% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 3 trades -11.4% \u00b7 single-coin: n/a \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 83,
+   "avg": 0.5880875312932866,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "A_RSI7_30_fut",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "PF<1.2",
+    "last12<=0",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -10.036908583855874,
+   "closed_dd": -8.740937633320545,
+   "break_even_bps": 24.042156160973686,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $403 \u00b7 95th pct MTM DD 27% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 3 trades -22.5% \u00b7 single-coin: n/a \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled); 25 trades without funding history left out",
+   "n": 58,
+   "avg": 0.28084312321947363,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "A_S1L_n20",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "stress<=0",
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -99.95669748816265,
+   "closed_dd": -99.94988488282112,
+   "break_even_bps": 30.057395284268,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $0 \u00b7 95th pct MTM DD 100% \u00b7 ruin 100.0% \u00b7 jitter n/a \u00b7 without best 199 trades -15606.5% \u00b7 without DOGE +982.6% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 9947,
+   "avg": 0.16776095484591105,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): 2020-03-19: +38.7%; 2021-05-24: -31.0%; 2022-07-18: -49.3%"
+  },
+  {
+   "id": "A_S1L_n55",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -99.76970572375245,
+   "closed_dd": -99.7282331747468,
+   "break_even_bps": 126.21409126624856,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $1 \u00b7 95th pct MTM DD 100% \u00b7 ruin 100.0% \u00b7 jitter n/a \u00b7 without best 82 trades -5691.6% \u00b7 without TFUEL +7452.0% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 4064,
+   "avg": 2.0892670615454443,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): 2020-03-19: +8.8%; 2021-05-24: -9.3%; 2022-07-18: -31.2%"
+  },
+  {
+   "id": "A_S1L_n55_fut",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -99.16326729082894,
+   "closed_dd": -99.07042374548355,
+   "break_even_bps": 45.963813937322996,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $1 \u00b7 95th pct MTM DD 100% \u00b7 ruin 100.0% \u00b7 jitter n/a \u00b7 without best 73 trades -8390.4% \u00b7 without DOGE +1148.1% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled); 459 trades without funding history left out",
+   "n": 3605,
+   "avg": 0.5226604673733669,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): 2020-03-19: +12.2%; 2021-05-24: +0.3%; 2022-07-18: -35.3%"
+  },
+  {
+   "id": "A_W4_h14",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "windows<60%",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -71.8908549369836,
+   "closed_dd": -68.36487300160306,
+   "break_even_bps": 178.02988470312815,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $344 \u00b7 95th pct MTM DD 87% \u00b7 ruin 78.2% \u00b7 jitter n/a \u00b7 without best 32 trades +2510.0% \u00b7 without XRP +4537.3% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 1574,
+   "avg": 3.1416650384081803,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): 2020-03-19: +53.0%; 2021-05-24: +33.1%; 2022-07-18: -23.5%"
+  },
+  {
+   "id": "A_W4_h14_fut",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "windows<60%",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -64.96027415474992,
+   "closed_dd": -60.654967224955115,
+   "break_even_bps": 104.66170869131,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $223 \u00b7 95th pct MTM DD 89% \u00b7 ruin 95.8% \u00b7 jitter n/a \u00b7 without best 28 trades +279.4% \u00b7 without XRP +2086.3% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled); 192 trades without funding history left out",
+   "n": 1382,
+   "avg": 1.7793412649984144,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): 2020-03-19: +31.4%; 2021-05-24: +32.5%; 2022-07-18: -7.5%"
+  },
+  {
+   "id": "A_W4_h7",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "windows<60%",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -73.77308892411843,
+   "closed_dd": -72.92079629229342,
+   "break_even_bps": 147.74578544577298,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $156 \u00b7 95th pct MTM DD 90% \u00b7 ruin 62.1% \u00b7 jitter n/a \u00b7 without best 35 trades +1807.9% \u00b7 without XRP +3919.9% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 1728,
+   "avg": 2.5359920978043493,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): 2020-03-19: +34.2%; 2021-05-24: +32.2%; 2022-07-18: -24.7%"
+  },
+  {
+   "id": "A_W4_h7_fut",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "windows<60%",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -71.24231416506322,
+   "closed_dd": -70.73487233870462,
+   "break_even_bps": 95.65324100809224,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $153 \u00b7 95th pct MTM DD 90% \u00b7 ruin 87.5% \u00b7 jitter n/a \u00b7 without best 31 trades +119.0% \u00b7 without XRP +1995.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled); 211 trades without funding history left out",
+   "n": 1517,
+   "avg": 1.59981498496079,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): 2020-03-19: +27.8%; 2021-05-24: +31.3%; 2022-07-18: -17.8%"
+  },
+  {
+   "id": "B_2mars_ma_bb_supertrend_Y68meyX1_240_fut",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -50.40156776972382,
+   "closed_dd": -47.58256911425376,
+   "break_even_bps": 468.97904571825427,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $245 \u00b7 95th pct MTM DD 74% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 26 trades +7841.0% \u00b7 without DOGE +8894.3% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding re-read at interval notional; 95 trades without funding history left out",
+   "n": 1269,
+   "avg": 9.165238912789043,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_2mars_ma_bb_supertrend_Y68meyX1_240_spot",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -35.111284603227446,
+   "closed_dd": -26.982569762237908,
+   "break_even_bps": 631.7181177387498,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $459 \u00b7 95th pct MTM DD 63% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 13 trades +4883.5% \u00b7 without DOGE +5901.1% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 624,
+   "avg": 12.321061072723715,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2024_brake25",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -7.21108105627094,
+   "closed_dd": -4.131528499698723,
+   "break_even_bps": 105.22897404947409,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $764 \u00b7 95th pct MTM DD 11% \u00b7 ruin 0.0% \u00b7 dependent trades: block bootstrap only \u00b7 without best 6 trades +395.1% \u00b7 without WLD +417.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (permutation test not run)",
+   "gate_why": [
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 288,
+   "avg": 1.5424267032117038,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2024_cap2",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -16.493171295227704,
+   "closed_dd": -9.619089055687413,
+   "break_even_bps": 88.96978217042799,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $580 \u00b7 95th pct MTM DD 22% \u00b7 ruin 0.0% \u00b7 dependent trades: block bootstrap only \u00b7 without best 6 trades +298.2% \u00b7 without PEPE +321.4% \u00b7 permutation p = n/a \u2192 fails robustness v2 (permutation test not run)",
+   "gate_why": [
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 285,
+   "avg": 1.218693889022595,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2024_cap2_hold30",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -10.160112001896405,
+   "closed_dd": -7.21893389977123,
+   "break_even_bps": 86.6059262045658,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $592 \u00b7 95th pct MTM DD 18% \u00b7 ruin 0.0% \u00b7 dependent trades: block bootstrap only \u00b7 without best 6 trades +284.7% \u00b7 without PEPE +307.9% \u00b7 permutation p = n/a \u2192 fails robustness v2 (permutation test not run)",
+   "gate_why": [
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 285,
+   "avg": 1.1714167697053512,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2024_cap2_stop25",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -16.493171295227704,
+   "closed_dd": -9.619089055687413,
+   "break_even_bps": 88.96978217042799,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $580 \u00b7 95th pct MTM DD 22% \u00b7 ruin 0.0% \u00b7 dependent trades: block bootstrap only \u00b7 without best 6 trades +298.2% \u00b7 without PEPE +321.4% \u00b7 permutation p = n/a \u2192 fails robustness v2 (permutation test not run)",
+   "gate_why": [
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 285,
+   "avg": 1.218693889022595,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2024_hold30",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -7.21108105627094,
+   "closed_dd": -4.131528499698723,
+   "break_even_bps": 105.99592984403586,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $772 \u00b7 95th pct MTM DD 11% \u00b7 ruin 0.0% \u00b7 dependent trades: block bootstrap only \u00b7 without best 6 trades +399.5% \u00b7 without WLD +422.2% \u00b7 permutation p = n/a \u2192 fails robustness v2 (permutation test not run)",
+   "gate_why": [
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 288,
+   "avg": 1.557765819102939,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2024_stop25",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -7.21108105627094,
+   "closed_dd": -4.131528499698723,
+   "break_even_bps": 105.22897404947409,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $764 \u00b7 95th pct MTM DD 11% \u00b7 ruin 0.0% \u00b7 dependent trades: block bootstrap only \u00b7 without best 6 trades +395.1% \u00b7 without WLD +417.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (permutation test not run)",
+   "gate_why": [
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 288,
+   "avg": 1.5424267032117038,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2025_brake25",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -52.90992868167103,
+   "closed_dd": -2.2715750359885156,
+   "break_even_bps": 123.86029274928585,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $330 \u00b7 95th pct MTM DD 66% \u00b7 ruin 34.3% \u00b7 dependent trades: block bootstrap only \u00b7 without best 13 trades +958.3% \u00b7 without EIGEN +1159.3% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 621,
+   "avg": 1.9585263058713855,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2025_cap2",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -74.75641025880297,
+   "closed_dd": -31.242269249529176,
+   "break_even_bps": 63.167405599855975,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $64 \u00b7 95th pct MTM DD 92% \u00b7 ruin 92.7% \u00b7 dependent trades: block bootstrap only \u00b7 without best 10 trades +151.6% \u00b7 without EIGEN +287.9% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 457,
+   "avg": 0.7545953767673603,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2025_hold30",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -32.50410746490404,
+   "closed_dd": -3.626605584282916,
+   "break_even_bps": 145.24187823502902,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $687 \u00b7 95th pct MTM DD 46% \u00b7 ruin 2.8% \u00b7 dependent trades: block bootstrap only \u00b7 without best 13 trades +1034.0% \u00b7 without FIL +1331.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (permutation test not run)",
+   "gate_why": [
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 621,
+   "avg": 2.3861580155862487,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_D_nfi_2025_stop25",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -52.90992868167103,
+   "closed_dd": -2.2715750359885156,
+   "break_even_bps": 123.86029274928585,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $330 \u00b7 95th pct MTM DD 66% \u00b7 ruin 34.3% \u00b7 dependent trades: block bootstrap only \u00b7 without best 13 trades +958.3% \u00b7 without EIGEN +1159.3% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 621,
+   "avg": 1.9585263058713855,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_Q2_10_7",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "windows<60%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -14.97676624415103,
+   "closed_dd": -11.511887621825846,
+   "break_even_bps": 175.84434654214522,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $497 \u00b7 95th pct MTM DD 21% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 3 trades +95.2% \u00b7 without ETH +87.9% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 56,
+   "avg": 3.2168869308429042,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): 2018-02-09: +2.9%; 2018-12-23: +0.0%; 2019-10-29: +0.0%; 2020-03-19: +6.8%; 2021-05-24: +10.7%; 2022-07-18: +0.0%",
+   "events": "56 events on 28 distinct dates"
+  },
+  {
+   "id": "B_acrypto_weighted_strategy_OF3TzrNS_1D_fut",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -33.998744145186144,
+   "closed_dd": -32.09906081803403,
+   "break_even_bps": 526.5088538316155,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $1,010 \u00b7 95th pct MTM DD 45% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 9 trades +3877.5% \u00b7 without WIF +3939.7% \u00b7 permutation p = n/a \u2192 fails robustness v2 (jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding re-read at interval notional; 41 trades without funding history left out",
+   "n": 449,
+   "avg": 10.300555695785986,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_acrypto_weighted_strategy_OF3TzrNS_1D_spot",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -29.630683568976956,
+   "closed_dd": -26.871326627228974,
+   "break_even_bps": 563.0040187973377,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $1,223 \u00b7 95th pct MTM DD 35% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 7 trades +2742.6% \u00b7 without SOL +2794.6% \u00b7 permutation p = n/a \u2192 fails robustness v2 (jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 303,
+   "avg": 10.922786646573817,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_acrypto_weighted_strategy_OF3TzrNS_240_fut",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -39.09450769352456,
+   "closed_dd": -28.838178322047526,
+   "break_even_bps": 258.6188755249772,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $2,162 \u00b7 95th pct MTM DD 52% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 38 trades +7473.4% \u00b7 without DOGE +7853.1% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 95th pct MTM DD > 50%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 95th pct MTM DD > 50%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding re-read at interval notional; 147 trades without funding history left out",
+   "n": 1863,
+   "avg": 4.947847183070667,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_acrypto_weighted_strategy_OF3TzrNS_240_spot",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -27.267506571905976,
+   "closed_dd": -26.42855049244629,
+   "break_even_bps": 330.5652752948896,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $1,276 \u00b7 95th pct MTM DD 56% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 27 trades +7013.0% \u00b7 without DOGE +7057.1% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 95th pct MTM DD > 50%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 95th pct MTM DD > 50%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 1318,
+   "avg": 6.283915521072299,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_automated_bitcoin_btc_investment_strategy_from_wunderbit_0mCr8Nfv_240_fut",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -29.118370709902162,
+   "closed_dd": -24.733907780858054,
+   "break_even_bps": 276.4407950500443,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $2,027 \u00b7 95th pct MTM DD 38% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 13 trades +2555.9% \u00b7 without DOGE +2703.6% \u00b7 permutation p = n/a \u2192 fails robustness v2 (jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding re-read at interval notional; 59 trades without funding history left out",
+   "n": 622,
+   "avg": 5.308880209682559,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_automated_bitcoin_btc_investment_strategy_from_wunderbit_0mCr8Nfv_240_spot",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -23.895638156289813,
+   "closed_dd": -20.6239738202332,
+   "break_even_bps": 299.09010766452053,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $2,237 \u00b7 95th pct MTM DD 38% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 14 trades +2963.5% \u00b7 without DOGE +3255.5% \u00b7 permutation p = n/a \u2192 fails robustness v2 (jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 681,
+   "avg": 5.663593636403479,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_btfd_strategy_3min_qRwx46ZQ_1D_fut",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -3.121048232184709,
+   "closed_dd": -3.121048232184709,
+   "break_even_bps": 294.56214299569297,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $490 \u00b7 95th pct MTM DD 5% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 3 trades +125.1% \u00b7 without XRP +123.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding re-read at interval notional",
+   "n": 33,
+   "avg": 5.691242859913859,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result",
+   "events": "33 events on 5 distinct dates"
+  },
+  {
+   "id": "B_btfd_strategy_3min_qRwx46ZQ_1D_spot",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -3.1801074440843125,
+   "closed_dd": -3.1801074440843125,
+   "break_even_bps": 293.64725670171816,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $489 \u00b7 95th pct MTM DD 5% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 3 trades +121.8% \u00b7 without XRP +120.9% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 33,
+   "avg": 5.572945134034362,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result",
+   "events": "33 events on 5 distinct dates"
+  },
+  {
+   "id": "B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_240_fut",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -83.97843910634118,
+   "closed_dd": -42.28550984841978,
+   "break_even_bps": 2798.01650153356,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $49 \u00b7 95th pct MTM DD 96% \u00b7 ruin 31.1% \u00b7 jitter n/a \u00b7 without best 3 trades +6130.0% \u00b7 without ZEC -175.6% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "funding re-read at interval notional",
+   "n": 141,
+   "avg": 55.70642932145134,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_240_spot",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -84.00403796801628,
+   "closed_dd": -33.372768053661396,
+   "break_even_bps": 2562.1275159406596,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $56 \u00b7 95th pct MTM DD 96% \u00b7 ruin 50.8% \u00b7 jitter n/a \u00b7 without best 3 trades +5449.6% \u00b7 without ZEC -769.4% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 141,
+   "avg": 50.888649609593344,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_fractal_breakout_strategy_kl_agyP7x3R_1D_fut",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -64.50331267733726,
+   "closed_dd": -60.64311089959177,
+   "break_even_bps": 433.13139428859427,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $134 \u00b7 95th pct MTM DD 84% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 7 trades +2241.1% \u00b7 without DOGE +2272.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding re-read at interval notional; 37 trades without funding history left out",
+   "n": 341,
+   "avg": 8.442100026534346,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_fractal_breakout_strategy_kl_agyP7x3R_1D_spot",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -76.29201695462196,
+   "closed_dd": -74.03980929336824,
+   "break_even_bps": 490.0771921776204,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $82 \u00b7 95th pct MTM DD 90% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 8 trades +2806.7% \u00b7 without PEPE +2884.7% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 378,
+   "avg": 9.481967123975688,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_multi_step_flexima_strategy_presenttrading_627VbHkS_240_spot",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -41.97531193546497,
+   "closed_dd": -23.13340608696973,
+   "break_even_bps": 286.892283160456,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $382 \u00b7 95th pct MTM DD 63% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 14 trades +2172.5% \u00b7 without DOGE +3079.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 658,
+   "avg": 5.419760556826141,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_superatr_7_step_profit_strategy_presenttrading_FDYGrZVD_240_fut",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -19.93366810945758,
+   "closed_dd": -17.491392510347225,
+   "break_even_bps": 371.7873686919048,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $3,488 \u00b7 95th pct MTM DD 35% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 45 trades +13167.3% \u00b7 without DOGE +13766.4% \u00b7 permutation p = n/a \u2192 fails robustness v2 (jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding re-read at interval notional; 178 trades without funding history left out",
+   "n": 2219,
+   "avg": 7.226103390061622,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_superatr_7_step_profit_strategy_presenttrading_FDYGrZVD_240_spot",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "DSR<0.95"
+   ],
+   "mtm_dd": -21.10977217746376,
+   "closed_dd": -20.595165510930936,
+   "break_even_bps": 415.50051334536454,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $1,055 \u00b7 95th pct MTM DD 45% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 23 trades +6924.0% \u00b7 without DOGE +7828.5% \u00b7 permutation p = n/a \u2192 fails robustness v2 (jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 1139,
+   "avg": 7.998684542587713,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_supertrex_strategy_K3U9opwQ_240_fut",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -43.07564499081881,
+   "closed_dd": -38.88123364821345,
+   "break_even_bps": 432.4630727748023,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $264 \u00b7 95th pct MTM DD 69% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 8 trades +2286.9% \u00b7 without SOL +2613.9% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "funding re-read at interval notional; 37 trades without funding history left out",
+   "n": 365,
+   "avg": 8.427617619879607,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "B_supertrex_strategy_K3U9opwQ_240_spot",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -39.5753767205538,
+   "closed_dd": -35.66808081582785,
+   "break_even_bps": 474.9345405049316,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $310 \u00b7 95th pct MTM DD 68% \u00b7 ruin 0.0% \u00b7 jitter n/a \u00b7 without best 9 trades +2792.7% \u00b7 without SOL +3202.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 402,
+   "avg": 9.1790390688051,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)",
+   "crash": "momentum-crash readout (3 months after each sharp rebound): rebounds outside the result"
+  },
+  {
+   "id": "D_nfi_2024",
+   "old": "NEAR MISS",
+   "new": "REJECTED",
+   "fails": [
+    "MTM DD>35%",
+    "DSR<0.95",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -93.5084337458158,
+   "closed_dd": -4.131528499698723,
+   "break_even_bps": 105.22897404947409,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $3 \u00b7 95th pct MTM DD 100% \u00b7 ruin 99.9% \u00b7 dependent trades: block bootstrap only \u00b7 without best 6 trades +395.1% \u00b7 without WLD +417.8% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 288,
+   "avg": 1.5424267032117038,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "D_nfi_2025",
+   "old": "NEAR MISS",
+   "new": "NEAR MISS",
+   "fails": [
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -99.95083014840085,
+   "closed_dd": -2.2715750359885156,
+   "break_even_bps": 123.86029274928585,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $0 \u00b7 95th pct MTM DD 100% \u00b7 ruin 100.0% \u00b7 dependent trades: block bootstrap only \u00b7 without best 13 trades +958.3% \u00b7 without EIGEN +1159.3% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 621,
+   "avg": 1.9585263058713855,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "F_H1_95_30_fut",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "avg<=0",
+    "stress<=0",
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -82.1327206607813,
+   "closed_dd": -72.12990863518657,
+   "break_even_bps": -331.35844172325994,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $29 \u00b7 95th pct MTM DD 96% \u00b7 ruin 98.7% \u00b7 jitter n/a \u00b7 without best 3 trades -746.5% \u00b7 without WLD -717.5% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; execution noise <= 0; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "execution noise <= 0",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled); 5 trades without funding history left out",
+   "n": 95,
+   "avg": -6.93453725551783,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "F_H1_95_5_fut",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "avg<=0",
+    "stress<=0",
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -71.54562103720811,
+   "closed_dd": -67.8388078042726,
+   "break_even_bps": -81.78476120996999,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $59 \u00b7 95th pct MTM DD 91% \u00b7 ruin 84.8% \u00b7 jitter n/a \u00b7 without best 5 trades -550.5% \u00b7 without ADA -474.2% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; execution noise <= 0; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "execution noise <= 0",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled); 13 trades without funding history left out",
+   "n": 225,
+   "avg": -1.9290285575327326,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "G_K2_1d_fut",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "avg<=0",
+    "stress<=0",
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -90.64086075767574,
+   "closed_dd": -90.64198914109542,
+   "break_even_bps": -0.4643076544500374,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $14 \u00b7 95th pct MTM DD 97% \u00b7 ruin 100.0% \u00b7 jitter n/a \u00b7 without best 221 trades -5973.1% \u00b7 without JASMY -2373.2% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; execution noise <= 0; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "execution noise <= 0",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled); 2924 trades without funding history left out",
+   "n": 11027,
+   "avg": -0.20928615308900073,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "G_K2_1d_spot",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "avg<=0",
+    "stress<=0",
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -98.26124047417274,
+   "closed_dd": -98.26164487612303,
+   "break_even_bps": -3.34897321002854,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $2 \u00b7 95th pct MTM DD 100% \u00b7 ruin 100.0% \u00b7 jitter n/a \u00b7 without best 142 trades -5160.2% \u00b7 without JASMY -2578.4% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; execution noise <= 0; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "execution noise <= 0",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 7061,
+   "avg": -0.3669794642005709,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "G_K2_4h_fut",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "avg<=0",
+    "stress<=0",
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -87.61814920483786,
+   "closed_dd": -84.74427472204243,
+   "break_even_bps": 0.08331597235641343,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $44 \u00b7 95th pct MTM DD 92% \u00b7 ruin 100.0% \u00b7 jitter n/a \u00b7 without best 94 trades -1250.4% \u00b7 without SOL -632.7% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; execution noise <= 0; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "execution noise <= 0",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "funding added (was not modelled)",
+   "n": 4685,
+   "avg": -0.1983336805528717,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "G_K2_4h_spot",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "avg<=0",
+    "stress<=0",
+    "PF<1.2",
+    "windows<60%",
+    "last12<=0",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -74.04432640985175,
+   "closed_dd": -74.07536810667914,
+   "break_even_bps": 1.5539540566612278,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $87 \u00b7 95th pct MTM DD 83% \u00b7 ruin 100.0% \u00b7 jitter n/a \u00b7 without best 50 trades -838.9% \u00b7 without ETH -448.6% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; execution noise <= 0; jitter / delay n/a (strategy can't be re-generated here); fails robustness \u2014 needs its best trades; fails robustness \u2014 one coin carries it; permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "execution noise <= 0",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "fails robustness \u2014 needs its best trades",
+    "fails robustness \u2014 one coin carries it",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 2481,
+   "avg": -0.26892091886677544,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  },
+  {
+   "id": "H_B1_q",
+   "old": "REJECTED",
+   "new": "REJECTED",
+   "fails": [
+    "windows<60%",
+    "MTM DD>35%",
+    "fails robustness v2"
+   ],
+   "mtm_dd": -84.93225629164208,
+   "closed_dd": -78.54527620795567,
+   "break_even_bps": 955.6020837059883,
+   "gate": "block bootstrap (5,000 runs, mean block 10 d): 5th pct $500 \u2192 $97 \u00b7 95th pct MTM DD 97% \u00b7 ruin 75.5% \u00b7 jitter n/a \u00b7 without best 5 trades +2406.1% \u00b7 without BNB +3615.7% \u00b7 permutation p = n/a \u2192 fails robustness v2 (block bootstrap 5th pct final <= start; block bootstrap 95th pct MTM DD > 50%; risk of ruin >= 5%; jitter / delay n/a (strategy can't be re-generated here); permutation test not run)",
+   "gate_why": [
+    "block bootstrap 5th pct final <= start",
+    "block bootstrap 95th pct MTM DD > 50%",
+    "risk of ruin >= 5%",
+    "jitter / delay n/a (strategy can't be re-generated here)",
+    "permutation test not run"
+   ],
+   "fund": "",
+   "n": 247,
+   "avg": 18.8092076660226,
+   "wf": "walk-forward: n/a (fixed rule, no fold search)"
+  }
+ ]
+}

@@ -120,7 +120,7 @@ def weights(L, S, scale):
     return w
 
 
-def period(mx, d, nxt, w, w_old, model, stress=False):
+def period(mx, d, nxt, w, w_old, model, stress=False, fund_fn=None):
     """Net % of holding weights w from open d+1 to open nxt+1, after the turnover from w_old (fees + slippage) and,
     for futures (model F), funding (longs pay, shorts receive). Also used by the live paper-watch."""
     Of, FC = mx["Of"], mx["FC"]
@@ -128,11 +128,16 @@ def period(mx, d, nxt, w, w_old, model, stress=False):
     slip = rs.STRESS_SLIP if stress else rs.SLIP
     turn = sum(abs(w.get(x, 0) - w_old.get(x, 0)) for x in set(w) | set(w_old))
     gross = sum(v * (Of[x, nxt + 1] / Of[x, d + 1] - 1) * 100 for x, v in w.items())
-    fund = sum(v * (FC[x, nxt + 1] - FC[x, d + 1]) for x, v in w.items()) if model == "F" else 0.0
+    if model != "F":
+        fund = 0.0
+    elif fund_fn is not None:  # live paper-watch: each settlement × that settlement's notional (None = unknown → 0)
+        fund = sum(v * (fund_fn(x, d + 1, nxt + 1) or 0.0) for x, v in w.items())
+    else:
+        fund = sum(v * (FC[x, nxt + 1] - FC[x, d + 1]) for x, v in w.items())
     return gross - fund - turn * (fee + slip), turn
 
 
-def evaluate(mx, sched, step, model, stress=False, rand=None):
+def evaluate(mx, sched, step, model, stress=False, rand=None, fund_fn=None):
     """Periods with net % after turnover fees, slippage and (model F) funding. rand: matched random legs."""
     days = mx["days"]
     out, w_old, prev_s, prev_r = [], {}, (set(), set()), (set(), set())
@@ -142,7 +147,7 @@ def evaluate(mx, sched, step, model, stress=False, rand=None):
             L, S = rand(L, S, valid, prev_s, prev_r)
             prev_s, prev_r = (set(rand.last_s[0]), set(rand.last_s[1])), (set(L), set(S))
         w = weights(L, S, scale)
-        net, turn = period(mx, d, nxt, w, w_old, model, stress)
+        net, turn = period(mx, d, nxt, w, w_old, model, stress, fund_fn)
         out.append({"t": int(days[d + 1]), "t_end": int(days[nxt + 1]), "net": net, "in": bool(w), "turn": turn,
                     "scale": scale})
         w_old = w

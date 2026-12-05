@@ -2663,6 +2663,13 @@ class Bot:
         big = bigplayers.section(bp.get("flows"), bp.get("whales"), bp.get("hl"), now)
         if big:
             text += "\n\n" + "\n".join(big)
+        import scout_watch as swm  # Phase 13d REQ-1944: 🛑 cards switched off on paper since the last recap
+        off = swm.switched_lines(self.state.get("scout_watch"), at - 7 * 86400)
+        if off:
+            text += "\n\n" + "\n".join(esc(x) for x in off)
+        dg = getattr(self, "digest", None) or self.state.get("digest")  # Phase 13d REQ-1950..1952: 🧠 lessons
+        if isinstance(dg, dict) and dg.get("week") == recap.week_of(at) and dg.get("lines"):
+            text += "\n\n" + "\n".join(esc(x) for x in dg["lines"])
         if getattr(self, "idealab_status", None):  # Phase 13c REQ-1745: short 🧪 Idea Lab block
             import idealab_text as idealab
             text += "\n\n" + "\n".join(esc(x) for x in idealab.lines(self.idealab_status, papers_line=False))
@@ -2879,6 +2886,8 @@ class Bot:
                 self.idealab_status = self.state["idealab_status"] = box["status"]
             if box.get("health") is not None:
                 self.idealab_health = box["health"]
+            if isinstance(box.get("digest"), dict):
+                self.digest = self.state["digest"] = box["digest"]
             if box.get("error"):
                 log(f"Idea Lab status fetch: {box['error']}")
         if now - getattr(self, "ils_t", 0.0) < IDEALAB_STATUS_S:
@@ -2896,6 +2905,9 @@ class Bot:
                 r = _http_get(c.idealab_url + "health.json", 10)
                 if r.status_code == 200:
                     box["health"] = r.json()
+                r = _http_get(c.idealab_url.replace("/idealab/", "/scout/") + "digest.json.enc", 10)  # Phase 13d 🧠
+                if r.status_code == 200:
+                    box["digest"] = json.loads(datalock.decrypt(self.ils_key, r.content))
             except Exception as e:
                 box["error"] = err_text(e)
         self.ils_thread = threading.Thread(target=fetch, name="idealab-status", daemon=True)

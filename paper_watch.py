@@ -88,6 +88,28 @@ def _closed(t, n):
     return not (t["why"] == "time" and t["j"] == n - 1 and t["j"] - t["i"] + 1 < rs.S1_MAX_BARS)
 
 
+def s1_funding(t, coin, a):
+    """Phase 13d: a LONG's funding = each Hyperliquid settlement's rate × that settlement's notional (latest 4h open at
+    or before it ÷ entry). No funding record for the hold → 'funding unknown' on the trade, nothing charged."""
+    if t["side"] != "LONG":
+        return t
+    f = rs.interval_funding(coin.ft, coin.fr, a[:, 0], a[:, 1], t["entry_t"], t["exit_t"], t["entry"])
+    t["fund"] = 0.0 if f is None else f
+    if f is None:
+        t["funding"] = "funding unknown"
+    return t
+
+
+def port_fund_fn(mx, coins):
+    """fx.period funding for the live S6 / S8 books: coin x held from daily open i to open j, in % of its weight."""
+    Of, days = mx["Of"], mx["days"]
+
+    def f(x, i, j):
+        ok = np.isfinite(Of[x])
+        return rs.interval_funding(coins[x].ft, coins[x].fr, days[ok], Of[x][ok], int(days[i]), int(days[j]), float(Of[x, i]))
+    return f
+
+
 def _record(st, t, now):
     """Closed trade: it frees the coin like research's walk (j + 1); only LONG trades are reported."""
     st["free"][t["coin"]] = int(t["exit_t"] + FOUR_H if t["why"] == "channel" else t["exit_t"])
@@ -98,7 +120,7 @@ def _record(st, t, now):
     migrate_tot_net(st)  # before this trade is added (no double count)
     st["closed"] = (st["closed"] + [{"coin": t["coin"], "entry_t": t["entry_t"], "exit_t": t["exit_t"],
                                      "entry": t["entry"], "exit": t["exit"], "why": t["why"], "net": round(net, 4),
-                                     "R": round(R, 4), "at": int(now)}])[-KEEP:]
+                                     "R": round(R, 4), "at": int(now)} | ({"funding": t["funding"]} if t.get("funding") else {})])[-KEEP:]
     st["tot_R"], st["n"] = st["tot_R"] + R, st["n"] + 1
     st["tot_net"] += net  # % of capital ×20 (each trade uses 1/20, as in edge_v2)
     wk = s1_week(t["exit_t"])
@@ -126,7 +148,7 @@ def s1_update(st, p, bars, funding, start_ms, now):
             make = rs.s1_setup(coin, p, btc)[2]
             if cur:
                 ix = np.nonzero(a[:, 0] == cur["sig_t"])[0]
-                t = make(int(ix[0]), cur.get("side", "LONG")) if len(ix) else None
+                t = s1_funding(make(int(ix[0]), cur.get("side", "LONG")), coin, a) if len(ix) else None
                 if t and _closed(t, n):
                     _record(st, t, now)
                     del st["open"][base]
@@ -135,7 +157,7 @@ def s1_update(st, p, bars, funding, start_ms, now):
                 if cur or a[i, 0] < st["free"].get(base, 0):
                     continue
                 side = "LONG" if L[i] else "SHORT"
-                t = make(i, side)
+                t = s1_funding(make(i, side), coin, a)
                 if side == "LONG":  # REQ-1390 (shorts are shadow trades that only block the coin)
                     intents.add(st, intents.make(
                         "S1 4h breakout (paper watch)", "hyperliquid_perp", base, "LONG", "next 4h open", t["entry"],
@@ -212,7 +234,11 @@ def port_update(st, fam, daily, nxt_open, fund, now, eligible=None):
                 add_note(st, f"{bt_iso(days[d])}: no data for {', '.join(gone)}")
             w = {idx[b]: v for b, v in st["w"].items() if b in idx}
             w_old = {idx[b]: v for b, v in st["w_prev"].items() if b in idx}
-            net, _ = fx.period(mx, dp, d, w, w_old, model)
+            ff = port_fund_fn(mx, coins)
+            unk = sorted(bases[x] for x, v in w.items() if v and model == "F" and ff(x, dp + 1, d + 1) is None)
+            if unk:
+                add_note(st, f"{bt_iso(days[d])}: funding unknown for {', '.join(unk)} (not charged)")
+            net, _ = fx.period(mx, dp, d, w, w_old, model, fund_fn=ff)
             st["equity"] *= 1 + net / 100
         L, S, scale, valid = decide(d)
         left = len(dec_bases) - len(valid)

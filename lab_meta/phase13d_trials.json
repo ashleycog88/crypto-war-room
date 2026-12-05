@@ -1,0 +1,71 @@
+{
+ "phase": "13d",
+ "registered": "2026-12-05T09:25:53+00:00",
+ "sha256": "a83afb1256593962bae81840fe95a02f5180a252cacb7d6dafd300a64a91db79",
+ "before": 3161,
+ "added": 14,
+ "total": 3175,
+ "trials": [
+  {
+   "id": "D_C6h_btc_30",
+   "verdict": "REJECTED"
+  },
+  {
+   "id": "D_C6h_btc_60",
+   "verdict": "REJECTED"
+  },
+  {
+   "id": "D_C6h_eth_30",
+   "verdict": "REJECTED"
+  },
+  {
+   "id": "D_C6h_eth_60",
+   "verdict": "REJECTED"
+  },
+  {
+   "id": "D_C6z_btceth_30",
+   "verdict": "REJECTED"
+  },
+  {
+   "id": "D_W_spot",
+   "verdict": "REJECTED"
+  },
+  {
+   "id": "D_W_fut",
+   "verdict": "REJECTED"
+  },
+  {
+   "id": "D_G_garch",
+   "verdict": "not better"
+  },
+  {
+   "id": "D_K_btc_on",
+   "verdict": "NEAR MISS"
+  },
+  {
+   "id": "D_K_btc_off",
+   "verdict": "NEAR MISS"
+  },
+  {
+   "id": "D_P_eqvol",
+   "verdict": "REJECTED"
+  },
+  {
+   "id": "D_P_twins",
+   "verdict": "REJECTED"
+  },
+  {
+   "id": "D_K_eth_on",
+   "verdict": "NEAR MISS",
+   "retried": true
+  },
+  {
+   "id": "D_K_eth_off",
+   "verdict": "NEAR MISS",
+   "retried": true
+  }
+ ],
+ "not_tested": [],
+ "readout_trials": 0,
+ "seed": 1300
+}

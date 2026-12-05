@@ -113,6 +113,20 @@ class Coin:
         return cs[np.searchsorted(self.ft, t, side="right")] * 100  # in %
 
 
+def interval_funding(ts, rates, pt, pc, t0, t1, p_ref):
+    """Funding a LONG pays from t0 to t1, in % of the entry stake: each settlement's real rate × that settlement's
+    notional (latest price stamp pt/pc at or before the settlement ÷ entry price p_ref). None when the funding
+    history doesn't cover the hold (unknown — never charged as 0). Shared by the lab (gate2) and the live paper-watch."""
+    ts = np.asarray(ts, np.int64)
+    if not len(ts) or t0 < ts[0] - 9 * 3_600_000 or t1 > ts[-1] + 9 * 3_600_000:
+        return None
+    a, b = np.searchsorted(ts, t0, side="right"), np.searchsorted(ts, t1, side="right")
+    if b <= a:
+        return 0.0
+    j = np.clip(np.searchsorted(np.asarray(pt, np.int64), ts[a:b], side="right") - 1, 0, len(pc) - 1)
+    return float(np.sum(np.asarray(rates)[a:b] * np.asarray(pc)[j] / p_ref) * 100)
+
+
 # ---------------------------------------------------------------- indicators (research-only helpers)
 def ema(x, n):
     return pd.Series(x).ewm(span=n, adjust=False).mean().to_numpy()

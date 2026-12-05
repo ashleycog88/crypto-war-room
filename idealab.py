@@ -31,8 +31,9 @@ DAY_IDEAS = int(os.environ.get("IDEALAB_DAY_IDEAS") or 6)  # pace: ~42/week, spr
 RUNS_PER_DAY = 4  # cron 23 */6
 SEED_SHARE = 0.35  # share of generator ideas drawn from the QuantifyCrypto seed families
 RUN_BUDGET_S = 4.5 * 3600  # stop starting new tests after this; the workflow's timeout is 5 h
+DAY = 86_400_000
 DISCOVERY_END = 1704067200000  # 2024-01-01: screen on data up to 2023-12-31
-CAVEAT = "needs ≥ 8 weeks of paper before any real-money talk — not a trade signal"
+CAVEAT = "not a trade signal — real-money readiness bar: ≥ 8 weeks AND ≥ 30 paper trades, with results inside the backtest's 5–95% band"
 AI_RESERVE = 0.004
 
 
@@ -203,6 +204,15 @@ def _first_untried(rule, src, tried):
     return None
 
 
+DENY = (("IBS", r"\bibs\b|internal[- ]bar[- ]strength", "fails after fees in public crypto tests"),)  # Phase 13d REQ-1940
+
+
+def denied(idea):
+    """-> 'deny-list: <family> — <why>' or None. A denied idea is skipped and never counted as a trial."""
+    blob = json.dumps({k: v for k, v in idea.items() if k != "h"}, default=str)
+    return next((f"deny-list: {n} — {w}" for n, rx, w in DENY if re.search(rx, blob, re.I)), None)
+
+
 def scout_ideas(scout_state, tried, k, paper_cards=None):
     """Scout-card family: Phase 8 cards and (Phase 13e) testable paper cards, best-ranked paper card first, taking
     turns, inside the same family quota — the paper scout adds no pace of its own (REQ-1830 / 1831)."""
@@ -269,7 +279,79 @@ def px_from(lab):
         s.coin: s.b1 for s in lab.series if s.venue != "binance" and s.coin not in {x.coin for x in lab.series if x.venue == "binance"}})
 
 
-def judge_idea(lab, idea, n_global, sr_pool, px, M, rng_seed=0):
+PERM_N = (1000, 200)  # REQ-1905: discovery / unseen shuffles (the Idea Lab runs its own rules, not sandboxed scripts)
+
+
+def _daily_from(b4, b1, lo):
+    """b1 rows from day lo on rebuilt from (shuffled) 4h bars: open first, high max, low min, close last, volume sum."""
+    b1 = b1.copy()
+    day = (b4[:, 0] // DAY) * DAY
+    uq, st = np.unique(day, return_index=True)
+    en = np.append(st[1:], len(b4))
+    agg = np.column_stack([b4[st, 1], np.maximum.reduceat(b4[:, 2], st), np.minimum.reduceat(b4[:, 3], st), b4[en - 1, 4]]
+                          + ([np.add.reduceat(b4[:, 5], st)] if b4.shape[1] > 5 and b1.shape[1] > 5 else []))
+    m = np.clip(np.searchsorted(uq, b1[:, 0]), 0, len(uq) - 1)
+    ok = (uq[m] == b1[:, 0]) & (b1[:, 0] >= (lo // DAY) * DAY)
+    b1[ok, 1:1 + agg.shape[1]] = agg[m[ok]]
+    return b1
+
+
+def perm_lab(lab, series, lo, hi, grid=None, rng=None):
+    """The lab on shuffled prices (REQ-1904): 4h bars with open time in [lo, hi) are rebuilt from shuffled bar-to-bar
+    log changes; bars from hi on are dropped. Shuffling is joint across coins: one random key per 4h slot, each coin
+    reorders its own bars in that window by the keys of their slots (coins with the same bars get the same shuffle).
+    Earlier bars stay real; daily bars are rebuilt from the 4h ones. rng=None -> real prices (same cut)."""
+    import gate2
+    import swing_lab as sl
+    kin = kgap = None
+    if rng is not None:
+        kin, kgap = rng.random(len(grid)), rng.random(len(grid))
+    out = []
+    for s in series:
+        b4 = s.b4 if hi is None else s.b4[s.b4[:, 0] < hi]
+        b1 = s.b1 if hi is None else s.b1[s.b1[:, 0] < hi]
+        i0 = max(1, int(np.searchsorted(b4[:, 0], lo)))
+        if rng is not None and len(b4) - i0 >= 2:
+            pos = np.searchsorted(grid, b4[i0:, 0].astype(np.int64))
+            b4 = gate2.permute_bars(b4, i0, np.argsort(kin[pos], kind="stable"), np.argsort(kgap[pos], kind="stable"))
+            b1 = _daily_from(b4, b1, lo)
+        n = sl.Series(s.coin, s.venue, {"sym": s.sym, "b1": b1, "b4": b4}, s.elig, s.meta)
+        if hasattr(s, "_fr"):
+            n._fr = s._fr  # funding history is not price: it stays real
+        out.append(n)
+    L2 = lab.__class__.__new__(lab.__class__)
+    L2.series = out
+    L2.btc = next((x for x in out if x.coin == "BTC" and x.venue == "binance"), None)
+    L2.sb = {(x.coin, x.venue): x for x in out}
+    return L2
+
+
+def idea_perm(lab, rule, fut, seed, budget_s=None, n=PERM_N, clock=None):
+    """REQ-1904..1906 for one Idea Lab idea (one setting = its whole search). Objective: total net % of the window's
+    trades. Discovery shuffles bars before 2024 (scored on the screen period); unseen shuffles bars from 2024 on.
+    Both share the time budget; what is not finished fails robustness."""
+    import gate2
+    import phase13_lab as L
+    import time as _t
+    clock = clock or _t.monotonic
+    series = [s for s in lab.series if fut or s.venue == "binance"]
+    grid = np.unique(np.concatenate([s.t4 for s in series]))
+    t0 = clock()
+    left = lambda: None if budget_s is None else max(0.0, budget_s - (clock() - t0))
+
+    def run(lo, hi):
+        def score(lb):
+            T = [to_l(t) for t in lb.trades(rule, 0, _combo(rule)) if fut or t["venue"] == "binance"]
+            return float(sum(L.net(t, fut) for t in T if lo <= t["t_in"] < (hi or 10 ** 15)))
+        return gate2.perm_test(score, perm_lab(lab, series, lo, hi), n=n[0] if hi else n[1], seed=seed, budget_s=left(),
+                               clock=clock, shuffle=lambda _, rng: perm_lab(lab, series, lo, hi, grid, rng))
+    disc = run(0, DISCOVERY_END)
+    if not disc["finished"]:
+        return disc, {"p": 1.0, "n": n[1], "done": 0, "finished": False, "real": None, "seed": seed}
+    return disc, run(DISCOVERY_END, None)
+
+
+def judge_idea(lab, idea, n_global, sr_pool, px, M, rng_seed=0, perm_budget_s=None, perm_n=PERM_N):
     """One idea, one setting. Returns a result dict (never raises on a bad rule: verdict 'not testable')."""
     import pass3 as P3
     import phase13_lab as L
@@ -306,15 +388,49 @@ def judge_idea(lab, idea, n_global, sr_pool, px, M, rng_seed=0):
             if delay:
                 t2 = [dict(t, t_in=t["t_in"] + (sl.H4 if rule["tf"] == "4h" else sl.DAY)) for t in t2]
             return [t for t in t2 if t["t_in"] >= DISCOVERY_END]
-        rob = P3.robustness(late, fut, px, regen=regen, n=5000, seed=rng_seed)
+        import gate2  # Phase 13d REQ-1921: robustness gate v2
+        rob = gate2.gate(late, fut, px, mtm=u.get("_mtm"), regen=regen, n=5000, seed=rng_seed)
+        if rob["why"] == ["permutation test not run"]:  # passed everything else: now (and only now) the price shuffles
+            perm = idea_perm(lab, rule, fut, gate2.SEED + rng_seed, budget_s=perm_budget_s, n=perm_n)
+            rob = gate2.gate(late, fut, px, mtm=u.get("_mtm"), regen=regen, n=5000, seed=rng_seed, perm=perm)
+            rob["perm_seed"] = gate2.SEED + rng_seed
         if not rob["ok"]:
-            fails += ["robustness: " + "; ".join(rob["why"])]
+            fails += ["robustness v2: " + "; ".join(rob["why"])]
+    switch = switch_off(u["_mtm"], rng_seed) if not fails else None
     verdict = "PASS" if not fails else ("NEAR MISS" if len(fails) <= 2 and u["avg"] > 0 else "REJECTED")
     return {"verdict": verdict, "fails": fails, "n": u["n"], "avg": u["avg"], "pf": u["pf"], "dsr": dsr,
             "mtm_dd": u["mtm_dd"], "closed_dd": u["closed_dd"], "worst_dip": u["worst_dip"],
             "longest_hold_d": u["longest_hold_d"], "max_stake_mult": u["max_stake_mult"], "stress_avg": u["stress_avg"],
             "usd": {str(k): round(v["end"], 2) for k, v in size.items() if k != "cap"}, "capacity": size["cap"],
-            "robust": rob and {k: v for k, v in rob.items() if k != "why"}, "sr": float(m.mean() / m.std(ddof=1)) if len(m) > 2 and m.std() else 0.0}
+            "robust": rob and {k: v for k, v in rob.items() if k not in ("why", "line")}, "switch_off": switch,
+            "robust_line": rob and rob["line"],
+            "break_even_bps": gate2_bps(late, fut), "sr": float(m.mean() / m.std(ddof=1)) if len(m) > 2 and m.std() else 0.0}
+
+
+def switch_off(mtm, seed=0):
+    """REQ-1942: the pre-written switch-off rule, fixed before paper-watch starts: paper loss beyond the backtest's
+    95th-percentile block-bootstrap drawdown, or 8 weekly checks in a row below its 5th-percentile path."""
+    import gate2
+    r = gate2.daily_returns(mtm)
+    fin, dd = gate2.bootstrap_paths(r, n=2000, seed=seed)
+    rng = np.random.default_rng(seed)
+    T = min(len(r), 7 * 52)
+    idx = np.empty((2000, T), np.int64)
+    idx[:, 0] = rng.integers(0, len(r), 2000)
+    jump, new = rng.random((2000, T)) < 1 / gate2.BB_BLOCK, rng.integers(0, len(r), (2000, T))
+    for t in range(1, T):
+        idx[:, t] = np.where(jump[:, t], new[:, t], (idx[:, t - 1] + 1) % len(r))
+    eq = np.cumprod(1 + r[idx], axis=1)
+    p5 = [round(float((np.percentile(eq[:, 7 * w - 1], 5) - 1) * 100), 3) for w in range(1, T // 7 + 1)]
+    dd95 = float(-np.percentile(dd, 5) * 100)
+    return {"dd_pct": round(dd95, 2), "p5_weekly": p5, "weeks": 8,
+            "text": f"switch off when the paper loss exceeds {dd95:.0f}% (the backtest's 95th-percentile block-bootstrap "
+                    f"drawdown) or after 8 weeks in a row below its 5th-percentile path"}
+
+
+def gate2_bps(late, fut):
+    import gate2
+    return gate2.break_even_bps(late, fut)
 
 
 def _combo(rule):
@@ -376,7 +492,8 @@ class Store:
         self.write("state.json", st)
         self.write("status.json", status(st, now, running) | self.extra)  # encrypted: the bot decrypts it for /lab + the recap
         self.write("watch.json", [{"id": "lab:" + c["id"], "name": c["name"], "rule": c["rule"], "paths": c.get("paths", {}),
-                                   "version": c.get("version", "spot")} for c in st["cands"]])
+                                   "version": c.get("version", "spot"), "switch_off": c.get("switch_off"),
+                                   "lock": c.get("lock")} for c in st["cands"]])
         self.write("health.json", {"updated": int(now), "ok": True, "running": running, "last_ok": st["last_ok"],
                                    "ai_spend_month": round(gc.month_usd(st["ai"].get("usd"), now), 4),
                                    "ai_spend_key": gc.month_key(now)}, public=True)
@@ -492,6 +609,9 @@ class Run:
                         h = idea_hash(i)
                     except sr.RuleError:
                         continue
+                    if denied(i):
+                        log(f"skipped: {denied(i)} (no trial)")
+                        continue
                     if h not in tried and h not in seen:
                         seen.add(h)
                         out.append(dict(i, h=h))
@@ -527,7 +647,7 @@ class Run:
                 st["ckpt"]["todo"].remove(h)
                 continue
             res = judge_idea(self.lab, {"rule": e["rule"], "version": e["version"]}, global_count(st), self.sr_pool, px, self.M,
-                             rng_seed=int(h[:6], 16))
+                             rng_seed=int(h[:6], 16), perm_budget_s=self.perm_left())
             e.update(status="done", verdict=res["verdict"], fails=res.get("fails", []), res=res)
             st["ckpt"]["todo"].remove(h)
             if res.get("sr") is not None:
@@ -535,10 +655,29 @@ class Run:
             self.after(st, h, e, res)
             self.save(st)
         st["ckpt"] = None
+        if self.lab and not st.get("gate2_readout"):  # Phase 13d REQ-1921: its near misses re-read once under gate v2
+            st["gate2_readout"] = self.gate2_readout(st, px)
         st["last_ok"] = int(self.now())
         st["runs"] = (st["runs"] + [{"t": int(self.now()), "n": len([1 for e in st["ledger"].values() if e.get("t", 0) >= self.t0 - 1])}])[-200:]
         self.save(st, running=False)
         return st
+
+    def perm_left(self):
+        """The permutation test runs inside this run's time budget (REQ-1906: unfinished = fails robustness)."""
+        return max(0.0, self.budget_s - (self.now() - self.t0))
+
+    def gate2_readout(self, st, px):
+        """0-trial readout: every saved near miss judged again (same rule, same setting) with robustness gate v2.
+        Nothing is added to the ledger; changed verdicts are listed 'changed under gate v2: <old> → <new>'."""
+        out = []
+        for x in st["near"]:
+            res = judge_idea(self.lab, {"rule": x["rule"], "version": x["version"]}, global_count(st), self.sr_pool, px,
+                             self.M, rng_seed=int(x["id"][:6], 16), perm_budget_s=self.perm_left())
+            out.append({"id": x["id"], "old": "NEAR MISS", "new": res["verdict"],
+                        "line": f"changed under gate v2: NEAR MISS → {res['verdict']}" if res["verdict"] != "NEAR MISS" else "unchanged"})
+            x["gate2"] = res["verdict"]
+        log(f"gate v2 readout: {sum(1 for o in out if o['new'] != 'NEAR MISS')} of {len(out)} near misses changed (0 trials)")
+        return {"t": int(self.now()), "rows": out}
 
     def after(self, st, h, e, res):
         now = self.now()
@@ -549,7 +688,9 @@ class Run:
         if res["verdict"] != "PASS":
             return
         c = {"id": h, "name": e["text"][:60], "text": e["text"], "rule": e["rule"], "version": e["version"],
-             "added": day_key(now), "results": results_line(res)}
+             "added": day_key(now), "results": results_line(res), "switch_off": res.get("switch_off")}
+        c["lock"] = hashlib.sha256(json.dumps({k: c[k] for k in ("id", "rule", "version", "switch_off")},
+                                              sort_keys=True).encode()).hexdigest()  # hash-locked with its switch-off rule
         st["cands"].append(c)
         if st["msg_day"] != day_key(now) and self.send:  # ≤ 1 Telegram a day (REQ-1744 / Q-1703)
             if self.send(candidate_msg(c)):
@@ -633,8 +774,10 @@ def main(argv=None):
             pst = json.loads(datalock.read_plain(pp, key))
             paper_cards = paper_scout.idea_cards(pst)
             store.extra["papers"] = paper_scout.counts(pst)
-        except (datalock.LockError, ValueError) as e:
-            log(f"paper scout state can't be read ({type(e).__name__}); paper cards skipped this run")
+        except Exception as e:  # Phase 13d REQ-1941: any failure → the run continues without paper numbers
+            paper_cards = []
+            store.extra.pop("papers", None)
+            log(f"⚠️ Papers: unreadable ({type(e).__name__}: {str(e)[:80] or 'no detail'})")
     r = Run(store, lab=lab, ask=ask, send=send, scout_state=scout_state, M=CAP.market(D), sr_pool=lab.prior_sr(),
             persist=lambda: br.push(), paper_cards=paper_cards)
     st = r.run()

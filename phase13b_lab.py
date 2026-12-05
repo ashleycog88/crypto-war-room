@@ -199,7 +199,10 @@ def reprice(raw, fut, R, u):
             continue
         t = L.tr(coin, t_in, t_out, p_in, p_out, L.rank_at(R, coin, t_in), side=side)
         if fut:
-            t["fund"] = funding_pct(coin, t_in, t_out)
+            import gate2
+            t["fund"] = gate2.funding_pct(coin, t_in, t_out, p_in)  # Phase 13d: interval notional; unknown -> left out
+            if t["fund"] is None:
+                continue
             t["gross"] -= t["fund"]
         out.append(t)
     return out

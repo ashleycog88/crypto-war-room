@@ -1402,6 +1402,29 @@ class Scout:
             log(f"paper backlog: {b.get('read', 0)} of {min(b.get('ranked', 0), b.get('target', 0))} read"
                 + (f" (paused: {b['paused']})" if b.get("paused") else "") + ("" if b.get("listed") else " — still listing"))
 
+    def weekly_digest(self, now=None):
+        """Phase 13d 🧠: on Sundays (UTC), once a week, before the Sunday recap: ≤ 1 Gemini call from the scout share."""
+        import digest
+        import paper_scout as ps
+        now = now or time.time()
+        wk = digest.week_key(now)
+        if datetime.fromtimestamp(now, timezone.utc).weekday() != 6 or self.d.get("digest_week") == wk or self.store.locked:
+            return None
+        lab = None
+        p = os.path.join(self.cfg.out_dir, "idealab", "state.json" + (".enc" if self.key else ""))
+        try:
+            lab = json.loads(datalock.read_plain(p, self.key))
+        except (OSError, ValueError, datalock.LockError):
+            pass
+        papers = ps.Store(self.cfg.out_dir, self.key).load()
+        dg = digest.make(self.ai, digest.week_items(now, papers, self.d, lab), wk)
+        if dg is None:
+            log("digest: AI share used up or AI failed; the recap leaves the 🧠 block out")
+            return None
+        digest.save(self.cfg.out_dir, self.key, dg)
+        self.d["digest_week"] = wk
+        return dg
+
     def card_only(self):
         """Daily light job: card queued items within today's quota. No collecting, testing or report."""
         if self.store.locked:
@@ -1413,6 +1436,7 @@ class Scout:
         n0 = sum(1 for i in self.d["items"].values() if not i["carded"])
         self.make_cards()
         self.paper_backlog()
+        self.weekly_digest()
         n1 = sum(1 for i in self.d["items"].values() if not i["carded"])
         log(f"daily carding: {n0 - n1} items handled, {n1} still queued, AI: {self.ai.available() or 'ok'}")
         self.analyst_daily(time.time())  # after the user's own drops: they get today's quota first

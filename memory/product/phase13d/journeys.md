@@ -1,0 +1,83 @@
+# Phase 13d journeys — Edge Forge part 2a
+
+- JRN-534
+  - steps: run the robustness gate on a fixed-fraction strategy whose daily returns are clustered (a losing streak in one month)
+  - expected: the 5th-percentile final equity and 95th-percentile MTM DD come from a stationary block bootstrap (≥ 5,000 runs, mean block 10 days). The trade-order reshuffle is no longer used for the final-equity check. The block-bootstrap 95th-percentile DD is worse than an iid daily bootstrap of the same returns.
+- JRN-535
+  - steps: run the gate on a DCA strategy (adds to a losing position)
+  - expected: the verdict shows only block-bootstrap numbers and the label "dependent trades: block bootstrap only"; no trade-shuffle number appears.
+- JRN-536
+  - steps: judge a strategy whose profit comes from 2 huge trades out of 150
+  - expected: with the best 2% (3 trades) removed, net profit ≤ 0, so the verdict reads "fails robustness — needs its best trades".
+- JRN-537
+  - steps: judge a 5-coin strategy whose profit comes from one coin
+  - expected: with that coin removed, net profit ≤ 0, so the verdict reads "fails robustness — one coin carries it". A 1-coin strategy skips this check and shows "single-coin: n/a".
+- JRN-538
+  - steps: run the permutation test on 20 strategies with random entries
+  - expected: ≤ 2 of 20 pass at the 95% level (Q-1902). Each shows a p-value. The shuffle keeps each coin's set of bar-to-bar log changes (same mean and spread) and uses the same shuffle across coins.
+- JRN-539
+  - steps: run the permutation test on 5 synthetic series with a planted pattern, with a strategy built for that pattern
+  - expected: ≥ 4 of 5 pass (Q-1903). Each verdict shows "permutation p = <x> (discovery, n = 1,000) · <y> (unseen, n = 200)".
+- JRN-540
+  - steps: run the permutation test with a time budget too small to finish
+  - expected: the verdict reads "fails robustness — permutation test not finished"; it never passes.
+- JRN-541
+  - steps: open any verdict from this phase
+  - expected: it shows "break-even cost: <n> bps per side". A strategy with average net +0.30% per trade after 0.10% + 0.10% costs shows ≈ 25 bps per side, i.e. (0.30% + 0.20%) ÷ 2.
+- JRN-542
+  - steps: open a walk-forward verdict
+  - expected: it shows "walk-forward efficiency <x>", "<k> of <n> folds profitable", and "settings stable" or "settings changed in <m> folds".
+- JRN-543
+  - steps: open a momentum-type near miss
+  - expected: it shows a "momentum-crash readout" with results in the 3 months after each sharp market rebound (or "no rebound in sample").
+- JRN-544
+  - steps: run a dip-buy event test where one crash day triggers 30 coins
+  - expected: that date counts once in the significance numbers. The report shows "<events> events on <dates> distinct dates".
+- JRN-545
+  - steps: run the same near miss twice with its input files in shuffled order
+  - expected: every metric is identical (Q-1904).
+- JRN-546
+  - steps: run the funding audit over every futures code path
+  - expected: each path charges each funding interval's real rate × that interval's notional. The report lists "funding audit: <n> paths ok, <m> fixed" with the near misses re-read and any changed verdict. Ledger unchanged.
+- JRN-547
+  - steps: run the gate v2 re-judge readout on all archived near misses and live paper-watch strategies
+  - expected: each gets the new numbers. Changed verdicts are listed "changed under gate v2: <old> → <new>". The global trial ledger is unchanged (Q-1901).
+- JRN-548
+  - steps: run C6 with the NYSE holiday filter
+  - expected: 0 trades on NYSE full-day holidays (e.g. 2024-12-25, 2025-07-04). Half-days follow the pre-registered rule. 4 trials are added, each with a verdict, and a 5th trial for the zerotick filter variant (relative volume > 2.5×, range < 0.8× daily ATR, retest entry).
+- JRN-549
+  - steps: run the ATR wide-candle breakout
+  - expected: entries only after a closed 4h candle with range > 2.5 × ATR(200) closing in its outer 25%, at the next open, in its direction. The stop-to-target ratio is 1 : 7 scaled to ATR, with max hold 30 bars. The spot version never shorts. 2 trials are added, each with PASS v3, deflated Sharpe, 1.5× cost stress, gate v2 and the account-size readout.
+- JRN-550
+  - steps: run the GARCH thermostat variant, the cash-and-carry combos and the near-miss portfolios
+  - expected: GARCH reads "safer and not worse" or "not better" against weekly buying, 1 trial. Cash-and-carry adds ≤ 4 trials, with both legs' fees, spread and real funding shown. Portfolios add ≤ 2 trials, with twins (> 0.7 correlation on worst-5% days) named and the better one kept.
+- JRN-551
+  - steps: make a needed free source unavailable (e.g. Hyperliquid funding history down)
+  - expected: that test reads "not tested — <reason>", with 0 trials counted and no guessed data.
+- JRN-552
+  - steps: let the Idea Lab generate an IBS mean-reversion idea
+  - expected: it is skipped as "deny-list: IBS — fails after fees in public crypto tests", and no trial is counted.
+- JRN-553
+  - steps: run the Idea Lab with a scout papers file that raises an unexpected error (e.g. ImportError, corrupt gzip)
+  - expected: the run finishes ok, the log shows "⚠️ Papers: unreadable (<plain reason>)", the status has no paper numbers, and /lab shows no 📚 line rather than an error.
+- JRN-554
+  - steps: let an idea pass every gate and enter paper-watch
+  - expected: its hash-locked card already contains the switch-off rule (95th-percentile block-bootstrap DD, or 8 weeks below the 5th-percentile path) before the first paper trade. Reports show the readiness bar "≥ 8 weeks AND ≥ 30 paper trades, with results inside the backtest's 5–95% band".
+- JRN-555
+  - steps: push a paper-watch candidate's paper loss past its switch-off drawdown
+  - expected: its paper-watch stops, and the next Sunday recap lists "🛑 Switched off on paper: <name> — <rule>". No separate Telegram message is sent.
+- JRN-556
+  - steps: build the Sunday recap for a week with 5 papers read (2 tagged method), 1 user idea drop and 6 Idea Lab results
+  - expected: the recap has "🧠 This week's lessons" with ≤ 3 one-sentence lessons, each naming a source from that week's items (Q-1906). It uses 1 Gemini call, and the spend is booked to the scout share.
+- JRN-557
+  - steps: build the recap for a week with no new items
+  - expected: the block reads "🧠 No new lessons this week".
+- JRN-558
+  - steps: build the recap with the AI share used up or the AI call failing
+  - expected: the recap is sent without the 🧠 block and without an error line. Every other block is unchanged.
+- JRN-559
+  - steps: inspect the data branch and the send log after a full week
+  - expected: the digest is stored only encrypted. Plain health files hold counts only. There are 0 extra Telegram messages from this phase (Q-1907) and 0 order-placing calls anywhere (Q-1909).
+- JRN-560
+  - steps: read the private report after the phase run
+  - expected: it lists gate v2 re-judgments, the funding audit, each Part D verdict with both drawdowns, break-even cost, permutation p-values, the account-size readout, and the trial ledger before → after, with the Part D trials itemised apart from the Idea Lab's own daily trials. No strategy is marked ready.

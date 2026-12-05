@@ -241,7 +241,7 @@ def test_s6_s8_paper_watch_match_factors():
         mx = fx.matrices(coins)
         decide, step, model = fx.s6_decide(mx, p) if fam == "s6" else fx.s8_decide(mx, p)
         sched = fx.schedule(mx, decide, step)
-        ref = fx.evaluate(mx, sched, step, model)
+        ref = fx.evaluate(mx, sched, step, model, fund_fn=pw.port_fund_fn(mx, coins))  # Phase 13d: interval notional
         st = pw.port_state(rows["BTC"][0, 0] / 1000)
         n = len(rows["BTC"])
         for m in range(215, n):  # one update per daily close, the next open known
@@ -286,7 +286,8 @@ def test_s6_s8_update_catch_up_matches_factors(monkeypatch):
             coins.append(c)
         mx = fx.matrices(coins)
         decide, step, model = fx.s6_decide(mx, pw.DEFAULTS[fam]) if fam == "s6" else fx.s8_decide(mx, pw.DEFAULTS[fam])
-        ref = fx.evaluate(mx, [x for x in fx.schedule(mx, decide, step) if days[x[0]] >= start - fx.DAY], step, model)
+        ref = fx.evaluate(mx, [x for x in fx.schedule(mx, decide, step) if days[x[0]] >= start - fx.DAY], step, model,
+                          fund_fn=pw.port_fund_fn(mx, coins))  # Phase 13d: interval notional
         st = pw.new_state(start / 1000)
         for m in range(int(np.searchsorted(days, start)) + 1, len(days), 17):  # bot down 16 of every 17 days
             cur["m"] = m
