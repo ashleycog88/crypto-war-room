@@ -1,5 +1,5 @@
 {
- "base": 3160,
+ "base": 3167,
  "hashes": [
   "201b4f57379f8b4172af",
   "56f6a99f89bc3eba4075",
@@ -15,5 +15,6 @@
   "fcca7dfa19ae21e4513c"
  ],
  "note": "Phase 13c: global trial count and normalized-rule hashes before the first Idea Lab run on GitHub",
- "phase13d": 14
+ "phase13d": 14,
+ "phase13g": 7
 }

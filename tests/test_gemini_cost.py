@@ -21,7 +21,7 @@ def test_cost_from_usage_metadata_and_openai_usage():
     assert gc.cost("gemini-3-flash-preview", VID, NOW) == pytest.approx((37416 * 0.5 + 10000 * 1.0 + 395 * 3.0) / 1e6)
     assert gc.cost("gemini-3.5-flash-lite", {"prompt_tokens": 2000, "completion_tokens": 400}) == \
         pytest.approx((2000 * 0.30 + 400 * 2.50) / 1e6)
-    assert gc.cost("gemini-9-unknown", {"prompt_tokens": 1e6}) == pytest.approx(1.50)  # pessimistic
+    assert gc.cost("gemini-9-unknown", {"prompt_tokens": 1e6}) == pytest.approx(gc.UNKNOWN[0])  # pessimistic: the dearest known input price (13g: Gemini 3.1 Pro)
 
 
 def test_dated_prices_and_aliases():

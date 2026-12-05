@@ -1,0 +1,34 @@
+{
+ "before": 3160,
+ "added": 7,
+ "trials": [
+  {
+   "id": "PG_N1_smart",
+   "cand": "N1"
+  },
+  {
+   "id": "PG_N2_smart",
+   "cand": "N2"
+  },
+  {
+   "id": "PG_N3_smart",
+   "cand": "N3"
+  },
+  {
+   "id": "PG_N4_smart",
+   "cand": "N4"
+  },
+  {
+   "id": "PG_K_smart",
+   "cand": "K"
+  },
+  {
+   "id": "PG_T1_smart",
+   "cand": "T1"
+  },
+  {
+   "id": "PG_T20_smart",
+   "cand": "T20"
+  }
+ ]
+}

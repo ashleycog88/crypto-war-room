@@ -235,6 +235,16 @@ def clean_chat(raw):
     return re.sub(r"[^\d-]", "", raw or "")
 
 
+
+def proving_outbox(bot):
+    """Phase 13g REQ-2038 / 2045: the co-pilot's one 80% warning a month and one 🎓 per graduated book."""
+    import proving_text as pt
+    sent = bot.state.setdefault("pg_sent", [])
+    for k, text in pt.outbox_new(bot.proving_status, set(sent)):
+        sent.append(k)
+        bot.notify(esc(text))
+    bot.state["pg_sent"] = sent[-200:]
+
 class Config:
     def __init__(self, **over):
         raw_tok = os.environ.get("TELEGRAM_BOT_TOKEN", "")
@@ -2670,6 +2680,9 @@ class Bot:
         dg = getattr(self, "digest", None) or self.state.get("digest")  # Phase 13d REQ-1950..1952: 🧠 lessons
         if isinstance(dg, dict) and dg.get("week") == recap.week_of(at) and dg.get("lines"):
             text += "\n\n" + "\n".join(esc(x) for x in dg["lines"])
+        if getattr(self, "proving_status", None):  # Phase 13g REQ-2040: 🏁 Proving Ground block
+            import proving_text as pt
+            text += "\n\n" + "\n".join(esc(x) for x in pt.lines(self.proving_status))
         if getattr(self, "idealab_status", None):  # Phase 13c REQ-1745: short 🧪 Idea Lab block
             import idealab_text as idealab
             text += "\n\n" + "\n".join(esc(x) for x in idealab.lines(self.idealab_status, papers_line=False))
@@ -2873,6 +2886,8 @@ class Bot:
         start and then hourly. Commands never wait for it. AI spend stays with idealab_fetch (gemini_cost.note_lab)."""
         if getattr(self, "idealab_status", None) is None and self.state.get("idealab_status"):
             self.idealab_status = self.state["idealab_status"]
+        if getattr(self, "proving_status", None) is None and self.state.get("proving_status"):
+            self.proving_status = self.state["proving_status"]
         c = self.cfg
         if not (c.idealab_url and c.data_key):
             return
@@ -2888,6 +2903,9 @@ class Bot:
                 self.idealab_health = box["health"]
             if isinstance(box.get("digest"), dict):
                 self.digest = self.state["digest"] = box["digest"]
+            if isinstance(box.get("proving"), dict):  # Phase 13g: 🏁 scoreboard + 🧠 brief + its two messages
+                self.proving_status = self.state["proving_status"] = box["proving"]
+                proving_outbox(self)
             if box.get("error"):
                 log(f"Idea Lab status fetch: {box['error']}")
         if now - getattr(self, "ils_t", 0.0) < IDEALAB_STATUS_S:
@@ -2908,6 +2926,9 @@ class Bot:
                 r = _http_get(c.idealab_url.replace("/idealab/", "/scout/") + "digest.json.enc", 10)  # Phase 13d 🧠
                 if r.status_code == 200:
                     box["digest"] = json.loads(datalock.decrypt(self.ils_key, r.content))
+                r = _http_get(c.idealab_url.replace("/idealab/", "/proving/") + "status.json.enc", 10)  # Phase 13g 🏁
+                if r.status_code == 200:
+                    box["proving"] = json.loads(datalock.decrypt(self.ils_key, r.content))
             except Exception as e:
                 box["error"] = err_text(e)
         self.ils_thread = threading.Thread(target=fetch, name="idealab-status", daemon=True)

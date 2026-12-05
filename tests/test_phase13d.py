@@ -207,7 +207,7 @@ def test_q1900_prereg_locked_before_results_and_tests_listed():
         ids = [t["id"] for t in led["trials"]]
         assert len(ids) == len(set(ids)) and set(ids) | set(led["not_tested"]) == set(X.TESTS)
         assert led["total"] == led["before"] + led["added"] == X.PRIOR + len(ids)
-        assert json.load(open(X.SEED_FILE))["base"] == 3146 + led["added"]
+        assert json.load(open(X.SEED_FILE))["base"] == 3146 + led["added"] + int(json.load(open(X.SEED_FILE)).get("phase13g") or 0)  # + 13g smart-stop bands
         log = os.path.join(ROOT, "backtest_data", "p13d", "partd.log")
         assert os.path.getmtime(X.PREREG) <= os.path.getmtime(log)  # lock written before the run
 
