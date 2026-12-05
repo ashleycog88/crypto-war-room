@@ -1,12 +1,12 @@
 {
- "updated": 1796445391,
+ "updated": 1796446304,
  "encrypted": true,
  "cursor_locked": false,
  "hours_24": 24,
  "sources": {
   "hl_market": {
-   "last_ok": 1796445180,
-   "n24": 28600,
+   "last_ok": 1796446093,
+   "n24": 28900,
    "every_s": 300,
    "err": ""
   },
@@ -17,8 +17,8 @@
    "err": ""
   },
   "hl_wallets": {
-   "last_ok": 1796445383,
-   "n24": 3805,
+   "last_ok": 1796446296,
+   "n24": 3822,
    "every_s": 900,
    "err": "",
    "count": 100
@@ -30,13 +30,13 @@
    "err": ""
   },
   "news": {
-   "last_ok": 1796445181,
+   "last_ok": 1796446093,
    "n24": 87,
    "every_s": 300,
    "err": ""
   },
   "news_ai": {
-   "last_ok": 1796445383,
+   "last_ok": 1796446296,
    "n24": 89,
    "every_s": 900,
    "err": "",
@@ -44,54 +44,54 @@
    "capped": ""
   },
   "listings_okx": {
-   "last_ok": 1796445181,
-   "n24": 11154,
+   "last_ok": 1796446094,
+   "n24": 11271,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_binance": {
-   "last_ok": 1796445181,
-   "n24": 11480,
+   "last_ok": 1796446094,
+   "n24": 11600,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_upbit": {
-   "last_ok": 1796445181,
-   "n24": 180,
+   "last_ok": 1796446094,
+   "n24": 220,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_kucoin": {
-   "last_ok": 1796445181,
-   "n24": 4879,
+   "last_ok": 1796446094,
+   "n24": 4930,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings": {
-   "last_ok": 1796445181,
+   "last_ok": 1796446094,
    "n24": 1,
    "every_s": 300,
    "err": ""
   },
   "whales": {
-   "last_ok": 1796445181,
-   "n24": 1337,
+   "last_ok": 1796446094,
+   "n24": 1353,
    "every_s": 300,
    "err": ""
   },
   "liquidations": {
-   "last_ok": 1796445194,
-   "n24": 3936,
+   "last_ok": 1796446107,
+   "n24": 3960,
    "every_s": 300,
    "err": ""
   },
   "longshort": {
-   "last_ok": 1796445391,
-   "n24": 864,
+   "last_ok": 1796446304,
+   "n24": 873,
    "every_s": 900,
    "err": ""
   },
