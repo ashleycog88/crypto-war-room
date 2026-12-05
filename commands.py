@@ -17,6 +17,8 @@ HELP = ["🤖 Commands (read-only — none of them change anything):",
         "/check <coin> — due-diligence dossier: renamed coin? float, unlocks, holders, contract, track record "
         "(≤ 10 a day; ticker, name or contract address; info only)",
         "/lab — the 🧪 Idea Lab: ideas tried, families, best near miss, paper-watch candidates",
+        "/proving — the 🏁 Proving Ground scoreboard (paper books, rules vs AI)",
+        "/brief — the latest 🧠 4-hourly market brief",
         "/help — this list"]
 PLAN = ["🛟 Real-money checklist (full version: PLAYBOOK.md)",
         "1. Only a strategy marked ✅ Ready. Nothing else, ever.",
@@ -40,7 +42,8 @@ SPOT_CORE = ["🧺 Spot core (measured on BTC/ETH 2018-01 → 2026-11, Phase 13 
              "• Expect falls of 75–80% in value on the way. Only money you will not need for years. Never leverage the core.",
              "• Experiments: none passed yet — trading strategies stay paper-only until one is ✅ Ready.",
              "Before tax — tax rules depend on your country; frequent trading is often taxed more. Education, not financial advice."]
-COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/analysts", "/check", "/lab", "/help")
+COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/analysts", "/check", "/lab", "/proving", "/brief",
+            "/help")
 
 
 def parse(text):
@@ -98,6 +101,10 @@ def build(bot, cmd, now, fmt_time):
     if cmd == "/lab":  # Phase 13c REQ-1746: owner chat only (idea_drop ignores every other chat); cached, no network
         import idealab_text as idealab
         return [html.escape(x, quote=False) for x in idealab.lines(getattr(v, "idealab_status", None))]
+    if cmd in ("/proving", "/brief"):  # Phase 13g REQ-2041/2042: cached proving status, no network
+        import proving_text as pt
+        st = getattr(v, "proving_status", None)
+        return [html.escape(x, quote=False) for x in (pt.detail(st) if cmd == "/proving" else pt.brief_lines(st))]
     if cmd == "/analysts":  # REQ-1229: read-only, from the scout's published status (cached, no network here)
         got = (v.scout_status(now) or {}).get("analysts") or []
         return [html.escape(str(x), quote=False) for x in got] or ["📺 Analyst watch: nothing scored yet."]

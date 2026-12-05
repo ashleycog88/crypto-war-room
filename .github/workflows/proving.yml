@@ -1,0 +1,81 @@
+name: Proving Ground (paper books + AI co-pilot)
+
+# Phase 13g. Paper only: 0 order calls anywhere. Job 1 runs the third-party strategy scripts WITHOUT any secret and
+# hands over signals.json; job 2 (our code only) runs the books + co-pilot and pushes the encrypted proving/ folder.
+on:
+  schedule:
+    - cron: '7 * * * *'  # hourly: the bot-executed stop tick is 60 minutes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: war-room-proving
+  cancel-in-progress: false
+
+jobs:
+  signals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - name: Install (our deps + hash-locked PyneCore in its own venv)
+        timeout-minutes: 10
+        run: |
+          pip install -r requirements.txt
+          python -m venv /tmp/pyne && /tmp/pyne/bin/pip install --no-deps --require-hashes -r proving_files/pyne_x86_64.lock
+      - name: Strategy scripts at the pinned commit
+        run: |
+          sudo mkdir -p /code /data/ohlcv && sudo chown -R "$USER" /code /data
+          git clone --quiet https://github.com/theonetrade/pynecore-strategies /code/pynecore-strategies
+          git -C /code/pynecore-strategies checkout --quiet 13f6388d7d95144bb828f8881bede77cf2008ea7
+      - name: Signals (no secrets in this job)
+        timeout-minutes: 40
+        env:
+          PYNE_PY: /tmp/pyne/bin/python
+          PROVING_SIGNALS: signals.json
+        run: python proving_signals.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (node24)
+        with:
+          name: signals
+          path: signals.json
+          retention-days: 2
+
+  books:
+    needs: signals
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write  # only to push the encrypted proving/ folder to the data branch
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - name: Install dependencies (+ hash-locked Pillow for the War Room charts)
+        timeout-minutes: 8
+        run: |
+          pip install -r requirements.txt
+          pip install --no-deps --require-hashes -r proving_files/pillow_x86_64.lock
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2 (node24)
+        continue-on-error: true  # no signals this hour: script candidates simply get no new entries
+        with:
+          name: signals
+      - name: Books + co-pilot
+        timeout-minutes: 30
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          COPILOT_MODEL: ${{ vars.COPILOT_MODEL || 'gemini-3.1-pro-preview' }}
+          COPILOT_MONTHLY_USD: ${{ vars.COPILOT_MONTHLY_USD || '20' }}
+          PROVING_SIGNALS: signals.json
+        run: python proving_run.py

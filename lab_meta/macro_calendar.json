@@ -1,0 +1,8 @@
+{
+ "note": "Official schedules, entered by hand. FOMC: federalreserve.gov 2026 calendar (2nd day = statement). CPI dates are not entered yet (BLS schedule not verified here) — the sheet says so. Extend covers_until when 2027 dates are added.",
+ "covers_until": "2026-12-31",
+ "events": [
+  {"date": "2026-12-09", "name": "FOMC decision (Dec 8–9 meeting)"}
+ ],
+ "missing": ["CPI release dates"]
+}

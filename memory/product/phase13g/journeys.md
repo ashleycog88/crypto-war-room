@@ -1,0 +1,71 @@
+# Phase 13g journeys — 🏁 Proving Ground + 🧠 AI co-pilot
+
+- JRN-561
+  - steps: run the Proving Ground selection on the near-miss archive
+  - expected: the selection rule and its hash are written before any forward data is read. It picks 4 non-twin, non-DCA near misses that have a stop, plus the carry and the 2 "Catching Crypto Trends" versions. NostalgiaForInfinity (DCA) is excluded with the reason "adds to losers".
+- JRN-562
+  - steps: run the post-publication look for "Catching Crypto Trends"
+  - expected: the start date is the paper's first posting date from Crossref / SSRN metadata, and no bar before it is used (Q-2000). The look shows net after our fees, max DD, Sharpe, trade count and BTC buy-and-hold for the same months. The confirmation ledger rises by 2 (BTC-only + top-20). A second run is refused: "already looked".
+- JRN-563
+  - steps: run each rule candidate's smart-stop backtest
+  - expected: the global ledger rises by 1 per candidate. Each candidate gets a 5–95% paper band. Its verdict is shown but never used as a gate.
+- JRN-564
+  - steps: open a Book R trade after a 4h candle wicks below the smart stop but closes above it
+  - expected: the trade stays open (close-only exit). A candle that touches the disaster stop closes it at once, at the disaster price minus slippage.
+- JRN-565
+  - steps: audit every paper trade in every book after a simulated week
+  - expected: each has a disaster stop from its first second, loss at stop ≤ 1% of book equity, no adds to losers, book open risk ≤ 5%, futures ≤ 3× with liquidation ≥ 2× the stop distance away (Q-2001).
+- JRN-566
+  - steps: push a book to −10% month-to-date
+  - expected: it opens no new trades until the 1st of next month. Open trades keep their stops, and the recap shows "paused for the month".
+- JRN-567
+  - steps: run the carry book through a funding flip
+  - expected: spot and perp sizes match, margin ≥ 3× maintenance, the position closes when funding drops below the pre-registered exit, and funding is booked per interval.
+- JRN-568
+  - steps: a rule candidate signals an entry
+  - expected: within ≤ 60 min (Q-2008), Book R opens with the smart stop. One co-pilot call returns the Book S stop plan and the Book C decision with a ≤ 3-sentence reason. Books S and C fill at the next tradeable price after the answer (Q-2002).
+- JRN-569
+  - steps: the co-pilot asks Book C to remove the disaster stop, risk 2%, or add to a loser
+  - expected: each request is refused by the hard limits; the trade keeps REQ-2011..2015 values. The journal shows "limit applied".
+- JRN-570
+  - steps: return malformed / empty / timed-out co-pilot output
+  - expected: open trades are unchanged. New Book C / A entries are skipped, and Book S uses the smart stop (Q-2005). Nothing crashes, and the next call works.
+- JRN-571
+  - steps: inspect one decision's War Room screen
+  - expected: 3 chart images (1D ≈ 6 months, 4h ≈ 30 days, 1h ≈ 5 days, with candles, volume, EMA 20/50/200, Donchian, ATR band, RSI) plus a numbers sheet. The sheet covers funding, OI change, liquidations, long/short ratio, depth, fear & greed, BTC dominance, news mood, whale flows, next-7-day macro events, and the strategy's signal and backtest stats. A missing field is marked "n/a", never guessed.
+- JRN-572
+  - steps: let 4h pass with Books S / C / A trades open
+  - expected: each open AI-managed trade gets one review. One market brief is written with the regime (trending / ranging / choppy) for BTC, ETH and the market, key levels, mood and any Book A ideas.
+- JRN-573
+  - steps: the 4h brief proposes a Book A trade
+  - expected: the trade opens only under the same risk rules, with a stop, disaster stop and ≤ 1% risk. Its reason is stored in the journal.
+- JRN-574
+  - steps: drive co-pilot spend to $16 and then $20 in a month
+  - expected: at $16, one Telegram warning "🧠 co-pilot at 80% of $20". At $20, Books S / C switch to smart stops with no AI and Book A pauses until next month. The research cap ($2.50) is unaffected (Q-2003, Q-2004).
+- JRN-575
+  - steps: send /proving and /brief
+  - expected: /proving shows per-book trades, win rate, net % after fees, max DD, BTC hold over the same weeks, the R vs S vs C comparison per candidate, Book A, and co-pilot spend. /brief shows the latest brief with its time. Neither makes a network call.
+- JRN-576
+  - steps: build the Sunday recap
+  - expected: it includes the "🏁 Proving Ground" block with the same scoreboard, and every other block is unchanged. Over the week there are 0 other new messages (Q-2006).
+- JRN-577
+  - steps: a Book R reaches 8 weeks, 31 trades, net > 0, inside its band, no monthly stop hit
+  - expected: one message "🎓 <book> graduated — ready for the $500 real-money pilot (Phase 14, ✅ per trade)". Nothing goes live.
+- JRN-578
+  - steps: a Book C reaches 8 weeks, 35 trades, net > 0, but below its Book R
+  - expected: it does not graduate. The scoreboard shows "AI not better than rules".
+- JRN-579
+  - steps: inspect storage and code after a full week
+  - expected: journals, briefs and books are stored only encrypted. There are 0 real order-placing calls (Q-2007). Existing alerts, quiet mode and paper-watch behave as before.
+- JRN-580
+  - steps: open a spot paper trade in Book R
+  - expected: costs are the Uniswap-on-Base pool fee (0.05% for cbBTC/USDC), Base gas, and price impact from pool depth plus a slippage allowance. The coin is in the venue universe (TVL ≥ $5M, 24h volume ≥ $1M). A coin outside it shows "not tradeable on venue" and is not traded.
+- JRN-581
+  - steps: drop the price through a spot book's disaster stop between two bot ticks
+  - expected: the stop is executed at the next bot tick at that tick's price minus gap slippage. The report states the tick interval.
+- JRN-582
+  - steps: open a futures / short / carry paper trade
+  - expected: it uses the US-regulated perp profile (Kraken Pro US perps fees, 8h funding). Funding is labelled "proxy" when it comes from Hyperliquid / Binance public data. The book is marked "paper only — venue undecided".
+- JRN-583
+  - steps: run Book W for 3 simulated weeks
+  - expected: 3 equal weekly cbBTC buys of $10,000 ÷ 52 at Uniswap-on-Base costs. Book W and BTC buy-and-hold appear on /proving and the recap scoreboard next to every other book.

@@ -12,13 +12,14 @@ PACIFIC = ZoneInfo("America/Los_Angeles")
 # (read 2026-11-30). Dated rows: the first row whose 'until' is still ahead applies.
 PRICES = {
     "gemini-3-flash-preview": [(None, 0.50, 1.00, 3.00)],
+    "gemini-3.1-pro-preview": [(None, 2.00, 2.00, 12.00)],  # ≤ 200k-token prompts (paid tier only; no free tier)
     "gemini-3.6-flash": [(datetime(2027, 1, 1, tzinfo=timezone.utc), 0.75, 0.75, 3.75), (None, 1.50, 1.50, 7.50)],
     "gemini-3.8-flash": [(datetime(2027, 1, 1, tzinfo=timezone.utc), 0.75, 0.75, 3.75), (None, 1.50, 1.50, 7.50)],
     "gemini-3.5-flash-lite": [(None, 0.30, 0.30, 2.50)],
     "gemini-3.1-flash-lite": [(None, 0.25, 0.50, 1.50)],
 }
 ALIASES = {"gemini-3.5-flash": "gemini-3.6-flash", "gemini-3.7-flash": "gemini-3.8-flash"}
-UNKNOWN = (1.50, 1.50, 7.50)  # a model we have no price for is charged pessimistically
+UNKNOWN = (2.00, 2.00, 12.00)  # a model we have no price for is charged pessimistically (the dearest row)
 # bot: with FAST_TRADES=0 (default) the bot's share pays for /check dossiers ($0.40 of $2.50 a month);
 # FAST_TRADES=1 reviews every fast setup (~$0.001 each) and needs a bigger bot share / daily cap.
 SHARES = {"scout": 0.56, "bot": 0.16, "recorder": 0.28}

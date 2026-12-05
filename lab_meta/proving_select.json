@@ -1,0 +1,558 @@
+{
+ "rule": "Proving Ground selection (Phase 13g REQ-2000), fixed before any forward data is read: from the archived near misses (archive verdict NEAR MISS, deflated Sharpe on record) drop DCA / grid / martingale / add-to-position rules and rules without a stop (per the pre-registered script table); collapse spot / futures twins to the higher-DSR one (tie: spot); take the 4 highest DSR (tie: id). Add the 13d conditional cash-and-carry (BTC + ETH, open > 10%/yr trailing-3-day funding, close < 0) and 'Catching Crypto Trends' (SSRN 5209907) BTC-only + top-20 rotation.",
+ "scripts": {
+  "acrypto_weighted_strategy": [
+   true,
+   false,
+   "stop-loss input on by default (moves to TP-2)"
+  ],
+  "automated_bitcoin_btc_investment_strategy_from_wunderbit": [
+   true,
+   false,
+   "5% stop-loss input in the exit rule"
+  ],
+  "fractal_breakout_strategy_kl": [
+   true,
+   false,
+   "strategy.exit(stop=stop_loss_price)"
+  ],
+  "2mars_ma_bb_supertrend": [
+   true,
+   true,
+   "pyramiding=3: adds to positions"
+  ],
+  "superatr_7_step_profit_strategy": [
+   false,
+   false,
+   "take-profits + signal exit only, no stop"
+  ],
+  "multi_step_flexima_strategy": [
+   false,
+   false,
+   "take-profits only, no stop"
+  ],
+  "crsi_waves_strategy_with_vwma_overlay": [
+   false,
+   false,
+   "signal exits only, no stop"
+  ],
+  "btfd_strategy_3min": [
+   true,
+   false,
+   "stop input"
+  ],
+  "supertrex_strategy": [
+   false,
+   false,
+   "signal exits only"
+  ]
+ },
+ "cct": {
+  "title": "Catching Crypto Trends; A Tactical Approach for Bitcoin and Altcoins",
+  "doi": "10.2139/ssrn.5209907",
+  "lookbacks": [
+   5,
+   10,
+   20,
+   30,
+   60,
+   90,
+   150,
+   250,
+   360
+  ],
+  "vol_target": 0.25,
+  "vol_days": 90,
+  "cap": 2.0,
+  "rebalance": 0.2
+ },
+ "pool": [
+  {
+   "id": "A_K1L",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_K1L_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_LIST_30",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_LIST_7",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_RSI7_25",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_RSI7_25_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_RSI7_30",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_RSI7_30_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_S1L_n20",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_S1L_n55",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_S1L_n55_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "A_W4_h14",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "no deflated Sharpe on record"
+  },
+  {
+   "id": "A_W4_h14_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "no deflated Sharpe on record"
+  },
+  {
+   "id": "A_W4_h7",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "no deflated Sharpe on record"
+  },
+  {
+   "id": "A_W4_h7_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "no deflated Sharpe on record"
+  },
+  {
+   "id": "B_2mars_ma_bb_supertrend_Y68meyX1_240_fut",
+   "dsr": 0.0,
+   "fut": true,
+   "ok": false,
+   "why": "adds to position (pyramiding=3: adds to positions)"
+  },
+  {
+   "id": "B_2mars_ma_bb_supertrend_Y68meyX1_240_spot",
+   "dsr": 0.002,
+   "fut": false,
+   "ok": false,
+   "why": "adds to position (pyramiding=3: adds to positions)"
+  },
+  {
+   "id": "B_D_nfi_2024_brake25",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_D_nfi_2024_cap2",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_D_nfi_2024_cap2_hold30",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_D_nfi_2024_cap2_stop25",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_D_nfi_2024_hold30",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_D_nfi_2024_stop25",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_D_nfi_2025_brake25",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_D_nfi_2025_cap2",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_D_nfi_2025_hold30",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_D_nfi_2025_stop25",
+   "dsr": 0.001,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "B_Q2_10_7",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "no deflated Sharpe on record"
+  },
+  {
+   "id": "B_acrypto_weighted_strategy_OF3TzrNS_1D_fut",
+   "dsr": 0.037,
+   "fut": true,
+   "ok": true,
+   "why": "stop-loss input on by default (moves to TP-2)"
+  },
+  {
+   "id": "B_acrypto_weighted_strategy_OF3TzrNS_1D_spot",
+   "dsr": 0.026,
+   "fut": false,
+   "ok": false,
+   "why": "twin of a higher-DSR (or spot) copy"
+  },
+  {
+   "id": "B_acrypto_weighted_strategy_OF3TzrNS_240_fut",
+   "dsr": 0.092,
+   "fut": true,
+   "ok": false,
+   "why": "twin of a higher-DSR (or spot) copy"
+  },
+  {
+   "id": "B_acrypto_weighted_strategy_OF3TzrNS_240_spot",
+   "dsr": 0.097,
+   "fut": false,
+   "ok": true,
+   "why": "stop-loss input on by default (moves to TP-2)"
+  },
+  {
+   "id": "B_automated_bitcoin_btc_investment_strategy_from_wunderbit_0mCr8Nfv_240_fut",
+   "dsr": 0.071,
+   "fut": true,
+   "ok": true,
+   "why": "5% stop-loss input in the exit rule"
+  },
+  {
+   "id": "B_automated_bitcoin_btc_investment_strategy_from_wunderbit_0mCr8Nfv_240_spot",
+   "dsr": 0.066,
+   "fut": false,
+   "ok": false,
+   "why": "twin of a higher-DSR (or spot) copy"
+  },
+  {
+   "id": "B_btfd_strategy_3min_qRwx46ZQ_1D_fut",
+   "dsr": 0.0,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict False"
+  },
+  {
+   "id": "B_btfd_strategy_3min_qRwx46ZQ_1D_spot",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict False"
+  },
+  {
+   "id": "B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_240_fut",
+   "dsr": 0.0,
+   "fut": true,
+   "ok": false,
+   "why": "no stop (signal exits only, no stop)"
+  },
+  {
+   "id": "B_crsi_waves_strategy_with_vwma_overlay_mcr9VUaB_240_spot",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "no stop (signal exits only, no stop)"
+  },
+  {
+   "id": "B_fractal_breakout_strategy_kl_agyP7x3R_1D_fut",
+   "dsr": 0.0,
+   "fut": true,
+   "ok": false,
+   "why": "twin of a higher-DSR (or spot) copy"
+  },
+  {
+   "id": "B_fractal_breakout_strategy_kl_agyP7x3R_1D_spot",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": true,
+   "why": "strategy.exit(stop=stop_loss_price)"
+  },
+  {
+   "id": "B_multi_step_flexima_strategy_presenttrading_627VbHkS_240_spot",
+   "dsr": 0.001,
+   "fut": false,
+   "ok": false,
+   "why": "no stop (take-profits only, no stop)"
+  },
+  {
+   "id": "B_superatr_7_step_profit_strategy_presenttrading_FDYGrZVD_240_fut",
+   "dsr": 0.729,
+   "fut": true,
+   "ok": false,
+   "why": "no stop (take-profits + signal exit only, no stop)"
+  },
+  {
+   "id": "B_superatr_7_step_profit_strategy_presenttrading_FDYGrZVD_240_spot",
+   "dsr": 0.025,
+   "fut": false,
+   "ok": false,
+   "why": "no stop (take-profits + signal exit only, no stop)"
+  },
+  {
+   "id": "B_supertrex_strategy_K3U9opwQ_240_fut",
+   "dsr": 0.0,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict False"
+  },
+  {
+   "id": "B_supertrex_strategy_K3U9opwQ_240_spot",
+   "dsr": 0.0,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict False"
+  },
+  {
+   "id": "D_nfi_2024",
+   "dsr": 0.221,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "D_nfi_2025",
+   "dsr": 0.999,
+   "fut": false,
+   "ok": false,
+   "why": "DCA: adds to losers (NostalgiaForInfinity)"
+  },
+  {
+   "id": "F_H1_95_30_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "F_H1_95_5_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "G_K2_1d_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "G_K2_1d_spot",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "G_K2_4h_fut",
+   "dsr": null,
+   "fut": true,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "G_K2_4h_spot",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  },
+  {
+   "id": "H_B1_q",
+   "dsr": null,
+   "fut": false,
+   "ok": false,
+   "why": "archive verdict REJECTED"
+  }
+ ],
+ "candidates": [
+  {
+   "id": "N1",
+   "src": "B_acrypto_weighted_strategy_OF3TzrNS_240_spot",
+   "kind": "script",
+   "fut": false,
+   "dsr": 0.097,
+   "tf": "240",
+   "coins": [
+    "DOGE",
+    "XRP",
+    "SOL",
+    "ETH",
+    "SUI",
+    "BTC",
+    "PEPE",
+    "BNB",
+    "ZEC",
+    "ADA"
+   ]
+  },
+  {
+   "id": "N2",
+   "src": "B_automated_bitcoin_btc_investment_strategy_from_wunderbit_0mCr8Nfv_240_fut",
+   "kind": "script",
+   "fut": true,
+   "dsr": 0.071,
+   "tf": "240",
+   "coins": [
+    "DOGE",
+    "BNB",
+    "SOL",
+    "ETH",
+    "BTC",
+    "XRP",
+    "PEPE",
+    "SUI",
+    "ZEC",
+    "NEAR"
+   ]
+  },
+  {
+   "id": "N3",
+   "src": "B_acrypto_weighted_strategy_OF3TzrNS_1D_fut",
+   "kind": "script",
+   "fut": true,
+   "dsr": 0.037,
+   "tf": "1D",
+   "coins": [
+    "ETH",
+    "XRP",
+    "SOL",
+    "BTC",
+    "PEPE",
+    "BNB",
+    "SUI",
+    "WIF",
+    "ADA",
+    "WLD"
+   ]
+  },
+  {
+   "id": "N4",
+   "src": "B_fractal_breakout_strategy_kl_agyP7x3R_1D_spot",
+   "kind": "script",
+   "fut": false,
+   "dsr": 0.0,
+   "tf": "1D",
+   "coins": [
+    "BNB",
+    "DOGE",
+    "SOL",
+    "ETH",
+    "BTC",
+    "PEPE",
+    "ZEC",
+    "SUI",
+    "WIF",
+    "ENA"
+   ]
+  },
+  {
+   "id": "K",
+   "src": "D_K_btc_on + D_K_eth_on",
+   "kind": "carry",
+   "coins": [
+    "BTC",
+    "ETH"
+   ],
+   "enter_apr": 10.0,
+   "exit_apr": 0.0
+  },
+  {
+   "id": "T1",
+   "src": "SSRN 5209907 BTC-only",
+   "kind": "cct",
+   "coins": [
+    "BTC"
+   ]
+  },
+  {
+   "id": "T20",
+   "src": "SSRN 5209907 top-20 rotation",
+   "kind": "cct",
+   "coins": "top20"
+  }
+ ],
+ "locked_at": 1796476445408,
+ "hash": "a9ad9b77ab407c2a0d18c8ece59b88e3cabd51625073a375cf6dc925dd1efda6"
+}
