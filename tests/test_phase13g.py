@@ -585,3 +585,27 @@ def test_bot_sends_each_proving_message_once_and_restores_the_cache():
     src = open(os.path.join(ROOT, "war_room_bot.py")).read()
     assert 'self.proving_status = self.state["proving_status"]' in src and "/proving/\") + \"status.json.enc\"" in src
     assert "pt.lines(self.proving_status)" in src  # the recap's 🏁 block
+
+
+RUNTIME = {"signals.json", "sweep_q/queue.json"}  # written during the run (artifact / data branch), not in the repo
+
+
+@pytest.mark.skipif(not os.path.isdir(os.path.join(ROOT, ".git")), reason="needs the git checkout")
+def test_every_file_a_workflow_needs_exists_is_trackable_and_not_a_lock_file():
+    """The GitHub save skips *.lock files (13g: proving_files/*.lock never reached main). Every repo file named in a
+    workflow, plus every file the Proving Ground reads at run time, must exist, not be git-ignored, not be *.lock."""
+    import glob as g
+    import subprocess
+    pat = re.compile(r"(?<![\w/.:$-])((?:[\w-]+/)*[\w.-]+\.(?:txt|lock|json|py|toml|cfg|in|whl|gz|sha256))(?![\w/])")
+    refs = set()
+    for f in g.glob(os.path.join(ROOT, ".github", "workflows", "*.yml")):
+        refs |= {m for m in pat.findall(open(f).read()) if not m.startswith("backtest_data/") and m not in RUNTIME}
+    refs |= {os.path.relpath(p, ROOT) for p in g.glob(os.path.join(ROOT, "proving_files", "*"))}
+    refs |= {os.path.relpath(p, ROOT) for p in (PV.SELECT, PV.CONFIRM, PV.BANDS, PV.TRIALS, PV.SEED_FILE, W.MACRO)}
+    refs |= {"sandbox13b_files/p13b_driver.py", "sandbox13b_files/pyne_stopfirst.py"}  # proving_signals.py runs these
+    assert {"proving_files/pyne_x86_64.req.txt", "proving_files/pillow_x86_64.req.txt"} <= refs
+    for r in sorted(refs):
+        assert os.path.isfile(os.path.join(ROOT, r)), f"missing: {r}"
+        assert not r.endswith(".lock"), f"{r}: the GitHub save skips *.lock files"
+        ig = subprocess.run(["git", "-C", ROOT, "check-ignore", "-q", r], capture_output=True)
+        assert ig.returncode != 0, f"{r} is git-ignored"
