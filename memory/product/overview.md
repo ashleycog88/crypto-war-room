@@ -203,6 +203,7 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
     - Spot universe on Base today: BTC, ETH, VVV.
     - Co-pilot = gemini-3.1-pro-preview, est. $2.3–10/month.
     - Waiting for the user to save + merge, enable the "Proving Ground" workflow and run it once.
+    - LIVE 2026-12-05: after a *.lock → *.req.txt fix (the platform save skips *.lock files), the merged first manual run 47534477816 went green at 15:12 UTC and wrote data:proving/state.json.enc + status.json.enc. Books started; forward clock begins.
   - Venue decision (user 2026-12-05): "i won't be trading on binance anymore as i use a vpn to use binance.com being in united states … we need to figure out a dex". Hyperliquid and Jupiter block US persons and forbid VPNs, so they're out as venues. Choices:
     - spot "Uniswap on Base";
     - futures / shorts / carry "Keep testing them on paper and decide later";
@@ -218,6 +219,11 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
     - Hurst exponent as one counted candidate feature of the market-mood rulebook;
     - optional Brownian-bridge readout next to stop-first on both-hit candles.
   - Phase 14 additions: Kelly from the lower confidence bound of the win rate; sequence-risk and jump-diffusion paths in the money-plan simulator; adverse-selection haircut on maker fills.
+  - 13f additions from Daru Finance and the "How a Quant Thinks" image (2026-12-05):
+    - window-to-window rank-persistence readout;
+    - FDR-controlled shortlisting (Benjamini–Hochberg / knockoffs) as the gate into forward paper;
+    - PBO (CSCV) per strategy family;
+    - purged K-fold + embargo for any ML model.
 - Phase 14 (queued after Phase 13f) → trade engine OFF by default + exchange testnet practice (Binance Spot Testnet; Hyperliquid testnet needs a prior mainnet deposit) → F-52. Docs written right before kickoff.
 - Capital sizes (user 2026-12-02: "$500 is to get a push start … we can use more money with TP and SL"; picked $2,000–$10,000 over time, 10% monthly loss brake). From Phase 13b on, every verdict / near miss also shows results at $500, $2,000 and $10,000 accounts with size-dependent slippage (bigger orders → worse fills on thinner coins) and the largest account size at which the edge still survives costs ("capacity"). This is a readout of the same rules, not a new trial, and never used to pick strategies.
   - [phase13/requirement.md](phase13/requirement.md), [phase13/journeys.md](phase13/journeys.md)
