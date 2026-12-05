@@ -10,7 +10,7 @@ import phase13_lab as L
 
 DAY, START = L.DAY, L.START500
 MTM_MAX_DD = 35.0
-CAVEAT = "needs ≥ 8 weeks of forward paper before any real-money talk — not a trade signal"
+CAVEAT = "not a trade signal — real-money readiness bar: ≥ 8 weeks AND ≥ 30 paper trades, with results inside the backtest's 5–95% band"
 
 
 class Px:

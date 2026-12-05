@@ -132,7 +132,11 @@ class Series:
         if t1 > z[0][-1] + 9 * H or t0 < z[0][0] - 9 * H:
             return None  # outside the funding history: unknown, not zero
         a, b = np.searchsorted(z[0], t0, side="right"), np.searchsorted(z[0], t1, side="right")
-        return float(z[1][a:b].sum())
+        # Phase 13d REQ-1915: each settlement's rate × that settlement's notional (4h close ÷ the close at t0)
+        c4 = self.b4[:, 4]
+        j = np.clip(np.searchsorted(self.t4, z[0][a:b], side="right") - 1, 0, len(c4) - 1)
+        i0 = int(np.clip(np.searchsorted(self.t4, t0, side="right") - 1, 0, len(c4) - 1))
+        return float(np.sum(z[1][a:b] * c4[j] / c4[i0])) if len(c4) else float(z[1][a:b].sum())
 
     def cum_funding(self):
         """Cumulative funding at each 4h open (for random baselines)."""

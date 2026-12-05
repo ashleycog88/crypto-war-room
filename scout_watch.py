@@ -10,6 +10,7 @@ import scout_rules as sr
 DAY, H4 = sr.DAY, sr.H4
 COST = 2 * (0.05 + 0.05)  # % round trip: taker fee + slippage per side (top coins); funding not charged (noted)
 K_SLOTS, KEEP, TOP = 5, 60, 20
+READY_BAR = "≥ 8 weeks AND ≥ 30 paper trades, with results inside the backtest's 5–95% band"  # REQ-1943
 
 
 class Lite:
@@ -33,7 +34,10 @@ def load_cards(blob, key):
             if not isinstance(paths, dict) or any(k not in ("30", "60", "90") or not isinstance(v, list) or len(v) != 2
                                                   for k, v in paths.items()):
                 raise ValueError("paths")
-            out.append({"id": str(c["id"]), "name": str(c["name"])[:80], "rule": sr.validate(c["rule"]),
+            so = c.get("switch_off")  # Phase 13d REQ-1942: pre-written switch-off rule (None for older cards)
+            so = {"dd_pct": float(so["dd_pct"]), "p5_weekly": [float(x) for x in so.get("p5_weekly", [])][:520],
+                  "weeks": int(so.get("weeks", 8)), "text": str(so.get("text", ""))[:300]} if isinstance(so, dict) else None
+            out.append({"id": str(c["id"]), "name": str(c["name"])[:80], "rule": sr.validate(c["rule"]), "switch_off": so,
                         "paths": {k: [float(v[0]), float(v[1])] for k, v in paths.items()
                                   if k in ("30", "60", "90") and isinstance(v, list) and len(v) == 2}})
         except (sr.RuleError, KeyError, TypeError, ValueError, AttributeError, OverflowError):
@@ -85,6 +89,10 @@ def update(st, cards, now, coins, get_klines):
         w = st["cards"].setdefault(cid, {"name": c["name"], "started": int(now), "open": {}, "closed": [], "n": 0,
                                          "tot": 0.0, "announced": False, "paths": c["paths"], "seen": {}})
         w["lev"] = c.get("rec_lev") or w.get("lev") or 1  # lab-recommended leverage for tickets (1x if none)
+        if c.get("switch_off") and "switch_off" not in w:
+            w["switch_off"] = c["switch_off"]
+        if w.get("stopped"):
+            continue  # switched off on paper: no more paper trades
         rule, ex = c["rule"], c["rule"]["exit"]
         for coin, (s, nxt) in data.items():
             t = w["open"].get(coin)
@@ -113,8 +121,38 @@ def update(st, cards, now, coins, get_klines):
             tgt = nxt + sg * ex["target_r"] * abs(nxt - stop) if stop is not None and ex.get("target_r") else None
             w["open"][coin] = {"coin": coin, "side": side, "entry_t": int(t_sig), "entry": float(nxt), "stop": stop,
                                "target": tgt, "trail": ex["trail_atr"] * a if ex.get("trail_atr") else None}
+        check_switch(w, now)
     st["last_ok"] = int(now)
     return st
+
+
+def check_switch(w, now):
+    """REQ-1944: fire the card's pre-written switch-off rule. The paper-watch stops; the Sunday recap reports it."""
+    so = w.get("switch_off")
+    if not so or w.get("stopped"):
+        return
+    eq = np.cumsum([0.0] + [t["net"] / K_SLOTS for t in w["closed"]])
+    dd = float((eq - np.maximum.accumulate(eq)).min()) if len(eq) else 0.0  # % of the account (additive, per slot)
+    why = None
+    if dd <= -so["dd_pct"]:
+        why = f"paper loss {dd:.0f}% beyond the backtest's 95th-percentile block-bootstrap drawdown ({so['dd_pct']:.0f}%)"
+    week = int((now - w["started"]) // (7 * 86400))
+    if week >= 1 and week != w.get("wk_checked") and so["p5_weekly"]:
+        w["wk_checked"] = week
+        p5 = so["p5_weekly"][min(week, len(so["p5_weekly"])) - 1]
+        w["below"] = w.get("below", 0) + 1 if eq[-1] < p5 else 0
+        if w["below"] >= so["weeks"]:
+            why = why or f"{so['weeks']} weeks in a row below the backtest's 5th-percentile path"
+    if why:
+        w["stopped"] = {"t": int(now), "why": why}
+        w["open"] = {}
+
+
+def switched_lines(st, since):
+    """'🛑 Switched off on paper: <name> — <rule>' for cards stopped since the last recap (recap block only)."""
+    return [f"🛑 Switched off on paper: {w['name']} — {w['stopped']['why']}"
+            for w in sorted((st or {}).get("cards", {}).values(), key=lambda w: w["name"])
+            if w.get("stopped") and w["stopped"]["t"] >= since]
 
 
 def due(st, now):
@@ -125,6 +163,8 @@ def summary_lines(st, now, cfg=None):
     out = []
     for w in (st or {}).get("cards", {}).values():
         name = w["name"]
+        if w.get("stopped"):
+            continue  # reported once in the Sunday recap (🛑), no other message
         if not w["announced"]:
             out.append(f"🧪 New candidate: {name} — passed the 6-year test, now paper-watching. NOT real money yet.")
             w["announced"] = True
@@ -137,11 +177,13 @@ def summary_lines(st, now, cfg=None):
                    + (f" · test range for {key} days: {rng[0]:+.2f}% to {rng[1]:+.2f}%" if rng else ""))
         if rng and live < rng[0]:
             out.append(f"⚠️ {name} is doing worse than its test — not ready")
-        elif rng and days >= 30 and w["n"] >= 10:
+        elif rng and days >= 56 and w["n"] >= 30 and live <= rng[1]:  # REQ-1943 readiness bar
             out.append(f"✅ Ready for a small real-money trial: {name}")
             if cfg is not None:  # REQ-1132: every signal of a ready strategy in the last day gets a ticket
                 import ticket
                 for coin, t in sorted(w.get("open", {}).items()):
                     if t.get("stop") and now * 1000 - t["entry_t"] < 86_400_000:
                         out += ticket.lines(name, coin, t["side"], t["entry"], t["stop"], cfg, w.get("lev") or 1)
+        elif rng:
+            out.append(f"⏳ {name}: not ready — bar: {READY_BAR}")
     return out

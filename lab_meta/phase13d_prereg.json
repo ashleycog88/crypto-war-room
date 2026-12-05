@@ -1,0 +1,111 @@
+{
+ "registered": "2026-12-05T09:25:53+00:00",
+ "sha256": "a83afb1256593962bae81840fe95a02f5180a252cacb7d6dafd300a64a91db79",
+ "trials": 14,
+ "body": {
+  "bb": [
+   5000,
+   10
+  ],
+  "judge": "PASS v3 (PASS v2 + MTM DD \u2264 35%) + deflated Sharpe \u2265 0.95 at the global trial count + 1.5\u00d7 cost stress still positive + robustness gate v2 (block bootstrap, without best trades / best coin, ruin, noise, jitter, permutation test) + positive at the $10,000 account readout; account-size readout shown",
+  "k_fees": {
+   "hl_fee": 0.045,
+   "hl_slip": 0.05,
+   "spot_fee": 0.1,
+   "spot_slip": 0.05
+  },
+  "perm": [
+   [
+    1000,
+    0.99
+   ],
+   [
+    200,
+    0.95
+   ]
+  ],
+  "prior": 3161,
+  "seed": 1300,
+  "tests": {
+   "D_C6h_btc_30": {
+    "coin": "BTC",
+    "family": "C6h",
+    "mins": 30,
+    "text": "C6 ORB 30 min, BTC, NYSE full-day holidays skipped; NYSE half-day closes (13:00 ET): no trade that day"
+   },
+   "D_C6h_btc_60": {
+    "coin": "BTC",
+    "family": "C6h",
+    "mins": 60,
+    "text": "C6 ORB 60 min, BTC, holidays skipped; NYSE half-day closes (13:00 ET): no trade that day"
+   },
+   "D_C6h_eth_30": {
+    "coin": "ETH",
+    "family": "C6h",
+    "mins": 30,
+    "text": "C6 ORB 30 min, ETH, holidays skipped; NYSE half-day closes (13:00 ET): no trade that day"
+   },
+   "D_C6h_eth_60": {
+    "coin": "ETH",
+    "family": "C6h",
+    "mins": 60,
+    "text": "C6 ORB 60 min, ETH, holidays skipped; NYSE half-day closes (13:00 ET): no trade that day"
+   },
+   "D_C6z_btceth_30": {
+    "coins": [
+     "BTC",
+     "ETH"
+    ],
+    "family": "C6z",
+    "mins": 30,
+    "text": "zerotick filter: 30-min opening range, BTC + ETH; trade only when the range's volume > 2.5\u00d7 its 20-session average and the range < 0.8\u00d7 daily ATR(14); after a close beyond the edge, enter on a retest of that edge (limit at the edge, same session); stop the far edge, exit 16:00 ET; holidays skipped; NYSE half-day closes (13:00 ET): no trade that day"
+   },
+   "D_G_garch": {
+    "family": "G",
+    "text": "Spot-core thermostat: weekly BTC buying sized 0.6 \u00f7 GARCH(1,1) one-day-ahead annualised vol (clamped 0.25\u20132\u00d7), GARCH refitted monthly on data up to that month; judged against plain weekly buying"
+   },
+   "D_K_btc_off": {
+    "coin": "BTC",
+    "family": "K",
+    "text": "cash-and-carry BTC, always on (no threshold)",
+    "thr": false
+   },
+   "D_K_btc_on": {
+    "coin": "BTC",
+    "family": "K",
+    "text": "cash-and-carry BTC: long Binance spot + short Hyperliquid perp, open when the trailing 3-day mean funding > 10%/yr, close when it turns < 0; both legs' fees + slippage + real hourly funding",
+    "thr": true
+   },
+   "D_K_eth_off": {
+    "coin": "ETH",
+    "family": "K",
+    "text": "cash-and-carry ETH, always on",
+    "thr": false
+   },
+   "D_K_eth_on": {
+    "coin": "ETH",
+    "family": "K",
+    "text": "cash-and-carry ETH, funding threshold on",
+    "thr": true
+   },
+   "D_P_eqvol": {
+    "family": "P",
+    "text": "portfolio of the archived near misses (one per strategy: the spot version when both exist), daily rebalanced, equal-volatility weights from pre-2024 daily returns (2023 when shorter)"
+   },
+   "D_P_twins": {
+    "family": "P",
+    "text": "same, after dropping 'twins' (daily-return correlation > 0.7 on the union of both members' worst-5% days); of each twin pair the one with the higher daily Sharpe is kept"
+   },
+   "D_W_fut": {
+    "family": "W",
+    "fut": true,
+    "text": "same on Binance perps, both directions, real funding"
+   },
+   "D_W_spot": {
+    "family": "W",
+    "fut": false,
+    "text": "ATR wide-candle breakout, 4h spot: range > 2.5 \u00d7 ATR(200), close in the outer 25% \u2192 next open, long only; stop 1 ATR, target 7 ATR (1 : 7), max 30 bars; BTC/ETH/SOL + point-in-time top-10"
+   }
+  }
+ }
+}

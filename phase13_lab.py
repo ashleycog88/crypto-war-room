@@ -309,15 +309,18 @@ def run(part):
             T, spot = X.part_f(D, R)
         else:
             T, extra = X.part_h(D, R)
+        import gate2
         for tid, trades in T.items():
             fut = tid.startswith("F_H1")
+            if fut:  # Phase 13d REQ-1915: real funding (was not modelled)
+                trades = gate2.with_funding(trades)[0]
             rnd = random_base(trades, D) if trades and not fut else None
             u = stats(trades, fut=fut, rnd=rnd)
             res[tid] = ser(u)
             if u["n"] and (u["verdict"] in ("PASS", "NEAR MISS") or tid.startswith(("A_", "F_H1_95"))):
                 save_nm(tid, trades, u, fut)
             if tid in FUT_TWINS:
-                f = stats(trades, fut=True, rnd=rnd)
+                f = stats(gate2.with_funding(trades)[0], fut=True, rnd=rnd)
                 res[tid + "_fut"] = ser(f)
                 if f["n"] and f["verdict"] != "REJECTED":
                     save_nm(tid, trades, f, True)

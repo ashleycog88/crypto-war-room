@@ -99,7 +99,15 @@ class Data:
 
     def fund_sum(self, coin, t0, t1):
         f = self.funding(coin)
-        return float(f[(f.index >= t0) & (f.index < t1)].sum()) if f is not None else 0.0
+        if f is None:
+            return 0.0  # unreachable for C-family coins: each has a funding file (Phase 13d funding audit)
+        g = f[(f.index >= t0) & (f.index < t1)]
+        c = self.c[coin].dropna() if coin in self.c else None
+        if c is None or not len(g) or not len(c):
+            return float(g.sum())
+        ref = c[c.index <= t0]
+        w = c.reindex(g.index, method="ffill").to_numpy() / (ref.iloc[-1] if len(ref) else c.iloc[0])
+        return float(np.nansum(g.to_numpy() * np.where(np.isnan(w), 1.0, w)))  # Phase 13d: × that day's notional
 
     def perp_daily(self, coin):
         p = os.path.join(EV, "perp", "1h", f"{coin}USDT.npz")
@@ -186,7 +194,7 @@ def c3_path(X, p, scale=1.0, delay=0):
     c = X.c["BTC"].dropna()
     t, px = c.index.to_numpy(), c.to_numpy()
     sma = c.rolling(int(round(p["sma"] * scale)), min_periods=50).mean().to_numpy() if p.get("sma") else None
-    vol = (c.pct_change().rolling(30).std() * math.sqrt(365)).to_numpy()
+    vol = (c.pct_change().rolling(30).std() * math.sqrt(365)).to_numpy() if p.get("vol_override") is None else p["vol_override"]
     cash = btc = paid = 0.0
     out, start = [], 1514764800000  # 2018-01-01
     for k in range(1, len(t)):

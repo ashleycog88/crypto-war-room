@@ -75,6 +75,7 @@ DENY = (  # Idea Lab deny-list: families proven dead by us or by Rational Edge's
     ("CVD divergence", r"\bcvd\b|cumulative volume delta"),
     ("round-number support/resistance", r"round[- ]number|psychological (level|barrier)"),
     ("sub-1h trading", r"\b(1|3|5|15|30)[- ]?min|\bscalp|high[- ]frequency|\bhft\b|intraday tick"),
+    ("IBS mean reversion", r"\bibs\b|internal[- ]bar[- ]strength"),  # Phase 13d REQ-1940: fails after fees in public crypto tests
 )
 INJECTION_RX = re.compile(r"ignore (all |any |the )?(previous|prior|above|earlier) (instructions|rules)|disregard .{0,30}instructions"
                           r"|system prompt|you are now|mark (this|it) as (passed|pass|tested|approved|ready)", re.I)

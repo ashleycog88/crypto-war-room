@@ -90,7 +90,7 @@ def test_settings_defaults_and_overrides():
 def test_ready_strategy_signals_get_tickets_only_when_ready():
     import scout_watch
     now = NOW
-    w = {"name": "C1", "started": now - 40 * 86400, "n": 12, "tot": 10.0, "announced": True, "paths": {"30": [-5, 50]},
+    w = {"name": "C1", "started": now - 60 * 86400, "n": 30, "tot": 10.0, "announced": True, "paths": {"30": [-5, 50]},
          "lev": 3, "open": {"SOL": {"side": "LONG", "entry": 100.0, "stop": 95.0, "entry_t": int(now * 1000) - 3600_000}}}
     L = scout_watch.summary_lines({"cards": {"c1": copy.deepcopy(w)}}, now, CFG)
     assert any(x.startswith("✅ Ready") for x in L) and any("Trade ticket — C1: LONG SOL" in x for x in L)

@@ -71,7 +71,8 @@ def test_jrn501_repaint_and_lookahead_detected_before_results(src, flag):
 
 
 def test_jrn502_spot_keeps_longs_and_futures_pay_funding(monkeypatch):
-    monkeypatch.setattr(B, "funding_pct", lambda c, a, b: 0.3)
+    import gate2  # Phase 13d: reprice charges funding through the interval-notional helper
+    monkeypatch.setattr(gate2, "funding_pct", lambda c, a, b, p=None: 0.3)
     R = pd.DataFrame()
     raw = [("BTC", 1704067200000, 1704153600000, "LONG", 100.0, 110.0),
            ("BTC", 1704067200000, 1704153600000, "SHORT", 100.0, 90.0),

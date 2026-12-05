@@ -1,6 +1,6 @@
 """Sunday weekly recap: watched strategies vs just holding Bitcoin and USDT in Flexible Earn. Pure functions."""
 import html
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -12,6 +12,12 @@ MAX_LATE_S = 86400
 LAST_LINE = "Paper only — nothing here is ready for real money yet."
 NAMES = {"s1": "4h breakout (buy, majors)", "s5": "Top-3 momentum (majors)", "s6": "Funding factor (top 50)",
          "s8": "Vol-managed momentum (top 50)", "s12": "Blend of the 4"}
+
+
+def week_of(t):
+    """ISO week key (UTC) of t in seconds — matches digest.week_key."""
+    y, w, _ = datetime.fromtimestamp(t, timezone.utc).isocalendar()
+    return f"{y}-W{w:02d}"
 
 
 def recap_slot(now, hhmm, tz):

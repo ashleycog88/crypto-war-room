@@ -103,7 +103,7 @@ class FakeStore(IL.Store):
 
 
 def fake_judge(verdict="REJECTED"):
-    def j(lab, idea, n, pool, px, M, rng_seed=0):
+    def j(lab, idea, n, pool, px, M, rng_seed=0, **k):
         r = {"verdict": verdict, "fails": [] if verdict == "PASS" else ["avg<=0"], "n": 40, "avg": 0.5, "pf": 1.4, "dsr": 0.97,
              "mtm_dd": -20.0, "closed_dd": -12.0, "usd": {"500": 600, "2000": 2400, "10000": 11800}, "sr": 0.1}
         j.calls.append((idea, n))
@@ -158,7 +158,7 @@ def test_survivor_joins_paper_watch_and_at_most_one_telegram_a_day_with_the_cave
     st = store.load()
     assert len(st["cands"]) >= 3 and len(sent) == 1
     assert sent[0].startswith("🧪 IDEA LAB — new candidate: ")
-    assert sent[0].endswith("paper-watch started, needs ≥ 8 weeks of paper before any real-money talk — not a trade signal")
+    assert sent[0].endswith("paper-watch started, " + IL.CAVEAT)  # Phase 13d REQ-1943 readiness-bar text
     watch = json.loads(__import__("datalock").decrypt(KEY, open(tmp_path / "idealab" / "watch.json.enc", "rb").read()))
     assert all(c["id"].startswith("lab:") and c["rule"] for c in watch)
 

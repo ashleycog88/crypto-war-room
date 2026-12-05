@@ -378,7 +378,7 @@ def test_jrn525_method_paper_is_listed_as_a_lab_improvement_and_changes_nothing(
 
 
 # ---------------------------------------------------------------- JRN-526 / Q-1802: Idea Lab queue, no extra pace
-def fake_judge(lab, idea, n, pool, px, M, rng_seed=0):
+def fake_judge(lab, idea, n, pool, px, M, rng_seed=0, **k):
     return {"verdict": "REJECTED", "fails": ["avg<=0"], "n": 40, "avg": -0.1, "sr": 0.0}
 
 
@@ -650,7 +650,7 @@ def test_restarted_bot_answers_lab_after_the_first_background_tick(monkeypatch):
     assert len(calls) == n and me.ils_thread is None  # hourly, not every tick
     wr.Bot.maybe_idealab_status(me, now + 3700)
     me.ils_thread.join(5)
-    assert len(calls) == n + 2
+    assert len(calls) == n + 3  # status, health and (Phase 13d) the 🧠 digest
 
 
 def test_status_survives_a_restart_and_the_recap_has_both_blocks(monkeypatch):
