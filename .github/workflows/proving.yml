@@ -30,7 +30,7 @@ jobs:
         timeout-minutes: 10
         run: |
           pip install -r requirements.txt
-          python -m venv /tmp/pyne && /tmp/pyne/bin/pip install --no-deps --require-hashes -r proving_files/pyne_x86_64.lock
+          python -m venv /tmp/pyne && /tmp/pyne/bin/pip install --no-deps --require-hashes -r proving_files/pyne_x86_64.req.txt
       - name: Strategy scripts at the pinned commit
         run: |
           sudo mkdir -p /code /data/ohlcv && sudo chown -R "$USER" /code /data
@@ -65,7 +65,7 @@ jobs:
         timeout-minutes: 8
         run: |
           pip install -r requirements.txt
-          pip install --no-deps --require-hashes -r proving_files/pillow_x86_64.lock
+          pip install --no-deps --require-hashes -r proving_files/pillow_x86_64.req.txt
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2 (node24)
         continue-on-error: true  # no signals this hour: script candidates simply get no new entries
         with:
