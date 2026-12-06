@@ -277,7 +277,7 @@ def test_bot_calendar_background_and_summary_lines(monkeypatch):
     b.cal_thread.join()
     lines = wr.Bot.calendar_lines(b, NOW)
     assert lines[0] == "📅 Coming up (next 7 days)" and lines[-1] == "Calendar only — not a trade signal."
-    assert "calendar_lines" in open("/app/war_room_bot.py").read().split("def maybe_daily_summary")[1][:3000]
+    assert "calendar_lines" in open(wr.__file__).read().split("def maybe_daily_summary")[1][:3000]
 
 
 def test_bot_calendar_off_in_dry_run():
