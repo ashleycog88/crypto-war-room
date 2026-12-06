@@ -1,24 +1,24 @@
 {
- "updated": 1796547434,
+ "updated": 1796548348,
  "encrypted": true,
  "cursor_locked": false,
  "hours_24": 24,
  "sources": {
   "hl_market": {
-   "last_ok": 1796547237,
-   "n24": 29400,
+   "last_ok": 1796548156,
+   "n24": 28500,
    "every_s": 300,
    "err": ""
   },
   "hl_leaderboard": {
    "last_ok": 1796546500,
-   "n24": 2500,
+   "n24": 2400,
    "every_s": 21600,
    "err": ""
   },
   "hl_wallets": {
-   "last_ok": 1796547426,
-   "n24": 3761,
+   "last_ok": 1796548340,
+   "n24": 3612,
    "every_s": 900,
    "err": "",
    "count": 100
@@ -30,13 +30,13 @@
    "err": ""
   },
   "news": {
-   "last_ok": 1796547247,
+   "last_ok": 1796548156,
    "n24": 24,
    "every_s": 300,
    "err": ""
   },
   "news_ai": {
-   "last_ok": 1796547426,
+   "last_ok": 1796548340,
    "n24": 24,
    "every_s": 900,
    "err": "",
@@ -44,15 +44,15 @@
    "capped": ""
   },
   "listings_okx": {
-   "last_ok": 1796547247,
-   "n24": 11466,
+   "last_ok": 1796548157,
+   "n24": 11115,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings_binance": {
-   "last_ok": 1796547248,
-   "n24": 11760,
+   "last_ok": 1796548157,
+   "n24": 11400,
    "every_s": 300,
    "err": "",
    "optional": true
@@ -65,39 +65,39 @@
    "optional": true
   },
   "listings_kucoin": {
-   "last_ok": 1796547248,
-   "n24": 4998,
+   "last_ok": 1796548157,
+   "n24": 4845,
    "every_s": 300,
    "err": "",
    "optional": true
   },
   "listings": {
-   "last_ok": 1796547248,
+   "last_ok": 1796548157,
    "n24": 0,
    "every_s": 300,
    "err": ""
   },
   "whales": {
-   "last_ok": 1796547248,
-   "n24": 787,
+   "last_ok": 1796548157,
+   "n24": 762,
    "every_s": 300,
    "err": ""
   },
   "liquidations": {
-   "last_ok": 1796547262,
-   "n24": 3646,
+   "last_ok": 1796548172,
+   "n24": 3503,
    "every_s": 300,
    "err": ""
   },
   "longshort": {
-   "last_ok": 1796547434,
-   "n24": 981,
+   "last_ok": 1796548348,
+   "n24": 946,
    "every_s": 900,
    "err": ""
   },
   "context": {
    "last_ok": 1796546551,
-   "n24": 75,
+   "n24": 72,
    "every_s": 3600,
    "err": ""
   },
@@ -117,7 +117,7 @@
   },
   "gaps": {
    "last_ok": 1796546564,
-   "n24": 500,
+   "n24": 480,
    "every_s": 3600,
    "err": "",
    "days": 6,
@@ -125,7 +125,7 @@
   },
   "coinalyze": {
    "last_ok": 1796546925,
-   "n24": 452,
+   "n24": 435,
    "every_s": 3600,
    "err": "",
    "optional": true
