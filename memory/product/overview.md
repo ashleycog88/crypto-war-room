@@ -54,7 +54,7 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-43 | Scout discussion sources replacing Reddit (Medium, Substack, Telegram channels, PullPush best effort) | Trader | 11 |
 | F-44 | Real-money safety plan (PLAYBOOK.md, /plan) + trade tickets with size / stop / liquidation check for ✅-ready strategies | Trader | 11 |
 | F-45 | User's 31 videos read, grouped and honestly tested | Trader | 12 |
-| F-46 | Analyst Watch: follow analysts (Credible Crypto + up to 8), extract dated calls, scorecards vs random, /analysts | Trader | 12 |
+| F-46 | Analyst Watch: follow analysts (Credible Crypto + up to 8), extract dated calls, scorecards vs random, /analysts. Superseded by F-68 in Phase 13h | Trader | 12 |
 | F-47 | Spot program: spot version of every test, spot quick grabs after big events, spot-core DCA section in the playbook | Trader | 13 |
 | F-48 | HODLer airdrops in the calendar + data from the "7 websites" reel (Coinalyze etc.) | Trader | 13 |
 | F-49 | Reel follow-ups: hype-fade test (Santiment), 🚩 red-flag line on new listings/airdrops, exchange-gap check (measure only), Polymarket Fed odds in the calendar | Trader | 13 |
@@ -75,6 +75,7 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | F-63 | 🧠 Weekly Research Digest: ≤ 3 one-sentence lessons with sources in the Sunday recap, only from that week's papers / scout items / idea drops / Idea Lab results; ≤ 1 Gemini call a week from the scout share | Trader | 13d |
 | F-66 | 🏁 Proving Ground: ≤ 7 pre-registered candidates (4 stop-using near misses, the carry, "Catching Crypto Trends" BTC-only + top-20) proven on fresh data only (post-publication look + forward paper from now), with a separate confirmation ledger; smart stops (ATR + swing low + candle-close exit + far exchange disaster stop); ≤ 1% risk per trade, no adding to losers, ≤ 5% open risk, ≤ 3× futures, −10% monthly pause; graduation ≥ 8 weeks AND ≥ 30 trades → eligible for the $500 Phase 14 pilot with ✅ per trade | Trader | 13g |
 | F-67 | 🧠 AI co-pilot "live mind": Gemini 3.1 Pro reads a War Room screen (1D / 4h / 1h chart images + funding, OI, liquidations, long/short, depth, fear & greed, dominance, news mood, whale flows, macro calendar) per entry, every 4h per open trade, plus a 4h market brief. Books R (rules + smart stops) vs S (AI stops) vs C (full co-pilot) per candidate + Book A (AI's own desk); own $20/month cap; /proving, /brief, recap block | Trader | 13g |
+| F-68 | 🎯 Caller Arena (replaces the F-46 Analyst Watch; its 7 analysts and their calls carry over): hunts for public callers on YouTube, X, public Telegram channels and Polymarket (top crypto bettors) and tracks up to 50 at once. Every concrete call is frozen when captured and becomes a paper bet in that caller's own $10,000 book (1% risk, their stop or our smart stop, real venue costs). Scorecards show results vs random callers and vs holding BTC, with a luck filter over every caller ever tracked. Weak callers are retired and new ones rotated in. Crowd-follow and crowd-fade books. /callers, /caller, /calls, recap block, a "worth following" alert leading to an 8-week paper follow book. Own caps: AI reading $20/month, X $20/month | Trader | 13h |
 | F-52 | Trade engine, OFF by default: modes OFF / Paper / Testnet / Live; Binance spot + Hyperliquid futures; tap ✅ in Telegram per trade first, automatic later; hard limits (risk per trade, max leverage, daily loss stop, max open trades), exchange-side stop on every position, /kill; trading-only keys (no withdrawals) via secure secrets; Live only for a ✅-ready strategy and only on an always-on non-US server. Money plan (user 2026-12-02): start live with $500; grow to $2,000–$10,000 only if a strategy proves itself; every live trade carries an exchange-side take-profit AND stop-loss; monthly loss brake 10% of the account (no new trades for the rest of that calendar month); scale-up default (user skipped, orchestrator pick) = double the trading amount only after ≥ 20 real trades whose results match the paper record, one step at a time, $10,000 ceiling unless the user raises it | Trader | 14 |
 
 ## Phases
@@ -203,6 +204,7 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
     - Spot universe on Base today: BTC, ETH, VVV.
     - Co-pilot = gemini-3.1-pro-preview, est. $2.3–10/month.
     - Waiting for the user to save + merge, enable the "Proving Ground" workflow and run it once.
+    - LIVE 2026-12-05: after a *.lock → *.req.txt fix (the platform save skips *.lock files), the merged first manual run 47534477816 went green at 15:12 UTC and wrote data:proving/state.json.enc + status.json.enc. Books started; forward clock begins.
   - Venue decision (user 2026-12-05): "i won't be trading on binance anymore as i use a vpn to use binance.com being in united states … we need to figure out a dex". Hyperliquid and Jupiter block US persons and forbid VPNs, so they're out as venues. Choices:
     - spot "Uniswap on Base";
     - futures / shorts / carry "Keep testing them on paper and decide later";
@@ -211,6 +213,12 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
     - Phase 14 becomes a Uniswap-on-Base trade engine (Base Sepolia practice, then a small hot wallet with ✅ per trade and bot-executed stops), replacing the Binance Spot Testnet;
     - Hyperliquid futures are no longer a live target for this user;
     - Binance / Hyperliquid stay as public data sources only.
+- Phase 13h "🎯 Caller Arena" (next, after the Proving Ground timing fix; before 13f) → F-68. Supersedes F-46.
+  - User 2026-12-06: "always keep looking for people whose predictions might come in handy on YouTube, x are trying placing bets and capture results. You have to think these things on your own as you are the boss here".
+  - User picks: AI reading cap "$20"; X cap "$20"; sources "All of the above" (YouTube + X + public Telegram signal channels + top Polymarket crypto bettors); track "50" at once; specific names: "Do everything to the fullest". Plan approved with one change: hunt for new callers daily, not weekly ("why to waste time when we can do this everyday?").
+  - The user has about $70 of X credit. It guesses about $20 on "YouTube", but the YouTube Data API is free (quota only). That figure is most likely the Google AI Studio (Gemini) prepaid balance, which pays for research ($2.50 cap) + co-pilot ($20 cap) + callers ($20 cap).
+  - Evidence base: studies of ≈ 17,800 influencer calls (63 opinion leaders) found followers lagged BTC buy-and-hold; 36,000 X tweets showed +1.83% on day 1 → −6.53% at 30 days (Springer 2024). Expect most callers to fail; the value is in the rare skilled caller or fading the hype.
+  - [phase13h/requirement.md](phase13h/requirement.md), [phase13h/journeys.md](phase13h/journeys.md)
 - Phase 13f "Edge Forge part 2b" (was the recorder half of 13d; mid-December once the recorder has 4 full weeks) → F-59 recorder combos: listing short × dossier flags × Coinalyze crowding × gap sizing, market-mood rulebook, strategy-momentum rotation, losing-streak brakes, triple-confirmed dip buys, top-wallet lean / whales / news mood / wallet flows / liquidations, plus volume-clock bars. Runs inside GitHub Actions with DATA_KEY. Docs written right before kickoff.
   - 13f additions from HunidCapital (2026-12-05; detail in phase13/tools.md):
     - random-entry baselines matched to the strategy: same pre-condition, trade count, hold and exposure, no overlap;
@@ -218,6 +226,11 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
     - Hurst exponent as one counted candidate feature of the market-mood rulebook;
     - optional Brownian-bridge readout next to stop-first on both-hit candles.
   - Phase 14 additions: Kelly from the lower confidence bound of the win rate; sequence-risk and jump-diffusion paths in the money-plan simulator; adverse-selection haircut on maker fills.
+  - 13f additions from Daru Finance and the "How a Quant Thinks" image (2026-12-05):
+    - window-to-window rank-persistence readout;
+    - FDR-controlled shortlisting (Benjamini–Hochberg / knockoffs) as the gate into forward paper;
+    - PBO (CSCV) per strategy family;
+    - purged K-fold + embargo for any ML model.
 - Phase 14 (queued after Phase 13f) → trade engine OFF by default + exchange testnet practice (Binance Spot Testnet; Hyperliquid testnet needs a prior mainnet deposit) → F-52. Docs written right before kickoff.
 - Capital sizes (user 2026-12-02: "$500 is to get a push start … we can use more money with TP and SL"; picked $2,000–$10,000 over time, 10% monthly loss brake). From Phase 13b on, every verdict / near miss also shows results at $500, $2,000 and $10,000 accounts with size-dependent slippage (bigger orders → worse fills on thinner coins) and the largest account size at which the edge still survives costs ("capacity"). This is a readout of the same rules, not a new trial, and never used to pick strategies.
   - [phase13/requirement.md](phase13/requirement.md), [phase13/journeys.md](phase13/journeys.md)
@@ -250,6 +263,12 @@ A free, always-on, fail-safe Python bot on GitHub Actions that scans the top 50 
 | Kronos (github.com/shiyu-coder/Kronos, Hugging Face weights) (Phase 13) | lab-only candle forecasting test, pinned revision | free, runs locally | none |
 | Crossref REST API (Phase 13e) | list every SSRN paper (DOI prefix 10.2139) + abstracts when deposited | free, open | optional CROSSREF_MAILTO in BOT_SETTINGS (polite pool) |
 | OpenAlex API (Phase 13e) | citation counts + legal open-access full-text links | free (shared pool without key; free key = own $1/day budget) | optional OPENALEX_API_KEY |
+| YouTube Data API v3 (Phase 12 → 13h) | caller discovery (search.list 100 units), uploads (playlistItems 1 unit) | free, 10,000 units/day per project, shared with the scout | YOUTUBE_API_KEY (set) |
+| Gemini reads public YouTube videos by URL (Phase 12 → 13h) | extract calls from videos; also from X / Telegram text | gemini-3-flash-preview ≈ $0.50 / M input tokens, ≈ 100 tokens per video second at low resolution (≈ $0.03–0.04 per 10 min) | existing Gemini key; callers bucket capped at $20/month |
+| X API v2, pay-per-use (Phase 8 → 13h) | caller posts + discovery search | $0.005 per post returned, same post same UTC day billed once; user holds ≈ $70 credit | X_BEARER_TOKEN (set); callers cap $20/month, apart from the scout's $5 |
+| Telegram public web preview `https://t.me/s/<channel>` (Phase 13h) | public signal-channel posts (no login, no account, no private groups) | free; not an official API, so polite rate limit + cache | none |
+| Polymarket Data API v2 `https://data-api.polymarket.com/v2` (leaderboard category=crypto, positions, trades) + Gamma API (markets) (Phase 13h) | top crypto bettors and their public positions | free, no auth (800 req / 10 s global) | none |
+| Public KOL leaderboards (CallRank, RAFA, CallScore, OnlyKOLs, fadeCT, OracleCheck, CoinVerdict, Kolindex) (Phase 13h) | discovery hints only (names), never used as scores | free public pages, read only where robots.txt allows | none |
 
 User directive: spend nothing unless absolutely essential; keep every free alternative.
 

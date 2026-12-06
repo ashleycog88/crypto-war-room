@@ -104,7 +104,7 @@ def build(bot, cmd, now, fmt_time):
     if cmd in ("/proving", "/brief"):  # Phase 13g REQ-2041/2042: cached proving status, no network
         import proving_text as pt
         st = getattr(v, "proving_status", None)
-        return [html.escape(x, quote=False) for x in (pt.detail(st) if cmd == "/proving" else pt.brief_lines(st))]
+        return [html.escape(x, quote=False) for x in (pt.detail(st, now) if cmd == "/proving" else pt.brief_lines(st))]
     if cmd == "/analysts":  # REQ-1229: read-only, from the scout's published status (cached, no network here)
         got = (v.scout_status(now) or {}).get("analysts") or []
         return [html.escape(str(x), quote=False) for x in got] or ["📺 Analyst watch: nothing scored yet."]

@@ -31,6 +31,7 @@ JSON: {"s_stop": price, "c": {"action": "take"|"skip", "size_mult": number, "sto
 BRIEF = RULES + """
 Write the 4-hourly market brief and review every open AI-managed trade listed in the sheet.
 JSON: {"regime": {"BTC": "trending"|"ranging"|"choppy", "ETH": ..., "market": ...},
+"direction": {"BTC": "up"|"down"|"sideways", "ETH": ..., "market": ...},
 "levels": {"BTC": [prices], "ETH": [prices]}, "mood": "one sentence",
 "reviews": [{"id": trade id, "action": "hold"|"trail"|"close", "stop": price|null, "reason": "<= 2 sentences"}],
 "ideas": [{"coin": ticker, "side": "LONG"|"SHORT", "stop": price, "target": price|null, "reason": "<= 2 sentences"}]}
@@ -144,6 +145,8 @@ def brief(o, open_ids, coins):
     reg = {k: o["regime"].get(k) for k in ("BTC", "ETH", "market")}
     if any(v not in ("trending", "ranging", "choppy") for v in reg.values()):
         return None
+    dr = o.get("direction") if isinstance(o.get("direction"), dict) else {}
+    dirs = {k: dr.get(k) if dr.get(k) in ("up", "down", "sideways") else "n/a" for k in ("BTC", "ETH", "market")}
     rv = []
     for x in o.get("reviews") or []:
         if isinstance(x, dict) and x.get("id") in open_ids and x.get("action") in ("hold", "trail", "close") \
@@ -155,7 +158,7 @@ def brief(o, open_ids, coins):
             ideas.append({"coin": x["coin"], "side": x["side"], "stop": float(x["stop"]),
                           "target": x.get("target") if _num(x.get("target")) else None, "reason": str(x.get("reason", ""))[:300]})
     lv = o.get("levels") if isinstance(o.get("levels"), dict) else {}
-    return {"regime": reg, "levels": {k: [float(v) for v in (lv.get(k) or []) if _num(v)][:6] for k in ("BTC", "ETH")},
+    return {"regime": reg, "direction": dirs, "levels": {k: [float(v) for v in (lv.get(k) or []) if _num(v)][:6] for k in ("BTC", "ETH")},
             "mood": str(o.get("mood") or "")[:300], "reviews": rv, "ideas": ideas}
 
 

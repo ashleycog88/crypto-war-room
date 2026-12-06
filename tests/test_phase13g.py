@@ -430,7 +430,8 @@ def test_proving_and_brief_commands_and_recap_block_use_only_the_cache():
     p = commands.build(v, "/proving", time.time(), str)
     lines = PT.lines(st)
     assert any("BTC buy-and-hold same weeks: -2.0%" in x and "Book W weekly cbBTC: -1.1%" in x for x in lines)
-    assert any("N1: R +1.2% (3) | S -0.4% (3)" in x for x in lines) and any("$3.50 of $20" in x for x in lines)
+    assert any("N1: R +1.2% (3 closed · 0 open) | S -0.4% (3 closed · 0 open)" in x for x in lines)
+    assert any("$3.50 of $20" in x for x in lines)
     assert PT.brief_lines(st)[0].startswith("🧠 Market brief — ") and "/proving" in commands.COMMANDS
     assert p[0].startswith("🏁 Proving Ground") and commands.build(v, "/brief", time.time(), str)[0].startswith("🧠")
     for f in ("proving_text.py", "commands.py"):
@@ -609,3 +610,158 @@ def test_every_file_a_workflow_needs_exists_is_trackable_and_not_a_lock_file():
         assert not r.endswith(".lock"), f"{r}: the GitHub save skips *.lock files"
         ig = subprocess.run(["git", "-C", ROOT, "check-ignore", "-q", r], capture_output=True)
         assert ig.returncode != 0, f"{r} is git-ignored"
+
+
+# ---------------------------------------------------------------- cron backstop + late ticks (13g live fix)
+class _GH:
+    """Fake GitHub Actions API for proving.yml: live runs, the newest run's start, dispatch count."""
+
+    def __init__(self, live=(), newest=None, code=200):
+        self.live, self.newest, self.code, self.dispatches, self.calls = set(live), newest, code, 0, []
+
+    def __call__(self, method, url, token, params=None, json_body=None):
+        self.calls.append((method, url, params))
+        assert "/workflows/proving.yml/" in url
+        if method == "POST":
+            self.dispatches += 1
+            self.live.add("queued")
+            return _R({}, 204)
+        if self.code != 200:
+            return _R({}, self.code)
+        st = (params or {}).get("status")
+        if st:
+            return _R({"total_count": int(st in self.live)})
+        t = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.newest)) if self.newest else None
+        return _R({"workflow_runs": [{"created_at": t, "run_started_at": t}] if t else []})
+
+
+def _cfg():
+    import types
+    return types.SimpleNamespace(gh_api="https://api.github.com", gh_repo="o/r", gh_token="t", gh_ref="main")
+
+
+def test_proving_backstop_dispatches_once_when_overdue(monkeypatch):
+    import war_room_bot as wr
+    now = time.time()
+    gh = _GH(newest=now - 5 * 3600)
+    monkeypatch.setattr(wr, "_gh_request", gh)
+    ok, text = wr.proving_backstop(_cfg(), now)
+    assert ok and gh.dispatches == 1 and "started a missed run" in text
+    ok2, text2 = wr.proving_backstop(_cfg(), now + 60)  # the dispatched run is now queued: no second one
+    assert not ok2 and "queued" in text2 and gh.dispatches == 1
+
+
+@pytest.mark.parametrize("live", ["in_progress", "queued", "pending", "waiting", "requested"])
+def test_proving_backstop_never_dispatches_while_a_run_is_live(monkeypatch, live):
+    import war_room_bot as wr
+    gh = _GH(live={live}, newest=time.time() - 9 * 3600)
+    monkeypatch.setattr(wr, "_gh_request", gh)
+    assert wr.proving_backstop(_cfg(), time.time()) == (False, f"a Proving Ground run is {live}") and gh.dispatches == 0
+
+
+def test_proving_backstop_cooldown_recent_run_and_failed_checks(monkeypatch):
+    import war_room_bot as wr
+    now = time.time()
+    gh = _GH(newest=now - 5 * 3600)
+    monkeypatch.setattr(wr, "_gh_request", gh)
+    assert wr.proving_backstop(_cfg(), now, last_dispatch=now - 30 * 60) == (False, "dispatched < 50 min ago")
+    assert gh.calls == []  # the cooldown is checked before any API call
+    gh.newest = now - 40 * 60
+    assert wr.proving_backstop(_cfg(), now) == (False, "not overdue")
+    monkeypatch.setattr(wr, "_gh_request", _GH(newest=now - 5 * 3600, code=502))
+    assert wr.proving_backstop(_cfg(), now)[0] is False
+    assert wr.PROVING_OVERDUE_S == 70 * 60
+    src = open(os.path.join(ROOT, ".github", "workflows", "proving.yml")).read()
+    assert "group: war-room-proving" in src and "cancel-in-progress: false" in src
+
+
+def test_bot_runs_the_proving_backstop_in_the_background_and_records_it(monkeypatch):
+    import types
+    import war_room_bot as wr
+    gh = _GH(newest=time.time() - 3 * 3600)
+    monkeypatch.setattr(wr, "_gh_request", gh)
+    bot = types.SimpleNamespace(cfg=types.SimpleNamespace(**vars(_cfg()), dry_run=False, idealab_url="https://x/idealab/"),
+                                state={})
+    now = time.time()
+    wr.Bot.maybe_proving_backstop(bot, now)
+    bot.pg_thread.join(5)
+    wr.Bot.maybe_proving_backstop(bot, now + 1)  # collects the answer
+    assert gh.dispatches == 1 and bot.state["proving_backstop"]["t"] == int(now + 1)
+    wr.Bot.maybe_proving_backstop(bot, now + 120)  # < 10 min: no new check
+    assert gh.dispatches == 1 and bot.pg_thread is None
+    assert "Watchdog Proving Ground backstop" in open(os.path.join(ROOT, "war_room_bot.py")).read()
+
+
+def test_late_tick_replays_every_hour_in_order():
+    """A 6-hour-late tick: the 4h close beyond the smart stop at T0+4h exits at the 1h open right after it — not at
+    the latest price, and before a later, deeper disaster touch."""
+    b = book()
+    t = _trade(b, venue="binance_spot", entry=100.0, stop=96.0, t=T0)
+    h = [[T0 + i * H1, 99.0, 99.5, 97.0, 98.0, 1] for i in range(4)]
+    h[3][4] = 95.5  # the 4h close (end of hour 3) is below the 96 stop
+    h += [[T0 + 4 * H1, 95.4, 95.6, 95.0, 95.2, 1], [T0 + 5 * H1, 95.0, 95.0, 80.0, 82.0, 1]]  # then a crash
+    b4 = np.array([[T0, 99.0, 99.5, 97.0, 95.5, 4]])
+    out = R.step(b, "BTC", np.array(h), b4, (T0 + 6 * H1, 81.0), T0 + 6 * H1)
+    assert out[0]["exit"] == 95.4 and out[0]["t_out"] == T0 + 4 * H1 and "4h close" in out[0]["exit_why"]
+    b = book()
+    t = _trade(b, entry=100.0, stop=96.0, t=T0)
+    h2 = [[T0, 99.0, 99.5, 97.0, 98.0, 1], [T0 + H1, 98.0, 98.0, 93.0, 97.0, 1], [T0 + 2 * H1, 97, 97, 90, 91, 1]]
+    out = R.step(b, "BTC", np.array(h2), [], (T0 + 3 * H1, 91.0), T0 + 3 * H1)  # disaster 94 first touched in hour 1
+    assert out[0]["exit"] == pytest.approx(t["disaster"]) and out[0]["t_out"] == T0 + 2 * H1
+
+
+def test_late_tick_is_journalled_and_tick_footer(monkeypatch):
+    now = time.time()
+    r, st = _run(good_ai, now=now)
+    st["step_t"] = int(now * 1000) - 6 * H1
+    r.stops()
+    assert any(j["kind"] == "late tick" and j["text"] == "late tick: 6 h" for j in st["journal"])
+    ms = now * 1000
+    st2 = {"rows": [{"book": "N1-R", "kind": "R", "cand": "N1", "trades": 0, "net": 0.0, "dd": 0.0, "win": None,
+                     "weeks": 0}],
+           "ticks": [ms - 30 * H1, ms - 20 * H1, ms - 14.5 * H1, ms - 9 * H1, ms - 8 * H1, ms - 0.5 * H1]}
+    assert PT.tick_line(st2, now) == "ticks: 5 in 24 h, longest gap 7.5 h"
+    assert PT.detail(st2, now)[-1] == "ticks: 5 in 24 h, longest gap 7.5 h"
+    assert PT.tick_line({"ticks": [ms - 30 * H1]}, now) == "ticks: 0 in 24 h, longest gap 24.0 h"
+
+
+# ---------------------------------------------------------------- open positions + brief direction / prices (text fix)
+def test_open_positions_show_beside_closed_trades():
+    b = book("R")
+    b["name"] = "N1-R"
+    _trade(b)
+    b["curve"].append([T0 + H1, 9990.0])
+    r = R.score(b)
+    assert r["open"] == 1 and r["open_desc"] == ["BTC long"] and r["trades"] == 0
+    assert PT.row_line(r).startswith("N1-R (rules): 0 closed · 1 open (BTC long) · win n/a · net -0.1% (incl. open)")
+    st = {"t": T0, "rows": [dict(r, cand="N1")], "spend": {}, "cap": 20}
+    assert any("N1: R -0.1% (0 closed · 1 open (BTC long))" in x for x in PT.lines(st))
+    k = book("R")
+    R.carry_step(k, "ETH", 1000.0, 1000.0, 15.0, T0, 0.0)
+    assert R.score(k)["open_desc"] == ["ETH carry"]
+    a = dict(R.score(book("A")), book="A", kind="A")
+    assert "0 closed · 0 open · " in PT.row_line(a) and "(incl. open)" not in PT.row_line(a)
+
+
+def test_brief_direction_is_validated_and_shown_with_prices():
+    raw = {"regime": {"BTC": "trending", "ETH": "trending", "market": "choppy"},
+           "direction": {"BTC": "down", "ETH": "sideways-ish", "market": "down"}, "levels": {"ETH": [1847, 1195, 1521, 1329]},
+           "mood": "severe downtrend", "reviews": [], "ideas": []}
+    br = CP.brief(raw, set(), set())
+    assert br["direction"] == {"BTC": "down", "ETH": "n/a", "market": "down"}
+    assert CP.brief({k: v for k, v in raw.items() if k != "direction"}, set(), set())["direction"]["BTC"] == "n/a"
+    assert '"direction"' in CP.BRIEF
+    st = {"brief": {"t": T0, "prices": {"ETH": 1388.4}, **{k: br[k] for k in ("regime", "direction", "levels", "mood", "ideas")}}}
+    out = PT.brief_lines(st)
+    assert out[1] == "Regime: BTC trending down · ETH trending (direction n/a) · market choppy"
+    assert "ETH 1,388 → levels 1,195 · 1,329 · 1,521 · 1,847" in out
+
+
+def test_run_brief_stores_direction_and_prices(monkeypatch):
+    now = time.time()
+    r, st = _run(lambda *a: {"regime": {"BTC": "trending", "ETH": "ranging", "market": "trending"},
+                             "direction": {"BTC": "down", "ETH": "sideways", "market": "down"},
+                             "levels": {"BTC": [90.0, 110.0]}, "mood": "m", "reviews": [], "ideas": []}, now=now)
+    r.brief()
+    assert st["brief"]["direction"]["BTC"] == "down" and st["brief"]["prices"]["BTC"] > 0
+    assert PT.brief_lines(st)[1] == "Regime: BTC trending down · ETH ranging · market trending down"

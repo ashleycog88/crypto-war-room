@@ -562,6 +562,7 @@ def test_batch_bad_card_does_not_spoil_others(tmp_path):
 def test_daily_card_only_job_then_weekly_report_counts_them(tmp_path):
     s = scout.Scout(cfg(tmp_path), http=HTTP({"generateContent": gemini(
         [{"title": "Donchian daily", "name": "Daily Donchian", "concrete": True, "tf_minutes": 1440, "rule": DONCH}])}))
+    s.weekly_digest = lambda now=None: None  # the Sunday 🧠 digest (13d) has its own tests; keep this one weekday-proof
     s.add_item("paper", "https://arxiv.org/abs/7", "Donchian daily", "Go long when close > 20-day Donchian high; exit 10 days")
     s.add_item("x", "https://x.com/a/status/9", "giveaway", "airdrop giveaway retweet to win")
     assert s.card_only() == 0
