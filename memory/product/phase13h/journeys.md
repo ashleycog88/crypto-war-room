@@ -1,0 +1,131 @@
+# Phase 13h journeys — 🎯 Caller Arena
+
+- JRN-600
+  - steps: start the arena for the first time
+  - expected: the 7 Phase 12 analysts are active, with their calls and scores carried over. Their slots count toward the 50. The caller ledger shows 7.
+- JRN-601
+  - steps: run the daily hunt with every source reachable, then let 3 UTC days pass
+  - expected:
+    - the hunt runs once each UTC day (3 runs), each spending ≤ $0.20 of X and ≤ $0.15 of caller AI;
+    - candidates come from YouTube search, X search, bio / description links, the KOL leaderboards, the Polymarket crypto leaderboard and Telegram previews;
+    - each candidate shows its source and its concrete-call count over 90 days;
+    - free slots fill up to 50 (18 YouTube / 14 X / 10 Telegram / 8 Polymarket, with lending);
+    - the caller ledger rises by 1 per new caller.
+- JRN-602
+  - steps: run the hunt with one source returning 403, one rate-limiting, and one leaderboard disallowed by robots.txt
+  - expected: each is logged "source skipped: <reason>", the other sources still fill slots, and nothing crashes.
+- JRN-603
+  - steps: offer a candidate with only 2 concrete calls in 90 days, and one that is a paid VIP Telegram group
+  - expected: the first is not activated (needs ≥ 3). The second is "skipped: not public". There are 0 logins, payments or joins (Q-2109).
+- JRN-604
+  - steps: feed a caller with 22 scored bets, 30th random percentile and −4% net after costs
+  - expected: it is retired with "retired: no edge", its slot is filled by the best candidate, and the caller ledger does not drop.
+- JRN-605
+  - steps: feed a caller with no concrete call for 46 days
+  - expected: "retired: inactive", and its slot is refilled.
+- JRN-606
+  - steps: extract calls from fixture posts:
+    - a video snippet "my main count: BTC to 52k, invalidation below 41k, by end of January" plus an alternate count;
+    - an X post "$ETH long 1,390, TP 1,520, SL 1,330";
+    - a Telegram post "BUY SOL 118-121 TP1 130 TP2 140 SL 112";
+    - a vague "ETH will moon someday".
+  - expected:
+    - 3 scorable calls with the right coin, direction, entry, target, stop and deadline (video deadline end of January; the others get no deadline → 30 days);
+    - the alternate count and the vague post are stored "not scorable";
+    - across the 30-post fixture set, ≥ 90% of fields match (Q-2103).
+- JRN-607
+  - steps: return invalid or empty extraction JSON for one post
+  - expected: the post is stored "not read" and retried once on the next run. No bet opens from it.
+- JRN-608
+  - steps: capture the X call above, then the author edits it to TP 1,600 and later deletes it
+  - expected: the bet keeps TP 1,520 and is marked "edited", then "deleted". It stays in the record, and the content hash is unchanged (Q-2101).
+- JRN-609
+  - steps: capture a live call published at 10:00, captured by us at 12:20
+  - expected:
+    - the bet fills at the first tradeable price after 12:20, never before (Q-2100);
+    - the 1% risk sizing and disaster stop at 1.5× stop distance are set at open;
+    - "caller skill" is measured from 10:00 and "our follow result" from 12:20.
+- JRN-610
+  - steps: capture a call with a target but no stop
+  - expected: the bet uses the Proving Ground smart stop, and its source shows "stop: ours (caller gave none)".
+- JRN-611
+  - steps: drive bets to the first target, the stop, the disaster stop between ticks, and the 30-day expiry
+  - expected:
+    - win, loss and expired are recorded with dates and net after costs;
+    - the disaster-stop exit is at that tick's price minus gap slippage.
+- JRN-612
+  - steps: the same caller repeats a long on a coin that already has an open bet, then posts "took profit on ETH"
+  - expected: no added position. The open bet closes at the next tradeable price after the update. Book open risk stays ≤ 5% (REQ-2136).
+- JRN-613
+  - steps: open a cbBTC long, a SOL short and a long on a coin not in the Base universe
+  - expected:
+    - the long pays Uniswap-on-Base costs;
+    - the short uses the US-regulated perp profile, "paper only — venue undecided";
+    - the third pays 0.10% per side plus slippage and is labelled "not tradeable on our venue".
+- JRN-614
+  - steps: capture a call on a coin with no price in any source
+  - expected: "not scorable (no price)", with no bet.
+- JRN-615
+  - steps: a tracked Polymarket bettor buys YES at 0.41 on "BTC above $45,000 on Dec 31"; our next check sees the best ask at 0.44
+  - expected:
+    - a copy-bet of 1% of the book at 0.44 with the market's fee, never at 0.41;
+    - it settles at resolution as win or loss;
+    - the call shows the bettor's side, price and time.
+- JRN-616
+  - steps: activate a YouTube caller and a Telegram caller
+  - expected:
+    - YouTube backfills up to 6 months and Telegram up to 6 months, newest first and within the caps;
+    - their bets are labelled "past record", enter at the first price after publish, and are shown apart from the live record.
+- JRN-617
+  - steps: have 5 active callers post BTC longs within 72h
+  - expected: "Crowd follow" opens a BTC long and "Crowd fade" opens a BTC short under the Part C rules. The caller ledger counted these 2 books once, at start.
+- JRN-618
+  - steps: read a scorecard with 25 scored bets (12 live, 13 past)
+  - expected:
+    - it shows bets, wins, losses, expired, win rate, average R, net % after costs, max DD, random-caller percentile and BTC hold for the same period;
+    - live and past are shown separately;
+    - it is ranked, but cannot be "worth following" (needs ≥ 30 live).
+- JRN-619
+  - steps: simulate 200 random callers with no skill, 40 live bets each
+  - expected: 0 flagged "worth following" (Q-2102).
+- JRN-620
+  - steps: feed a caller with 34 live bets, net +9%, above BTC hold, and above the 95th percentile of the best of N random callers
+  - expected: one message "🎯 <caller> looks worth following — 8-week paper follow book started". A follow book starts. It stays paper, and the graduation rule (≥ 8 weeks AND ≥ 30 trades) applies.
+- JRN-621
+  - steps: send /callers, /caller CredibleCrypto, /caller nobody, /calls and /analysts
+  - expected:
+    - /callers shows the top 10 and bottom 5, counts per source, candidates, retired, the ledger count, crowd books, "AI $x / $20 · X $y / $20" and the last hunt time;
+    - /caller CredibleCrypto shows its card, link, status and last 3 calls;
+    - /caller nobody replies "No caller called nobody. Try /callers.";
+    - /calls lists the last 10 calls with their bet state;
+    - /analysts shows the /callers board;
+    - none of them makes a network call.
+- JRN-622
+  - steps: build the Sunday recap
+  - expected: the "🎯 Caller Arena" block shows callers added and retired this week, top 3 and bottom 3, crowd books and spend. Every other block is unchanged.
+- JRN-623
+  - steps: drive caller AI spend to $16, then $20
+  - expected:
+    - at $16, one message "🎯 caller AI at 80% of $20";
+    - at $20, AI reading pauses until next month while open bets keep running;
+    - research ($2.50) and co-pilot ($20) spend are unaffected (Q-2106).
+- JRN-624
+  - steps: drive caller X spend to $16, then $20, while the scout spends its own X budget
+  - expected: one message "🎯 X reading at 80% of $20". X calls stop at $20, and the scout's $5 budget is untouched.
+- JRN-625
+  - steps: run with budget for only half of the queued posts
+  - expected: ranked callers' live posts are read first, then unranked callers' live posts, then candidate samples, then backfill (REQ-2175).
+- JRN-626
+  - steps: let the arena run for a simulated week
+  - expected:
+    - posts are captured within ≤ 8 h on YouTube / X and ≤ 2 h on Telegram / Polymarket (Q-2107);
+    - YouTube units stay ≤ 9,000 a day across the scout and the arena;
+    - Telegram reads are ≤ 1 per 3 s;
+    - 0 extra Telegram messages (Q-2108).
+- JRN-627
+  - steps: inspect storage and code
+  - expected: calls, books, scorecards and the ledger are stored only encrypted. There are 0 order-placing calls (Q-2110). The Proving Ground selection hash, books, alerts, quiet mode, the Idea Lab and the Paper Scout are unchanged.
+- JRN-628
+  - steps: skip the arena's scheduled hourly run on GitHub
+  - expected: the bot's overdue-run backstop dispatches it, and no call is double-captured.
+- superseded: [JRN-306, JRN-307, JRN-308]

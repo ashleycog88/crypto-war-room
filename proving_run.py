@@ -133,6 +133,7 @@ class Run:
     # ---------------------------------------------------------------- the hour
     def tick(self):
         st = self.st
+        st["ticks"] = (st.get("ticks") or [])[-71:] + [self.ms]  # the real tick interval, shown on /proving
         ent, exits = self.entries()
         for c, coin, side, since in ent:
             try:
@@ -204,6 +205,9 @@ class Run:
         st = self.st
         coins = {t["coin"] for b in st["books"].values() for t in b["open"]}
         last = st.get("step_t", self.ms - H1)
+        late = (self.ms - last) / H1
+        if late > 1.5:  # a dropped / throttled cron: every 1h bar since the last tick is replayed in order (R.step)
+            CP.journal(st, "late tick", self.now, hours=round(late, 1), text=f"late tick: {late:.0f} h")
         for coin in coins:
             try:
                 b1, cur = self.bars(coin, "1h")
@@ -246,11 +250,13 @@ class Run:
         if CP.blocked(st, self.now):
             st["books"]["A"]["notes"].append(f"{time.strftime('%Y-%m-%d %H:%M', time.gmtime(self.now))}: paused (co-pilot cap)")
             return
-        imgs, sheets = [], {}
+        imgs, sheets, prices = [], {}, {}
         for coin, tfs in [("BTC", ("1D", "4h")), ("ETH", ("4h",))] + [(c, ("4h",)) for c in sorted({t["coin"] for t in ai_open} - {"BTC", "ETH"})]:
             sc = W.screen(coin, self.get, self.post, self.now, wt=self.wt, key=self.key)
             imgs += [(f"{coin} {tf}", sc["images"][tf]) for tf in tfs if tf in sc["images"]]
             sheets[coin] = sc["sheet"]
+            if not isinstance(sc["bars"].get("4h"), str) and len(sc["bars"]["4h"]):
+                prices[coin] = float(sc["bars"]["4h"][-1, 4])  # the price at brief time, shown next to its levels
         sheets["open_ai_trades"] = [{k: t[k] for k in ("id", "coin", "side", "entry", "stop", "disaster")} for t in ai_open]
         sheets["book_a_universe"] = ["BTC", "ETH", "SOL"] + (self.top or [])[:TOP10]
         raw = self.ai(st, CP.BRIEF, sheets, imgs, self.now)
@@ -260,7 +266,7 @@ class Run:
         CP.journal(st, "brief", self.now, raw=raw, valid=br is not None)
         if br is None:
             return  # REQ-2036: no change for open trades, no Book A entry
-        st["brief"] = {"t": self.ms, **{k: br[k] for k in ("regime", "levels", "mood", "ideas")}}
+        st["brief"] = {"t": self.ms, "prices": prices, **{k: br[k] for k in ("regime", "direction", "levels", "mood", "ideas")}}
         by_id = {t["id"]: (b, t) for b in st["books"].values() for t in b["open"]}
         for rv in br["reviews"]:
             b, t = by_id[rv["id"]]
@@ -335,7 +341,8 @@ def status(st):
     """What the bot reads (cached for /proving, /brief and the recap)."""
     return {"t": st.get("step_t"), "t0": st.get("t0"), "rows": st.get("rows", []), "brief": st.get("brief"),
             "spend": st.get("copilot_usd"), "cap": CP.CAP, "outbox": st.get("outbox", [])[-20:],
-            "tick_min": R.VENUES["uniswap_base"]["tick_min"], "sel_hash": st.get("sel_hash")}
+            "tick_min": R.VENUES["uniswap_base"]["tick_min"], "sel_hash": st.get("sel_hash"),
+            "ticks": (st.get("ticks") or [])[-72:]}
 
 
 def main():

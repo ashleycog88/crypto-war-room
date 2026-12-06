@@ -239,14 +239,24 @@ def step(book, coin, b1h, b4h_closed, nxt_open, now_ms, fund_fn=None):
     """One coin's new bars (strictly after each trade's fill). Disaster stop: a native exchange stop fills on any 1h
     touch at the disaster price (or a worse gap open); with no native stop (DEX) the bot checks it once per tick
     (each 1h close) and fills at that tick's price — the gap slippage. Smart stop: a 4h close beyond it fills at the
-    next 1h open. Fees + slippage + gas are charged by close_trade."""
+    next 1h open. Fees + slippage + gas are charged by close_trade. Bars are replayed in time order, so a late tick
+    (several hours of bars at once) exits at the bar where the stop was really hit, never at the latest price."""
     out = []
+    b1h = sorted(b1h, key=lambda b: b[0])
+    closes = {int(b[0]) + H4: b for b in b4h_closed}
     for t in [x for x in book["open"] if x["coin"] == coin]:
         sg = 1 if t["side"] == "LONG" else -1
         hit = None
+
+        def close_beyond(ct):  # the 4h bar closing at ct (after the fill) closed beyond the smart stop
+            b = closes.get(ct)
+            return b is not None and ct > t["t_in"] and sg * (b[4] - t["stop"]) < 0
         for b in b1h:
             if b[0] < t["t_in"]:
                 continue
+            if close_beyond(int(b[0])):  # a 4h close beyond the stop: out at the open of the next 1h bar
+                hit = (float(b[1]), int(b[0]), "smart stop (4h close)")
+                break
             if not t.get("native_stop", True):
                 if sg * (b[4] - t["disaster"]) <= 0:
                     hit = (float(b[4]), int(b[0]) + H1, "disaster stop (bot-executed, 60-min tick)")
@@ -255,13 +265,8 @@ def step(book, coin, b1h, b4h_closed, nxt_open, now_ms, fund_fn=None):
                 p = min(b[1], t["disaster"]) if t["side"] == "LONG" else max(b[1], t["disaster"])  # gap → worse open
                 hit = (p, int(b[0]) + H1, "disaster stop")
                 break
-        if hit is None:
-            for b in b4h_closed:
-                if b[0] + H4 <= t["t_in"]:
-                    continue
-                if sg * (b[4] - t["stop"]) < 0 and nxt_open is not None and nxt_open[0] >= b[0] + H4:
-                    hit = (nxt_open[1], int(nxt_open[0]), "smart stop (4h close)")
-                    break
+        if hit is None and nxt_open is not None and close_beyond(int(nxt_open[0])):
+            hit = (float(nxt_open[1]), int(nxt_open[0]), "smart stop (4h close)")
         if fund_fn and t.get("kind", t["venue"]) == "perp":
             f = fund_fn(t, now_ms if hit is None else hit[1])
             if f is None:
@@ -313,8 +318,10 @@ def score(book, btc=None):
     """Scoreboard row: trades, win rate, net % after fees, max DD, BTC buy-and-hold over the same weeks."""
     cl = book["closed"]
     eq = book["curve"][-1][1] if book["curve"] else book["start"]
+    carry = [f"{c} carry" for c in (book.get("carry") or {})]
     row = {"book": book["name"], "kind": book["kind"], "cand": book["cand"], "trades": len(cl),
-           "open": len(book["open"]), "win": (sum(1 for t in cl if t["pnl"] > 0) / len(cl) * 100) if cl else None,
+           "open": len(book["open"]) + len(carry), "open_desc": [f"{t['coin']} {t['side'].lower()}" for t in book["open"]] + carry,
+           "win": (sum(1 for t in cl if t["pnl"] > 0) / len(cl) * 100) if cl else None,
            "net": (eq / book["start"] - 1) * 100, "dd": max_dd(book["curve"]), "paused": book["paused"],
            "weeks": (book["curve"][-1][0] - book["t0"]) / (7 * 86_400_000) if book["curve"] else 0.0}
     if btc:

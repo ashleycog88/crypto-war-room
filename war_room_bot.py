@@ -62,6 +62,7 @@ CMD_WAIT_S = 2  # long main-thread waits (fetches, derivatives) are cut into sli
 SCOUT_WORKFLOW, SCOUT_OVERDUE_S, SCOUT_CHECK_S = "scout.yml", 26 * 3600, 3600  # missed-daily-run backstop
 LIVE_RUN_STATES = ("in_progress", "queued", "pending", "waiting", "requested")
 IDEALAB_WORKFLOW, IDEALAB_STALE_S, IDEALAB_GAP_S, IDEALAB_CHECK_S = "idealab.yml", 7 * 3600, 6 * 3600, 1800  # cron backstop
+PROVING_WORKFLOW, PROVING_OVERDUE_S, PROVING_GAP_S, PROVING_CHECK_S = "proving.yml", 70 * 60, 50 * 60, 600  # 13g backstop
 IDEALAB_STATUS_S = 3600  # /lab + recap status: fetched soon after each start, then hourly (not the 4 h paper-watch timer)
 BG_JOIN_S = 0.5  # background network calls: wait this long, then carry on (the result is picked up later)
 CLOSED_CAP = 1000
@@ -1940,6 +1941,37 @@ def idealab_backstop(c, now, last_dispatch=0):
         return False, f"check failed ({type(e).__name__})", health
 
 
+def proving_backstop(c, now, last_dispatch=0):
+    """Phase 13g: GitHub throttles the hourly '7 * * * *' cron (runs 5–6 h apart). When the newest Proving Ground run
+    started > 70 min ago and none is queued or running, start ONE run — at most one per 50 min from the bot (its own
+    record) and never while one is live (the workflow's run list, so the watchdog can use it statelessly; the
+    workflow's concurrency group keeps two runs from ever overlapping). Strict: any failed check → no dispatch.
+    -> (started, text)"""
+    try:
+        if now - last_dispatch < PROVING_GAP_S:
+            return False, "dispatched < 50 min ago"
+        base = f"{c.gh_api}/repos/{c.gh_repo}/actions/workflows/{PROVING_WORKFLOW}"
+        for st in LIVE_RUN_STATES:
+            r = _gh_request("GET", f"{base}/runs", c.gh_token, params={"status": st, "per_page": 1})
+            if r.status_code != 200:
+                return False, f"check failed (HTTP {r.status_code})"
+            if (r.json() or {}).get("total_count", 0) > 0:
+                return False, f"a Proving Ground run is {st}"
+        r = _gh_request("GET", f"{base}/runs", c.gh_token, params={"per_page": 1})
+        if r.status_code != 200:
+            return False, f"check failed (HTTP {r.status_code})"
+        runs = (r.json() or {}).get("workflow_runs") or []
+        newest = max((_gh_time(x.get("run_started_at") or x.get("created_at")) for x in runs), default=0.0)
+        if now - newest < PROVING_OVERDUE_S:
+            return False, "not overdue"
+        r = _gh_request("POST", f"{base}/dispatches", c.gh_token, json_body={"ref": c.gh_ref or "main"})
+        if r.status_code in (200, 201, 204):
+            return True, f"started a missed run (last one {int((now - newest) // 60)} min ago)"
+        return False, f"dispatch failed (HTTP {r.status_code})"
+    except Exception as e:
+        return False, f"check failed ({type(e).__name__})"
+
+
 def idealab_next_due(now):
     """Next cron slot ('23 */6 * * *', UTC)."""
     d = datetime.fromtimestamp(now, timezone.utc).replace(minute=23, second=0, microsecond=0)
@@ -2880,6 +2912,29 @@ class Bot:
                                           name="idealab-backstop", daemon=True)
         self.il_thread.start()
 
+    def maybe_proving_backstop(self, now):
+        """Every 10 min, in the background: start a missed Proving Ground run (see proving_backstop). A failed check or
+        dispatch records nothing, so the next check tries again."""
+        c = self.cfg
+        if c.dry_run or not (c.gh_token and c.gh_repo and c.idealab_url) or env_str("PROVING_BACKSTOP", "1") != "1":
+            return
+        if getattr(self, "pg_thread", None) is not None:
+            if self.pg_thread.is_alive():
+                return
+            self.pg_thread = None
+            started, text = self.pg_box.pop("res", (False, "no answer"))
+            log(f"Proving Ground backstop: {text}")
+            if started:
+                self.state["proving_backstop"] = {"t": int(now)}
+        if now - getattr(self, "pg_t", 0.0) < PROVING_CHECK_S:
+            return
+        self.pg_t = now
+        rec = (self.state.get("proving_backstop") or {}).get("t", 0)
+        box = self.pg_box = {}
+        self.pg_thread = threading.Thread(target=lambda: box.update(res=proving_backstop(c, now, rec)),
+                                          name="proving-backstop", daemon=True)
+        self.pg_thread.start()
+
     def maybe_idealab_status(self, now):
         """The Idea Lab status behind /lab and the recap's 🧪 + 📚 blocks. The last good copy is kept in the encrypted
         bot state, so a restarted bot answers at once; a background thread re-fetches it on the first tick after each
@@ -3093,6 +3148,7 @@ class Bot:
         self._safe("calendar", self.maybe_calendar, now)
         self._safe("scout backstop", self.maybe_scout_backstop, now)
         self._safe("idea lab backstop", self.maybe_idealab_backstop, now)
+        self._safe("proving backstop", self.maybe_proving_backstop, now)
         self._safe("dossiers", self.maybe_dossiers, time.time())
         self._safe("all-coin watch", self.maybe_allcoin, now)
         scan = list(dict.fromkeys(self.coins + [t["symbol"] for t in self.state["active_trades"]]))
@@ -3243,6 +3299,8 @@ def run_watchdog(cfg):
     log(f"Watchdog revive: {revive}")
     if cfg.gh_token and cfg.gh_repo and cfg.idealab_url and env_str("IDEALAB_BACKSTOP", "1") == "1":
         log(f"Watchdog Idea Lab backstop: {idealab_backstop(cfg, now)[1]}")  # stateless: ≤ 1 run per 6 h via the run list
+    if cfg.gh_token and cfg.gh_repo and cfg.idealab_url and env_str("PROVING_BACKSTOP", "1") == "1":
+        log(f"Watchdog Proving Ground backstop: {proving_backstop(cfg, now)[1]}")  # stateless: the run list
     msg = watchdog_message(state, now)
     if msg is not None and not alert_slot(now):
         log("Watchdog: bot looks down; the BOT DOWN alert waits for the 2-hourly slot (no alert spam every 30 min)")
