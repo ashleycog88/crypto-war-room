@@ -141,7 +141,7 @@ def test_jrn602_hunt_skips_403_429_and_robots_and_still_fills(monkeypatch):
     def deny(http, key, q, after, n=25):
         raise S.Skip("YouTube search: HTTP 403 (blocked)")
 
-    def limited(http, token, q, n, since_id=None):
+    def limited(http, token, q, n, since_id=None, **kw):
         raise S.Skip("X search: rate-limited (HTTP 429)")
 
     def kol(http, name, url):
@@ -188,6 +188,9 @@ def test_hunt_is_once_per_utc_day_and_inside_its_daily_caps():
     assert a.hunt_day()["done"]
     a.now += 86400
     assert not a.hunt_day().get("done")  # a new UTC day: one more hunt
+    for i in range(50):  # all 50 slots full: the plain daily caps
+        C.activate(a.st, C.caller(f"x-f{i}", f"F{i}", "x", {"x": f"f{i}"}, NOW), NOW)
+    assert not a.filling() and a.hunt_caps() == (0.20, 0.15)
     a.hunting = True
     a.hunt_day()["ai_usd"] = C.HUNT_AI - 0.001
     assert not a.ai_ok(0.01, "sample")
@@ -301,7 +304,8 @@ def test_jrn610_no_stop_gets_our_smart_stop_and_says_so():
     b4 = bars(MS - 60 * H4, 60, 1300.0, 1.5, H4)
     t, why = B.open_bet(R.new_book("c1", "L", "c1", MS), c, 1392.0, MS, b4)
     assert t["stop_src"] == "ours" and t["stop"] < 1392 and why == "ok"
-    assert "stop: ours (caller gave none)" in T.call_row(c)["text"]
+    assert f"stop {T._p(t['stop'])} (ours)" in T.call_row(c, t, "live")["text"]
+    assert "(ours)" not in T.call_row(c)["text"]  # the 'ours' label only on a bet
 
 
 def test_jrn611_target_stop_disaster_between_ticks_and_expiry():
@@ -489,9 +493,10 @@ def test_jrn621_commands_are_cached_and_make_no_network_call(monkeypatch):
                                       {"t": NOW, "text": "/calls"}]
     out = [o["text"] for o in commands.take(bot, NOW, NOW - 60, fmt, [])]
     assert out[0].startswith("🎯 Credible Crypto (YouTube) — active") and "youtube.com/@CredibleCrypto" in out[0]
-    assert "BTC long · stop 41,000 · target 52,000 · open" in out[0]
+    assert "06 Dec 2026 Credible Crypto: BTC long · stop 41,000 · target 52,000" in out[0]
+    assert "1 calls: 0 bets · 0 not scorable · 1 skipped" in out[0]
     assert out[1] == "No caller called nobody. Try /callers."
-    assert out[2].startswith("🎯 Last 10 captured calls:") and "Credible Crypto: BTC long" in out[2]
+    assert out[2].startswith("🎯 Last 10 bets (newest publish first):") and out[2].endswith("+ 0 not scorable · 1 skipped (no bet)")
     assert "/callers" in commands.HELP[6] or any("/callers" in h for h in commands.HELP)
 
 
@@ -646,7 +651,7 @@ def test_end_to_end_hourly_runs_with_every_source_faked(monkeypatch):
     monkeypatch.setattr(S, "yt_search", lambda http, key, q, after, n=25: [{"channel": "UCnew", "name": "New TA", "video": "v", "t": MS, "title": "BTC target"}])
     xp = [{"id": "900", "t": MS - 2 * H1, "text": "$ETH long 1,390, TP 1,520, SL 1,330", "user": "CredibleCrypto", "name": "CC",
            "followers": 5, "bio": "", "edits": ["900"]}]
-    monkeypatch.setattr(S, "x_search", lambda http, token, q, n, since_id=None: list(xp))
+    monkeypatch.setattr(S, "x_search", lambda http, token, q, n, since_id=None, **kw: list(xp))
     monkeypatch.setattr(S, "kol_hints", lambda http, name, url: (["pal"], []))
     monkeypatch.setattr(S, "x_timeline", lambda http, token, u, start, n: [dict(p, id="899", t=MS - 9 * DAY) for p in xp])
     monkeypatch.setattr(S, "x_lookup", lambda http, token, ids: {i: None for i in ids})
@@ -686,3 +691,164 @@ def test_end_to_end_hourly_runs_with_every_source_faked(monkeypatch):
     s = T.status(st, cards, NOW)
     json.dumps(s, default=float)
     assert T.board(s)[0].startswith("🎯 Caller Arena") and st["ai"]["usd"] <= C.AI_CAP and st["x"]["usd"] <= C.X_CAP
+
+
+# ---------------------------------------------------------------- live follow-up: JRN-629..632
+def test_jrn629_fill_mode_samples_every_run_kol_first_x_window_and_two_telegram_pages(monkeypatch):
+    queries, pages = [], []
+
+    def xs(http, token, q, n, since_id=None, start_ms=None, full=False):
+        queries.append((q, full, start_ms))
+        if full:
+            raise S.Skip("X full-archive search: HTTP 403 (blocked)")
+        return [{"id": f"{len(queries)}{i}", "t": MS - i * DAY, "text": "$ETH long 1390 TP 1520 SL 1330", "user": "hinted",
+                 "followers": 10} for i in range(3)]
+    monkeypatch.setattr(S, "x_search", xs)
+
+    class TG:
+        def page(self, name, before=None):
+            pages.append(before)
+            base = 200 if before is None else 180
+            return {"name": name, "title": name, "subs": 5, "about": "",
+                    "posts": [{"id": base + i, "t": MS - (base + i) * H1, "text": f"BUY SOL TP 130 SL 112 #{base + i}"} for i in range(20)]}
+    reply = lambda n: json.dumps({"calls": [{"post": i, "coin": "SOL", "direction": "long", "targets": [130], "stop": 112,
+                                             "primary": True} for i in range(n)], "updates": []})
+    a = arena(ai=lambda parts, mt: (reply(3), FLASH, {"promptTokenCount": 4000}), tg=TG())
+    C.add_candidate(a.st, "x", "plainhit", "Plain", NOW, "X search", audience=10 ** 6)
+    C.add_candidate(a.st, "x", "hinted", "Hinted", NOW, "CoinVerdict (hint only)", audience=5)
+    C.add_candidate(a.st, "tg", "chan", "Chan", NOW, "Telegram preview")
+    monkeypatch.setattr(CH, "SAMPLES_PER_RUN", {"yt": 0, "x": 1, "tg": 1, "pm": 0})
+    a.hunt_day().update(done=True)  # discovery already ran today: this is a later hourly run
+    assert a.filling() and a.hunt_caps() == (1.00, 0.60)
+    a.hunting = True
+    CH.sample_round(a)
+    k = a.st["candidates"]
+    assert "x-hinted" in a.st["callers"] and k["x-plainhit"]["status"] == "new"  # the KOL name first
+    assert queries[0][1] and not queries[1][1] and a.st["x_full"] is False  # 90 d refused → 7 d, remembered
+    assert "(long OR short OR target OR TP OR SL OR stop OR entry" in queries[1][0] and a.st["callers"]["x-hinted"]["how"].endswith("(hint only)")
+    assert pages == [None, 200] and len(a.st["callers"]) == 2  # Telegram: 2 preview pages; both filled a slot
+    CH.sample_round(a)  # the next hourly run samples the next one; no full-archive retry
+    assert "x-plainhit" in a.st["callers"] and [q[1] for q in queries[2:]] == [False]
+    s = T.status(a.st, a.cards(None), NOW)
+    board = "\n".join(T.board({**s, "waiting": [{"name": "N", "src": "x", "concrete": 2, "window": 7}]}))
+    assert "N (X, 2 concrete in 7 d)" in board  # the window really read (REQ-2116)
+    a.hunt_day()["x_usd"] = 0.999
+    assert not a.x_take(1)  # fill mode's $1.00 a day of X
+    for i in range(48):
+        C.activate(a.st, C.caller(f"pm-f{i}", f"F{i}", "pm", {"pm": f"f{i}"}, NOW), NOW)
+    assert not a.filling()  # all 50 slots full: fill mode ends
+
+
+def test_x_sample_uses_the_90_day_archive_when_allowed(monkeypatch):
+    got = []
+    monkeypatch.setattr(S, "x_search", lambda http, token, q, n, since_id=None, start_ms=None, full=False:
+                        got.append((full, start_ms)) or [])
+    a = arena()
+    posts, w = CH.x_sample(a, "from:a", 20)
+    assert w == 90 and got == [(True, MS - 90 * DAY)] and a.st["x_full"] is True
+
+
+def test_jrn630_resample_after_14_days_at_most_3_times():
+    st = C.new_state(NOW)
+    k = C.add_candidate(st, "tg", "slow", "Slow", NOW, "test")
+    two = [live_call("tg-slow", post=str(i), t_pub=MS - i * DAY) for i in range(2)]
+    C.sampled(k, two, NOW)
+    assert not C.due_sample(k, NOW + 13 * 86400) and C.due_sample(k, NOW + 14 * 86400)
+    for n in (1, 2, 3):
+        C.sampled(k, two, NOW + n * 15 * 86400)
+        assert k["resamples"] == n
+    assert not C.due_sample(k, NOW + 200 * 86400)  # 3 re-samples used
+    k2 = C.add_candidate(st, "tg", "later", "Later", NOW, "test")
+    C.sampled(k2, two, NOW)
+    C.sampled(k2, two + [live_call("tg-later", post="9", t_pub=MS + 14 * DAY)], NOW + 15 * 86400)
+    assert k2["status"] == "waiting" and C.fill_slots(st, NOW + 15 * 86400) == ["tg-later"]
+
+
+def test_jrn632_wrong_side_and_not_crypto_and_the_rejudge_keeps_the_hash(monkeypatch):
+    b1 = bars(MS - 300 * H1, 300, 44000.0, 0.0)
+    monkeypatch.setattr(S, "bars", lambda http, coin, tf, s, n: (b1 if tf == "1h" else b1[::4], "binance"))
+    sh = C.make_call({"coin": "BTC", "direction": "short", "targets": [64000], "stop": None, "primary": True}, "yt-a", "yt", "l", "v0", MS - 100 * H1, MS)
+    nas = C.make_call({"coin": "NAS100", "direction": "short", "targets": [17000], "stop": 19000, "primary": True}, "yt-a", "yt", "l", "v2", MS, MS)
+    assert nas["why"] == "not scorable (not crypto)" and C.make_call({"coin": "XAUUSD", "direction": "long", "targets": [2500], "stop": 2300,
+                                                                     "primary": True}, "c", "x", "l", "1", MS, MS)["why"] == "not scorable (not crypto)"
+    a = arena()
+    old = live_call("yt-a", "BTC", "short", 64000.0, None, MS - 100 * H1, MS - 99 * H1, "v1")  # stored before the check
+    old["record"] = "past"
+    old = C.freeze(old)
+    dji = C.freeze({**live_call("yt-a", "BTC", "short", 40000.0, 46000.0, MS - 90 * H1, MS - 89 * H1, "v3"), "coin": "DJI"})
+    a.st["calls"] += [sh, old, dji]
+    pair = B.books(a.st, "yt-a", MS)
+    t, _ = B.open_bet(pair["past"], {**old, "targets": [40000.0], "stop": 46000.0}, 44000.0, MS - 99 * H1, decided=old["t_pub"])  # a bet made earlier
+    t["call"] = old["id"]
+    old["bet"] = {"state": "past record bet"}
+    h = [c["hash"] for c in a.st["calls"]]
+    a.judge()
+    assert sh["why"] == old["why"] == "not scorable (target on wrong side)" and dji["why"] == "not scorable (not crypto)"
+    assert [c["hash"] for c in a.st["calls"]] == h and C.audit_frozen(a.st["calls"]) == []  # Q-2101
+    assert any(m["mark"].startswith("re-judged ") for m in old["marks"]) and old["bet"]["state"] == "voided (re-judged)"
+    assert not pair["past"]["open"] and pair["past"]["real"] == 0 and pair["past"]["voided"] == [t["id"]]
+    stop_wrong = C.make_call({"coin": "BTC", "direction": "long", "entry": 44000, "targets": [50000], "stop": 45000, "primary": True},
+                             "c", "x", "l", "1", MS, MS)
+    assert stop_wrong["why"] == "not scorable (stop on wrong side)"
+
+
+def test_jrn631_calls_shows_bets_by_publish_date_with_links_and_calls_all(monkeypatch):
+    import commands
+    a = arena()
+    C.activate(a.st, C.caller("yt-tb", "Thomas Boleto", "yt", {"yt": "@tb"}, NOW), NOW)
+    pair = B.books(a.st, "yt-tb", MS)
+    for i, m in enumerate(("08", "09", "10", "11")):
+        c = C.make_call({"coin": "ETH", "direction": "long", "targets": [1600], "stop": None if i == 0 else 1290, "primary": True,
+                         "at": "12:34"}, "yt-tb", "yt", f"https://www.youtube.com/watch?v=vid{i}", f"vid{i}",
+                        int(datetime(2026, int(m), 3, tzinfo=timezone.utc).timestamp() * 1000), MS, "past")
+        a.st["calls"].append(c)
+        bk = R.new_book(f"b{i}", "P", "x", 0)
+        t, _ = B.open_bet(bk, c, 1390.0, c["t_pub"], bars(c["t_pub"] - 60 * H4, 60, 1300, 1.0, H4), decided=c["t_pub"])
+        t["call"] = c["id"]
+        if i == 1:
+            R.close_trade(bk, t, 1600.0, c["t_pub"] + DAY, "target")
+        pair["past"]["open" if t.get("exit_why") is None else "closed"].append(t)
+    a.st["calls"].append(C.make_call({"coin": "NAS100", "direction": "short", "targets": [1], "stop": None, "primary": True},
+                                     "yt-tb", "yt", "https://www.youtube.com/watch?v=n", "n", MS - DAY, MS, "past"))
+    s = T.status(a.st, a.cards(None), NOW)
+    lines = T.calls_lines(s)
+    assert lines[1].startswith("• 03 Nov 2026 Thomas Boleto: ETH long · entry 1,390 · stop 1,290 · target 1,600 · open · past record")
+    assert lines[1].endswith("https://www.youtube.com/watch?v=vid3&t=754s") and "past record · past record" not in "\n".join(lines)
+    assert any("03 Sep 2026" in x and "won +" in x for x in lines) and any("(ours)" in x for x in lines)
+    assert lines[-1] == "+ 1 not scorable" and len("\n".join(lines)) < 4096
+    every = T.calls_lines(s, True)
+    assert any("NAS100 short · stop — · target 1 · not scorable (not crypto)" in x for x in every) and "(ours)" not in every[-2]
+    bot = types.SimpleNamespace(state={"idea_drop": {"cmds": [{"t": NOW, "text": "/calls all"}]}}, callers_status=s)
+    no_net(monkeypatch)
+    out = commands.take(bot, NOW, NOW - 60, lambda t: "", [])[0]["text"]
+    assert "Not scorable / skipped:" in out and "NAS100" in out
+    card = "\n".join(T.caller_lines(s, "Thomas Boleto"))
+    assert "5 calls: 4 bets · 1 not scorable (1 not crypto) · 0 skipped" in card and "watch?v=n&t=" not in card
+    assert "• 03 Nov 2026 Thomas Boleto: ETH long" in card and "https://www.youtube.com/watch?v=vid3&t=754s" in card
+
+
+def test_avg_r_below_minus_one_is_explained_and_the_r_math_holds():
+    bk = R.new_book("c", "P", "c", MS)
+    t, _ = B.open_bet(bk, live_call(coin="ETH", tg=1600.0, stop=1330.0), 1390.0, MS, universe={"ETH": {"pool": "p", "tvl": 9e7, "fee": 0.0005}})
+    B.step(bk, [[MS + H1, 1380, 1385, 1300, 1310, 1]], [], MS + 2 * H1, "ETH")  # the 1h close is 20 below the stop
+    x = bk["closed"][-1]
+    full_r = x["pnl"] / x["risk0"]
+    at_stop = -(x["qty"] * (1390 - 1330) + (1390 + 1330) * x["qty"] * x["cost"]) / x["risk0"]
+    assert at_stop == pytest.approx(-1.0, abs=0.002) and full_r < -1.3  # exactly -1R at the level; beyond it on the close
+    s = {"rows": [{"id": "c", "name": "C", "src": "yt", "status": "active", "ranked": False, "worth": False, "scored": 2, "calls": 2,
+                   "not_scorable": 0, "live": {}, "past": {"scored": 2, "avg_r": -1.27, "losses": 2}, "last3": []}]}
+    assert any("losses past -1R = the stop filled beyond its level" in x for x in T.caller_lines(s, "C"))
+
+
+def test_same_call_twice_in_one_post_is_one_call():
+    a = arena()
+    task = {"kind": "video", "caller": "yt-tb", "src": "yt", "post": "v", "t": MS - DAY, "record": "past", "tier": "backfill",
+            "link": "https://www.youtube.com/watch?v=v"}
+    raw = {"coin": "BTC", "direction": "long", "targets": [52000], "stop": 41000, "primary": True}
+    a.capture(task, {"calls": [dict(raw, quote="BTC to 52k"), dict(raw, quote="again, 52k", at="10:00")], "updates": []})
+    assert len(a.st["calls"]) == 1
+    a.st["calls"].append(C.make_call(dict(raw, quote="stored before the fix"), "yt-tb", "yt", "l", "v", MS - DAY, MS - 3600, "past"))
+    for c in a.st["calls"]:
+        c["judged"] = True
+    a.judge()  # the earlier capture stays; the later copy of the same call is the repeat
+    assert a.st["calls"][0]["why"] == "not scorable (repeat in the same post)" and a.st["calls"][1]["scorable"]

@@ -15,7 +15,7 @@ HELP = ["🤖 Commands (read-only — none of them change anything):",
         "/plan — the short real-money safety checklist",
         "/callers — the 🎯 Caller Arena board: top 10, bottom 5, crowd books, spend (/analysts shows the same)",
         "/caller <name> — one caller's scorecard, link, status and last 3 calls",
-        "/calls — the last 10 captured calls and their paper bets",
+        "/calls — the last 10 paper bets on callers' calls (/calls all adds the not-scorable ones)",
         "/check <coin> — due-diligence dossier: renamed coin? float, unlocks, holders, contract, track record "
         "(≤ 10 a day; ticker, name or contract address; info only)",
         "/lab — the 🧪 Idea Lab: ideas tried, families, best near miss, paper-watch candidates",
@@ -158,6 +158,9 @@ def take(bot, now, started, fmt_time, sent_times):
                 text = dossier_job.request(bot, " ".join(c.get("text", "").split()[1:]), now)
             elif cmd == "/caller":
                 text = "\n".join(caller_cmd(bot, " ".join(c.get("text", "").split()[1:])))
+            elif cmd == "/calls" and "all" in c.get("text", "").lower().split()[1:]:
+                import caller_text as ct  # REQ-2162: '/calls all' adds the not-scorable rows
+                text = "\n".join(html.escape(x, quote=False) for x in ct.calls_lines(getattr(bot, "callers_status", None), True))
             else:
                 text = "\n".join(build(bot, cmd, now, fmt_time))
         except Exception:

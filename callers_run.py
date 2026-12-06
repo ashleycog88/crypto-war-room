@@ -79,6 +79,14 @@ class Arena:
             h.update(day=C.utc_day(self.now), x_usd=0.0, ai_usd=0.0, done=False, log=[])
         return h
 
+    def filling(self):
+        """REQ-2115 fill mode: while any slot is free (fewer than 50 active callers)."""
+        return len(C.active(self.st)) < C.MAX_ACTIVE
+
+    def hunt_caps(self):
+        """(X, AI) a UTC day may spend on the hunt + samples: $0.20 / $0.15, or $1.00 / $0.60 in fill mode."""
+        return (C.FILL_X, C.FILL_AI) if self.filling() else (C.HUNT_X, C.HUNT_AI)
+
     def ai_ok(self, est, tier):
         if not self.keys.get("llm"):
             return False
@@ -91,7 +99,7 @@ class Arena:
             d = time.gmtime(self.now)
             if a["usd"] + est > C.AI_CAP * d.tm_mday / 31:
                 return False
-        return not (self.hunting and self.hunt_day()["ai_usd"] + est > C.HUNT_AI)
+        return not (self.hunting and self.hunt_day()["ai_usd"] + est > self.hunt_caps()[1])
 
     def ask(self, parts, est, tier, max_tokens=3000):
         if not self.ai_ok(est, tier):
@@ -106,7 +114,7 @@ class Arena:
     def x_take(self, n):
         if not self.keys.get("x"):
             return False
-        if self.hunting and self.hunt_day()["x_usd"] + n * C.X_PRICE > C.HUNT_X + 1e-9:
+        if self.hunting and self.hunt_day()["x_usd"] + n * C.X_PRICE > self.hunt_caps()[0] + 1e-9:
             return False
         if not C.x_reserve(self.st, n, self.now):
             return False
@@ -425,6 +433,9 @@ class Arena:
                 call["text_hash"] = C.post_text_hash(p["text"])
             if any(x["id"] == call["id"] for x in st["calls"]):
                 continue  # never double-captured (a backstop run and a scheduled run read the same post)
+            same = (call["caller"], call["post"], call["coin"], call["direction"], tuple(call["targets"]), call["stop"])
+            if any((x["caller"], x["post"], x["coin"], x["direction"], tuple(x["targets"]), x["stop"]) == same for x in st["calls"]):
+                continue  # the same call said twice in one video / post is one call
             st["calls"].append(call)
             if c and call["concrete"]:
                 c["last_call"] = max(c.get("last_call") or 0, call["t_pub"] // 1000)
@@ -437,6 +448,7 @@ class Arena:
     # ---------------------------------------------------------------- bets (Part C)
     def bets(self):
         st = self.st
+        self.judge()
         for call in [c for c in st["calls"] if c["scorable"] and c["record"] == "live" and not c.get("bet")]:
             self.safe(f"bet {call['coin']}", self.open_live, call)
         for u in [u for u in st.get("updates") or [] if not u.get("done")]:
@@ -454,12 +466,63 @@ class Arena:
                 continue
             for name, b in st["books"].items():
                 B.step(b["live"], b1, b4, self.ms, coin)
+        for b in st["books"].values():  # past-record bets still open after a rebuild keep running too
+            for coin in {t["coin"] for t in b["past"]["open"] if t.get("kind") != "pm"}:
+                b1, b4 = self.closed(coin)
+                if b1 is not None:
+                    B.step(b["past"], b1, b4, self.ms, coin)
         self.pm_settle()
         self.pm_past()
         for cid in list(st["callers"]) + list(C.CROWD):
             self.past(cid)
         self.skill()
         self.mark_books()
+
+    def judge(self):
+        """REQ-2142 / 2143 on every scorable call once a price at publication exists — including calls stored before
+        this check (a re-judge). Captured fields and the hash stay as they were (Q-2101); a changed verdict on a
+        stored call is marked 're-judged <date>' and its bet is voided (removed from the book and the scores)."""
+        seen = set()
+        for c in sorted(self.st["calls"], key=lambda c: c["t_cap"]):
+            if c["src"] in ("pm", "crowd"):
+                continue
+            key = (c["caller"], c["post"], c["coin"], c["direction"], tuple(c["targets"]), c["stop"])
+            dup = key in seen
+            seen.add(key)
+            if not c["scorable"] or (c.get("judged") and not dup):
+                continue
+            why = C.NOT_CRYPTO if C.not_crypto(c["coin"], c["coin"]) else ("not scorable (repeat in the same post)" if dup else None)
+            if why is None:
+                b1, _ = self.bars_of(c["coin"])  # the bar open at publication (it may still be forming)
+                if b1 is None or not len(b1):
+                    continue
+                i = int(np.searchsorted(b1[:, 0], c["t_pub"]))
+                if i >= len(b1):
+                    continue
+                if b1[i, 0] - c["t_pub"] <= 2 * H1:
+                    why = C.judge_price(c, float(b1[i, 1]))
+            c["judged"] = True
+            if why:
+                c.update(scorable=False, why=why)
+                if c["t_cap"] < self.ms or c.get("bet"):
+                    C.mark(c, f"re-judged {C.utc_day(self.now)}", self.now)
+                self.void(c)
+
+    def void(self, c):
+        for pair in self.st["books"].values():
+            for rec in ("live", "past"):
+                bk = pair[rec]
+                for t in [t for t in bk["open"] if t.get("call") == c["id"]]:
+                    bk["open"].remove(t)
+                    bk["real"] += t["entry"] * t["qty"] * t["cost"] + t.get("gas", 0.0)  # entry cost refunded
+                    bk.setdefault("voided", []).append(t["id"])
+                for t in [t for t in bk["closed"] if t.get("call") == c["id"]]:
+                    bk["closed"].remove(t)
+                    bk["real"] -= t["pnl"]
+                    bk.setdefault("voided", []).append(t["id"])
+        if c.get("bet"):
+            c["bet"] = {"state": "voided (re-judged)"}
+        c.pop("skill", None)
 
     def open_live(self, call):
         st = self.st
@@ -609,12 +672,16 @@ class Arena:
         btc = S.quote(self.http, "BTC", "long")[0]
         cards = self.cards(btc)
         self.collect(cards)
-        if not self.hunt_day().get("done"):
-            import caller_hunt
+        import caller_hunt
+        if not self.hunt_day().get("done"):  # discovery: once per UTC day
             self.hunting = True
             self.safe("daily hunt", caller_hunt.hunt, self, cards)
             self.hunting = False
             self.hunt_day().update(done=True, t=int(self.now))
+        elif self.filling():  # REQ-2115: samples on every hourly run while a slot is free
+            self.hunting = True
+            self.safe("fill-mode samples", caller_hunt.sample_round, self)
+            self.hunting = False
         self.work()
         self.bets()
         if st.get("x_recheck") != C.utc_day(self.now):

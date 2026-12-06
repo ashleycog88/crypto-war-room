@@ -26,6 +26,15 @@ AI_CAP = _gc.bucket_cap("callers")  # REQ-2170: its own $20 bucket, apart from r
 X_CAP = _gc._num("CALLERS_X_MONTHLY_USD", 20.0)  # REQ-2174: apart from the scout's $5 X budget
 WARN = 0.80
 HUNT_X, HUNT_AI = 0.20, 0.15  # REQ-2113 / 2114
+FILL_X, FILL_AI = 1.00, 0.60  # REQ-2115 fill mode: a day's sampling while any slot is free
+RESAMPLE_D, RESAMPLE_MAX = 14, 3  # REQ-2117
+# REQ-2143: index, stock, commodity and FX tickers callers also post (coin_of strips a USD/USDT suffix first)
+NON_CRYPTO = {"NAS100", "NAS", "NDX", "NQ", "US100", "USTEC", "US30", "DJI", "DJIA", "DOW", "YM", "SPX", "SPX500", "SP500",
+              "US500", "ES", "SPY", "QQQ", "IWM", "RUT", "VIX", "DXY", "GOLD", "XAU", "SILVER", "XAG", "OIL", "WTI", "BRENT",
+              "USOIL", "UKOIL", "CL", "NATGAS", "NG", "COPPER", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD", "EURUSD",
+              "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "EURJPY", "GBPJPY", "DAX", "GER40", "DE40", "FTSE",
+              "UK100", "NIKKEI", "JP225", "N225", "HSI", "TSLA", "AAPL", "NVDA", "MSFT", "AMZN", "META", "GOOG", "GOOGL",
+              "COIN", "MSTR", "TNX", "US10Y", "BONDS"}
 X_PRICE = 0.005  # US$ per post returned (same post, same UTC day: billed once)
 TIER = {"ranked": 0, "unranked": 1, "sample": 2, "backfill": 3}  # REQ-2175 reading order
 CROWD = ("crowd-follow", "crowd-fade")
@@ -122,7 +131,7 @@ def qualified(k):
 
 def rank_key(k, now):
     """REQ-2106: concrete calls per month, then recency, then audience. Leaderboard records are hints, never scored."""
-    per_month = (k.get("concrete") or 0) / (SAMPLE_D / 30)
+    per_month = (k.get("concrete") or 0) / (max(1, k.get("window_d") or SAMPLE_D) / 30)
     age_d = (now - (k.get("last_call") or 0)) / 86400
     return (-per_month, age_d, -(k.get("audience") or 0))
 
@@ -163,12 +172,29 @@ def skip(st, what, why, now):
                                                          if why != "not public" else "skipped: not public"}]
 
 
-def sampled(k, calls, now):
-    """REQ-2105: the cheap sample's concrete calls in the last 90 days decide whether the candidate can take a slot."""
+def sampled(k, calls, now, window_d=SAMPLE_D):
+    """REQ-2105: the cheap sample's concrete calls in the last 90 days decide whether the candidate can take a slot.
+    The window really read is kept (REQ-2116: an X sample may only reach 7 days back)."""
     recent = [c for c in calls if c.get("concrete") and now * 1000 - c["t_pub"] <= SAMPLE_D * DAY]
+    w = int(min(SAMPLE_D, window_d))
+    if k.get("sampled"):
+        k["resamples"] = (k.get("resamples") or 0) + 1
     k.update(concrete=len(recent), last_call=max((c["t_pub"] / 1000 for c in recent), default=None), sampled=int(now),
-             status="waiting" if len(recent) >= MIN_CONCRETE else f"not activated: {len(recent)} concrete calls in 90 days (needs ≥ 3)")
+             window_d=w, status="waiting" if len(recent) >= MIN_CONCRETE else
+             f"not activated: {len(recent)} concrete calls in {w} days (needs ≥ 3)")
     return k
+
+
+def due_sample(k, now):
+    """New candidates, and REQ-2117: a 'not activated' one again after 14 days with fresh posts, at most 3 times."""
+    if k["status"] == "new":
+        return True
+    return (str(k["status"]).startswith("not activated") and (k.get("resamples") or 0) < RESAMPLE_MAX
+            and now - (k.get("sampled") or now) >= RESAMPLE_D * 86400)
+
+
+def is_hint(k):
+    return "(hint only)" in str(k.get("from") or "")
 
 
 def retire(st, cid, why, now):
@@ -241,14 +267,16 @@ def make_call(raw, cid, src, link, post_id, t_pub, t_cap, record="live"):
     why = None
     if d not in ("long", "short") or not re.fullmatch(r"[A-Z0-9]{2,12}", coin or ""):
         why = "not scorable (no clear coin / direction)"
+    elif not_crypto(raw.get("coin") or raw.get("asset"), coin):
+        why = NOT_CRYPTO
     elif not raw.get("primary"):
         why = "not scorable (alternate or vague scenario)"
     elif not tg and stop is None:
         why = "not scorable (no target and no stop)"
     elif tg and stop is not None and sg * (tg[0] - stop) <= 0:
         why = "not scorable (target and stop on the same side)"
-    elif ref and ((tg and sg * (tg[0] - ref) <= 0) or (stop is not None and sg * (ref - stop) <= 0)):
-        why = "not scorable (levels don't fit the entry)"
+    elif ref:
+        why = judge_price({"direction": d, "targets": tg, "stop": stop}, ref)
     c = {"caller": cid, "src": src, "link": link, "post": str(post_id), "t_pub": int(t_pub), "t_cap": int(t_cap),
          "coin": coin, "direction": d, "entry": entry, "targets": tg, "stop": stop,
          "deadline": deadline_ms(raw.get("deadline"), t_pub), "quote": str(raw.get("quote") or "")[:200],
@@ -256,6 +284,24 @@ def make_call(raw, cid, src, link, post_id, t_pub, t_cap, record="live"):
          "scorable": why is None, "why": why}
     c["concrete"] = bool(c["coin"] and d in ("long", "short") and (tg or stop is not None) and raw.get("primary"))
     return freeze(c)
+
+
+NOT_CRYPTO = "not scorable (not crypto)"
+
+
+def not_crypto(raw, coin):
+    r = re.sub(r"[^A-Z0-9]", "", str(raw or "").upper())
+    return coin in NON_CRYPTO or r in NON_CRYPTO
+
+
+def judge_price(c, p):
+    """REQ-2142: levels on the wrong side of the price at publish time. -> reason or None."""
+    sg = 1 if c["direction"] == "long" else -1
+    if c.get("targets") and sg * (c["targets"][0] - p) <= 0:
+        return "not scorable (target on wrong side)"
+    if c.get("stop") is not None and sg * (p - c["stop"]) <= 0:
+        return "not scorable (stop on wrong side)"
+    return None
 
 
 FROZEN = ("caller", "src", "link", "post", "t_pub", "t_cap", "coin", "direction", "entry", "targets", "stop", "deadline",

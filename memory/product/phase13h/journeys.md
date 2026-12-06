@@ -128,4 +128,23 @@
 - JRN-628
   - steps: skip the arena's scheduled hourly run on GitHub
   - expected: the bot's overdue-run backstop dispatches it, and no call is double-captured.
+- JRN-629
+  - steps: run hourly with X 0/14 and Telegram 1/10 free slots and 79 candidates
+  - expected:
+    - fill mode samples candidates on every hourly run, within $1.00/day X and $0.60/day AI and inside the monthly caps;
+    - KOL-board names are sampled first;
+    - X samples use the call-keyword query and show the window used (7 d or 90 d);
+    - Telegram samples read 2 pages;
+    - fill mode ends once all slots are full.
+- JRN-630
+  - steps: a candidate is "not activated: 2 concrete", and 14 days pass
+  - expected: it is re-sampled with fresh posts, at most 3 times, and is activated if it now has ≥ 3 concrete calls.
+- JRN-631
+  - steps: send /calls and "/calls all" after a backfill of videos from August to November
+  - expected:
+    - /calls lists the last 10 bets with publish dates (not the capture time), entry, stop, target, state and a source link, then "+ N not scorable";
+    - "/calls all" adds the not-scorable rows, without stop labels.
+- JRN-632
+  - steps: extract a BTC short with target 64,000 published when BTC was 44,000, and an NAS100 short
+  - expected: "not scorable (target on wrong side)" and "not scorable (not crypto)", with no bets.
 - superseded: [JRN-306, JRN-307, JRN-308]
