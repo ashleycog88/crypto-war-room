@@ -17,7 +17,8 @@ V9 = {"active_trades": [], "closed_trades": [], "last_alert_time": {}, "booted":
 
 def test_jrn27_v9_upgrade(tmp_path):
     p = tmp_path / "state.json"
-    shutil.copy(os.path.join(ROOT, "state.json"), p)
+    # the v9 state.json first committed to the repo (0c29a24); the live state is no longer kept in plain text
+    p.write_text(json.dumps({"active_trades": [], "closed_trades": [], "last_alert_time": {}}, indent=2))
     st = wr.load_state(str(p))
     assert st["version"] == 10 and st["booted"] and st["v10_live_sent"] is False
     old = dict(V9, last_alert_time={"BTC/USDT": 1700000000},

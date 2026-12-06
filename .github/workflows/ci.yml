@@ -1,0 +1,53 @@
+name: Tests (CI)
+
+# Runs the offline test suite on every pull request, every push to main and on demand ("Run workflow"), so each
+# change shows a green check or a red cross. No secrets, read-only, and the tests run with the internet switched
+# off (only the runner's own loopback address works), so a test that needs the network fails here.
+on:
+  pull_request:
+    branches-ignore: [data]  # never for the bot's data branch
+    paths-ignore: ['**.enc']  # skipped only when nothing but encrypted data changed (the bot's state saves)
+  push:
+    branches: [main]
+    paths-ignore: ['**.enc']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-tests-${{ github.ref }}
+  cancel-in-progress: true  # a newer push to the same pull request or branch replaces the older run
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements.txt
+            requirements-lab.txt
+            requirements-test.txt
+            proving_files/pillow_x86_64.req.txt
+      - name: Install dependencies (+ lab libraries, test tools and the hash-locked Pillow for the War Room charts)
+        timeout-minutes: 10
+        run: |
+          pip install -r requirements.txt -r requirements-lab.txt -r requirements-test.txt
+          pip install --no-deps --require-hashes -r proving_files/pillow_x86_64.req.txt
+      - name: Run the tests with the internet switched off
+        timeout-minutes: 20
+        # A fresh network namespace has only loopback. pytest runs in it as the normal runner user (not root) with a
+        # clean environment (no GitHub variables); sudo drops HOME, PATH and LD_LIBRARY_PATH, so they are passed back.
+        run: |
+          sudo unshare --net -- sh -ec '
+            ip link set lo up
+            exec setpriv --reuid="$1" --regid="$2" --init-groups --reset-env \
+              env HOME="$3" PATH="$4" LD_LIBRARY_PATH="$5" LANG=C.UTF-8 python -m pytest tests -q
+          ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${LD_LIBRARY_PATH:-}"
