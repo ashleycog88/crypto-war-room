@@ -11,7 +11,8 @@ import caller_sources as S
 from callers_run import TG_SEEDS, X_HUNT, YT_QUERIES
 
 DAY = 86_400_000
-SAMPLES_PER_DAY = {"yt": 2, "x": 2, "tg": 4, "pm": 10}
+SAMPLES_PER_RUN = {"yt": 2, "x": 3, "tg": 4, "pm": 10}  # per run: the day's hunt caps are the real limit
+X_CALL_WORDS = "(long OR short OR target OR TP OR SL OR stop OR entry OR $BTC OR $ETH OR $SOL)"  # REQ-2116
 LINK = re.compile(r"(?:https?://)?(?:www\.)?(t\.me|x\.com|twitter\.com|youtube\.com)/(@?[A-Za-z0-9_.+-]{3,40})")
 
 
@@ -21,14 +22,31 @@ def hunt(a, cards):
     for what, fn in (("YouTube search", yt_search), ("X search", x_search), ("bio links", bio_links),
                      ("KOL leaderboards", kol), ("Polymarket leaderboard", pm_board), ("Telegram previews", tg_seeds)):
         a.safe(what, fn, a)
-    for src in ("pm", "tg", "x", "yt"):  # free samples first, then the cheap AI ones
-        new = sorted([k for k in st["candidates"].values() if k["src"] == src and k["status"] == "new"],
-                     key=lambda k: -(k.get("audience") or 0))
-        for k in new[:SAMPLES_PER_DAY[src]]:
-            a.safe(f"sample {k['name']}", sample, a, k)
-    added = C.fill_slots(st, now)
+    added = sample_round(a)
     h["log"] = [f"added {x}" for x in added]
     return added
+
+
+def sample_round(a):
+    """One round of samples (the daily hunt, and every hourly run in fill mode): KOL-board names first (REQ-2118),
+    then the rest by audience; new candidates and 14-day re-samples (REQ-2117). Then free slots are filled."""
+    st, now = a.st, a.now
+    for src in ("pm", "tg", "x", "yt"):  # free samples first, then the cheap AI ones
+        due = sorted([k for k in st["candidates"].values() if k["src"] == src and C.due_sample(k, now)],
+                     key=lambda k: (not C.is_hint(k), k["status"] != "new", -(k.get("audience") or 0)))
+        for k in due[:SAMPLES_PER_RUN[src]]:
+            if k["status"] != "new":
+                k.pop("seen_posts", None)  # fresh posts only
+            try:
+                sample(a, k)
+            except S.Skip as e:  # a dead name (no such channel / user / preview) is not tried again; limits are
+                why = str(e)
+                C.skip(st, f"sample {k['name']}", why, now)
+                if not re.search(r"rate-limited|units reached|budget", why):
+                    k["status"] = f"skipped: {why}"
+            except Exception as e:
+                C.skip(st, f"sample {k['name']}", type(e).__name__, now)
+    return C.fill_slots(st, now)
 
 
 def links_in(text):
@@ -123,31 +141,35 @@ def sample(a, k):
         return C.sampled(k, calls, now)
     if src == "tg":
         pg = a.tg.page(k["feeds"]["tg"])
+        older = [p["id"] for p in pg["posts"]]
+        if older:  # REQ-2119: 2 preview pages (≈ 30 posts)
+            pg = {**pg, "posts": a.tg.page(k["feeds"]["tg"], min(older))["posts"] + pg["posts"]}
         if C.NOT_PUBLIC.search(f"{pg['title']} {pg['about'][:300]}") and re.search(r"t\.me/\+|joinchat", pg["about"]):
             k["status"] = "skipped: not public"
             C.skip(a.st, f"Telegram {k['name']}", "not public", now)
             return k
         k.update(name=pg["title"], audience=pg["subs"], about=pg["about"][:500])
         posts = [{"id": str(p["id"]), "t": p["t"], "text": p["text"][:800], "link": f"https://t.me/{pg['name']}/{p['id']}"}
-                 for p in pg["posts"] if p["text"]][-15:]
-        return text_sample(a, k, posts, "Telegram posts")
+                 for p in pg["posts"] if p["text"]][-30:]
+        span = (a.ms - min([p["t"] for p in posts] or [a.ms])) / DAY
+        return text_sample(a, k, posts, "Telegram posts", max(1, round(span)))
     if src == "x":
         posts = k.get("seen_posts") or []
-        if len(posts) < C.MIN_CONCRETE:
-            n = 10
-            if not a.x_take(n):
-                return k
-            try:
-                more = S.x_search(a.http, a.keys["x"], f"from:{k['feeds']['x']} -is:retweet", n)
-            except S.Skip:
-                a.x_done(n, [])
-                raise
-            a.x_done(n, more)
-            posts += [{"id": p["id"], "t": p["t"], "text": p["text"][:800], "link": f"https://x.com/{p['user']}/status/{p['id']}"}
-                      for p in more if p["id"] not in {q["id"] for q in posts}]
-            if more:
-                k["audience"] = more[0].get("followers") or k.get("audience")
-        return text_sample(a, k, posts, "X posts")
+        n = 20
+        if not a.x_take(n):
+            return k
+        q = f"from:{k['feeds']['x']} {X_CALL_WORDS} -is:retweet"
+        try:
+            more, window = x_sample(a, q, n)
+        except S.Skip:
+            a.x_done(n, [])
+            raise
+        a.x_done(n, more)
+        posts += [{"id": p["id"], "t": p["t"], "text": p["text"][:800], "link": f"https://x.com/{p['user']}/status/{p['id']}"}
+                  for p in more if p["id"] not in {q_["id"] for q_ in posts}]
+        if more:
+            k["audience"] = more[0].get("followers") or k.get("audience")
+        return text_sample(a, k, posts, "X posts", window)
     h = k["feeds"]["yt"]
     if not a.yt(3):
         return k
@@ -167,9 +189,24 @@ def sample(a, k):
     return C.sampled(k, calls, now) if (read or not vids) else k  # no budget: sampled again on a later day
 
 
-def text_sample(a, k, posts, kind):
+def x_sample(a, q, n):
+    """REQ-2116: full-archive search (90 days) when the X plan allows it, else recent search (7 days). The answer is
+    remembered so a refusal is not paid for again. -> (posts, window in days)"""
+    if a.st.get("x_full") is not False:
+        try:
+            posts = S.x_search(a.http, a.keys["x"], q, n, start_ms=a.ms - C.SAMPLE_D * DAY, full=True)
+            a.st["x_full"] = True
+            return posts, C.SAMPLE_D
+        except S.Skip as e:
+            if not re.search(r"HTTP 40[03]|needs a login|blocked", str(e)):
+                raise
+            a.st["x_full"] = False
+    return S.x_search(a.http, a.keys["x"], q, n), 7
+
+
+def text_sample(a, k, posts, kind, window_d=C.SAMPLE_D):
     if not posts:
-        return C.sampled(k, [], a.now)
+        return C.sampled(k, [], a.now, window_d)
     task = {"kind": "text", "caller": k["id"], "src": k["src"], "post": "sample", "t": min(p["t"] for p in posts),
             "record": "past", "tier": "sample", "posts": posts}
     got = a.read(task)
@@ -181,4 +218,4 @@ def text_sample(a, k, posts, kind):
         p = posts[i] if isinstance(i, int) and 0 <= i < len(posts) else posts[0]
         calls.append(C.make_call(raw, k["id"], k["src"], p["link"], p["id"], p["t"], a.ms, "past"))
     k["sample_calls"] = [{kk: c[kk] for kk in ("coin", "direction", "targets", "stop", "t_pub", "concrete")} for c in calls][:20]
-    return C.sampled(k, calls, a.now)
+    return C.sampled(k, calls, a.now, window_d)

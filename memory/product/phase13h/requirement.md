@@ -32,8 +32,13 @@ What this phase does:
   - public Telegram channels that have a `t.me/s/<name>` preview.
   (interpreted)
 - REQ-2112 [always] The daily hunt shall run once every UTC day (interpreted).
-- REQ-2113 [always] Each day's hunt shall spend ≤ $0.20 of the caller X cap (interpreted).
-- REQ-2114 [always] Each day's hunt shall spend ≤ $0.15 of the caller AI cap. Together with REQ-2113, the bulk of both caps stays for reading active callers (interpreted).
+- REQ-2113 [always] Each day's hunt shall spend ≤ $0.20 of the caller X cap, except in fill mode (REQ-2115) (interpreted).
+- REQ-2114 [always] Each day's hunt shall spend ≤ $0.15 of the caller AI cap, except in fill mode (REQ-2115). This keeps the bulk of both caps for reading active callers (interpreted).
+- REQ-2115 [state] While any source has free slots, the hunt shall sample candidates on every hourly run (fill mode). Fill mode spends up to $1.00 a day of X and $0.60 a day of AI, inside the monthly caps (interpreted; live board on 2026-12-06 showed "X 0/14 · Telegram 1/10 · candidates 79 (0 ready)", and the user asked to "do everything to the fullest").
+- REQ-2116 [always] X samples shall use a call-keyword query (long / short / target / TP / SL / stop / entry / $coin) over the longest window the X plan allows, up to 90 days. The window used shall be labelled "concrete in 7 d" or "concrete in 90 d" (interpreted).
+- REQ-2117 [event] When a candidate was not activated, the system shall re-sample it with fresh posts after 14 days, at most 3 times (interpreted).
+- REQ-2118 [always] Names from the KOL boards shall be sampled before plain search hits. Their tracker stats stay unscored (interpreted).
+- REQ-2119 [always] Telegram samples shall read 2 preview pages (≈ 30 posts) (interpreted).
 - REQ-2104 [unwanted] If a hunt source fails, rate-limits, needs a login, or is disallowed by robots.txt, then the hunt shall skip that source and log "source skipped: <reason>".
 - REQ-2105 [always] A candidate shall enter a free slot only with ≥ 3 concrete calls in its last 90 days, found in a cheap sample. A concrete call means coin + direction + a target or a stop (interpreted).
 - REQ-2106 [always] Candidates shall be ranked by concrete calls per month, recency and audience size. Leaderboard and self-reported win rates are hints only and are never scored (interpreted).
@@ -113,7 +118,15 @@ What this phase does:
   - spend this month ("AI $x / $20 · X $y / $20");
   - the last hunt time.
 - REQ-2161 [always] /caller <name> shall show that caller's scorecard, source link, status (active / retired / worth following) and its last 3 calls.
-- REQ-2162 [always] /calls shall show the last 10 captured calls: caller, coin, direction, stop, target, and the bet's state.
+- REQ-2162 [always] /calls shall show the last 10 bets, live and past (interpreted; changed after the live /calls on 2026-12-06 showed capture times and mostly not-scorable rows). Each bet shows:
+  - the caller's publish date;
+  - caller, coin and direction;
+  - entry, stop (labelled "ours" only when the caller gave none) and target;
+  - state (open / won / lost / expired, with R);
+  - a source link (the video at its timestamp, or the post).
+  Then a line "+ N not scorable". "/calls all" also lists the not-scorable rows, without stop labels.
+- REQ-2142 [unwanted] If a call's target or stop is on the wrong side of the price at publish time (for example, a short with its target above that price), then the system shall store it as "not scorable (target on wrong side)" or "not scorable (stop on wrong side)" (interpreted).
+- REQ-2143 [unwanted] If a call is on a non-crypto market (e.g. NAS100, DJI, gold), then the system shall store it as "not scorable (not crypto)" (interpreted).
 - REQ-2163 [always] /analysts shall reply with the /callers board (interpreted).
 - REQ-2164 [unwanted] If /caller names no known caller, then the bot shall reply "No caller called <name>. Try /callers."
 - REQ-2165 [always] The Sunday recap shall include a "🎯 Caller Arena" block: callers added and retired this week, top 3 and bottom 3, crowd books, and spend (interpreted).

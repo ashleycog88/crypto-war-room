@@ -18,36 +18,123 @@ def _p(x):
     return "—" if x is None else (f"{x:,.0f}" if x >= 100 else f"{x:.4g}")
 
 
-def call_row(c):
-    """One captured call for /calls and /caller: caller, coin, direction, stop, target, bet state."""
+WHY = (("alternate or vague", "vague"), ("no target and no stop", "no levels"), ("no clear coin", "unclear"),
+       ("same side", "bad levels"), ("target on wrong side", "target wrong side"), ("stop on wrong side", "stop wrong side"),
+       ("not crypto", "not crypto"), ("repeat in the same post", "repeat in same post"))
+SKIP = (("no adding", "repeat on open coin"), ("no price", "no price"), ("past the stop", "past the stop at fill"),
+        ("target already reached", "target hit before fill"), ("open risk", "open-risk limit"), ("4h history", "no stop history"),
+        ("market closed", "market closed at our check"), ("until the market resolves", "awaiting resolution"),
+        ("size below", "size below $10"), ("not tradeable", "not tradeable"))
+
+
+def short(text, table, default):
+    t = str(text or "")
+    return next((v for k, v in table if k in t), default if not t else re.sub(r"^not scorable \((.*)\)$", r"\1", t))
+
+
+def day(ms):
+    return time.strftime("%d %b %Y", time.gmtime(ms / 1000))
+
+
+def link_of(c):
+    """The video at the call's timestamp, or the post."""
+    u = c.get("link") or ""
+    m = re.fullmatch(r"(?:(\d+):)?(\d{1,2}):(\d{2})", str(c.get("at") or ""))
+    if m and "youtube.com/watch" in u:
+        u += f"&t={int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3))}s"
+    return u
+
+
+def bet_index(st):
+    """call id -> (trade, record) for the callers' own books and the crowd books (follow books copy the same calls)."""
+    out = {}
+    for k, pair in st["books"].items():
+        if k.startswith("follow:"):
+            continue
+        for rec in ("live", "past"):
+            for t in pair[rec]["open"] + pair[rec]["closed"]:
+                if t.get("call"):
+                    out[t["call"]] = (t, rec)
+    return out
+
+
+def bet_state(t):
+    if t.get("exit_why") is None:
+        return "open"
+    r = t["pnl"] / t["risk0"] if t.get("risk0") else 0.0
+    res = "expired" if t["exit_why"].startswith("expired") else ("won" if t["pnl"] > 0 else "lost")
+    return f"{res} {r:+.2f}R"
+
+
+def call_row(c, t=None, rec=None, name=None):
+    """One call: publish date, caller, coin, direction, entry, stop, target, state, link (REQ-2162). The 'ours' stop
+    label only on a bet whose caller gave no stop; not-scorable rows show the levels as said."""
+    who = name or c["caller"]
     if c["src"] == "pm":
-        lv = f"{c.get('outcome')} @ {c.get('bettor_price', 0):.2f} (bettor) — {c.get('quote', '')[:70]}"
+        lv = f"{c.get('outcome')} @ {c.get('bettor_price', 0):.2f} (bettor)" + (f" · ours {t['ask']:.2f}" if t and t.get("ask") else "")
+        lv += f" — {c.get('quote', '')[:60]}"
+    elif t is not None:
+        stop = f"stop {_p(t['stop0'])}" + (" (ours)" if t.get("stop_src") == "ours" else "")
+        lv = f"entry {_p(t['entry'])} · {stop} · target {_p(t.get('target'))}"
     else:
-        lv = (f"stop {_p(c['stop'])}" if c.get("stop") else "stop: ours (caller gave none)") + \
-             f" · target {_p((c.get('targets') or [None])[0])}"
-    st = (c.get("bet") or {}).get("state") or ("waiting for our fill" if c["scorable"] else c.get("why") or "not scorable")
+        lv = f"stop {_p(c.get('stop'))} · target {_p((c.get('targets') or [None])[0])}"
+    if t is not None:
+        st_ = bet_state(t) + (" · past record" if rec == "past" else "")
+    elif not c["scorable"]:
+        st_ = c.get("why") or "not scorable"
+    else:
+        st_ = short((c.get("bet") or {}).get("state"), SKIP, "waiting for our fill")
+        st_ = f"no bet: {st_}" + (" · past record" if c.get("record") == "past" else "")
     marks = "".join(f" · {m['mark']}" for m in c.get("marks") or [])
-    rec = " · past record" if c.get("record") == "past" else ""
-    return {"caller": c["caller"], "t": c["t_cap"], "text": f"{c['coin']} {c['direction']} · {lv} · {st}{rec}{marks}"}
+    return {"caller": c["caller"], "t": c["t_pub"], "bet": t is not None, "link": link_of(c),
+            "text": f"{day(c['t_pub'])} {who}: {c['coin']} {c['direction']} · {lv} · {st_}{marks}"}
 
 
-def card_row(st, cid, sc):
+def breakdown(calls, bets):
+    """Every stored call accounted for: bets · not scorable (why) · skipped (why)."""
+    nb = [c for c in calls if c["id"] in bets]
+    ns = [c for c in calls if c["id"] not in bets and not c["scorable"]]
+    sk = [c for c in calls if c["id"] not in bets and c["scorable"]]
+
+    def groups(xs, f):
+        n = {}
+        for x in xs:
+            n[f(x)] = n.get(f(x), 0) + 1
+        return " · ".join(f"{v} {k}" for k, v in sorted(n.items(), key=lambda kv: -kv[1]))
+    out = f"{len(calls)} calls: {len(nb)} bets · {len(ns)} not scorable"
+    if ns:
+        out += f" ({groups(ns, lambda c: short(c.get('why'), WHY, 'other'))})"
+    out += f" · {len(sk)} skipped"
+    if sk:
+        out += f" ({groups(sk, lambda c: short((c.get('bet') or {}).get('state'), SKIP, 'waiting'))})"
+    return out
+
+
+def card_row(st, cid, sc, bets=None):
+    bets = bet_index(st) if bets is None else bets
     c = st["callers"].get(cid) or {"name": CROWD_NAME.get(cid, cid), "src": "crowd", "status": "active", "link": ""}
     lv, pa = sc.get("live") or {}, sc.get("past") or {}
-    calls = sorted([x for x in st["calls"] if x["caller"] == cid], key=lambda x: x["t_cap"])[-3:]
+    mine = [x for x in st["calls"] if x["caller"] == cid]
+    last = sorted(mine, key=lambda x: x["t_pub"])[-3:][::-1]
     return {"id": cid, "name": c["name"], "src": c["src"], "status": c["status"], "why": c.get("why"),
             "link": c.get("link"), "worth": bool(c.get("follow")), "follow_t": c.get("follow"), "since": c.get("since"),
             "scored": sc.get("scored", 0), "ranked": sc.get("ranked", False), "net": sc.get("net"), "pct": sc.get("pct"),
             "btc": sc.get("btc"), "not_scorable": sc.get("not_scorable", 0), "calls": sc.get("calls", 0),
+            "breakdown": breakdown(mine, bets),
             "live": {k: lv.get(k) for k in ("scored", "wins", "losses", "expired", "open", "win_rate", "avg_r", "net", "dd", "hit", "skill_r")},
             "past": {k: pa.get(k) for k in ("scored", "wins", "losses", "expired", "open", "win_rate", "avg_r", "net", "dd", "hit", "skill_r")},
-            "last3": [call_row(x)["text"] for x in calls]}
+            "last3": [{"text": r["text"], "link": r["link"]}
+                      for r in (call_row(x, *bets.get(x["id"], (None, None)), name=c["name"]) for x in last)]}
 
 
 def status(st, cards, now):
     """What the bot caches (no network on the command path, REQ-2166)."""
     import callers as C
-    rows = [card_row(st, cid, sc) for cid, sc in cards.items()]
+    bets = bet_index(st)
+    rows = [card_row(st, cid, sc, bets) for cid, sc in cards.items()]
+    names = {r["id"]: r["name"] for r in rows}
+    named = lambda c: call_row(c, *bets.get(c["id"], (None, None)), name=names.get(c["caller"], c["caller"]))
+    newest = sorted(st["calls"], key=lambda c: -c["t_pub"])
     fol = {}
     for k, b in st["books"].items():
         if k.startswith("follow:"):
@@ -64,10 +151,14 @@ def status(st, cards, now):
                        "trials": C.trials(st)},
             "spend": {"ai": a["usd"], "ai_cap": C.AI_CAP, "x": x["usd"], "x_cap": C.X_CAP, "ai_paused": st.get("ai_paused") == a["month"]},
             "hunt": {"t": (st.get("hunt") or {}).get("t"), "skipped": (st.get("skipped") or [])[-12:]},
-            "calls": [call_row(c) for c in sorted(st["calls"], key=lambda c: c["t_cap"])[-10:]],
+            "bets": [named(c) for c in [c for c in newest if c["id"] in bets][:10]],
+            "unscorable": [named(c) for c in [c for c in newest if c["id"] not in bets][:40]],
+            "n_unscorable": sum(1 for c in st["calls"] if c["id"] not in bets and not c["scorable"]),
+            "n_skipped": sum(1 for c in st["calls"] if c["id"] not in bets and c["scorable"]),
             "events": [e for e in st.get("events") or [] if now - e["t"] < 15 * 86400],
             "outbox": st.get("outbox", [])[-20:],
-            "waiting": [{"name": k["name"], "src": k["src"], "concrete": k.get("concrete"), "from": k.get("from")}
+            "waiting": [{"name": k["name"], "src": k["src"], "concrete": k.get("concrete"), "from": k.get("from"),
+                         "window": k.get("window_d") or 90}
                         for k in sorted([k for k in st["candidates"].values() if k.get("concrete") is not None and
                                          k["status"] in ("waiting",) or str(k["status"]).startswith("not activated")],
                                         key=lambda k: -(k.get("concrete") or 0))[:8]],
@@ -118,7 +209,7 @@ def board(s, now=None):
                f" · candidates {c['candidates']} ({c['waiting']} ready) · retired {c['retired']} · caller ledger {c['ledger']}"
                f" (+{c.get('trials', c['ledger']) - c['ledger']} crowd books = {c.get('trials', c['ledger'])} trials for the luck filter)")
     if s.get("waiting"):
-        out.append("Candidates: " + " · ".join(f"{k['name']} ({SRC.get(k['src'])}, {k['concrete']} concrete in 90 d)"
+        out.append("Candidates: " + " · ".join(f"{k['name']} ({SRC.get(k['src'])}, {k['concrete']} concrete in {k.get('window', 90)} d)"
                                                 for k in s["waiting"][:5]))
     out += crowd_lines(s)
     out.append(spend_line(s))
@@ -178,25 +269,44 @@ def caller_lines(s, name):
         hit = "n/a" if v.get("hit") is None else f"hit {v['hit']:.0f}%, {v['skill_r']:+.2f}R"
         out.append(f"{lab}: {v.get('scored') or 0} bets — {v.get('wins') or 0} won / {v.get('losses') or 0} lost / "
                    f"{v.get('expired') or 0} expired · {v.get('open') or 0} open · win {win} · avg {ar} · max DD {_pct(v.get('dd'))}")
+        if v.get("avg_r") is not None and v["avg_r"] < -1:
+            out.append("  losses past -1R = the stop filled beyond its level (gap, or the 1h-close check on venues "
+                       "without native stops) + costs; 1R = the planned loss at the stop after costs")
         out.append(f"  caller skill (from publish, no costs): {hit} · our follow result (from capture, after costs): "
                    f"net {_pct(v.get('net'))}")
     f = (s.get("follow") or {}).get(r["id"])
     if f:
         out.append(f"Follow book: {f['weeks']:.1f} weeks · {f['trades']} trades · net {_pct(f['net'])} — paper only; "
                    "graduation needs ≥ 8 weeks AND ≥ 30 trades, net > 0, no 10% monthly stop")
-    out.append(f"{r['calls']} calls stored ({r['not_scorable']} not scorable). Last calls:")
-    out += [f"• {x}" for x in r["last3"]] or ["• none yet"]
+    out.append(r.get("breakdown") or f"{r['calls']} calls stored ({r['not_scorable']} not scorable)")
+    out.append("Last calls:")
+    out += [f"• {x['text']}" + (f" {x['link']}" if x.get("link") else "") for x in r["last3"]] or ["• none yet"]
     return out
 
 
-def calls_lines(s):
-    if not s or not s.get("calls"):
+LIMIT = 3900  # under Telegram's 4096 characters
+
+
+def calls_lines(s, every=False):
+    """REQ-2162: the last 10 bets (live and past, newest publish first), then '+ N not scorable'. '/calls all' also
+    lists the not-scorable / skipped rows, as said (no stop labels)."""
+    if not s or not (s.get("bets") or s.get("unscorable")):
         return ["🎯 No calls captured yet."]
-    names = {r["id"]: r["name"] for r in s.get("rows") or []}
-    out = ["🎯 Last 10 captured calls:"]
-    for c in s["calls"][::-1]:
-        out.append(f"• {time.strftime('%d %b %H:%M', time.gmtime(c['t'] / 1000))} {names.get(c['caller'], c['caller'])}: {c['text']}")
-    return out
+    out = ["🎯 Last 10 bets (newest publish first):"]
+    rows = [f"• {r['text']}" + (f" {r['link']}" if r.get("link") else "") for r in s.get("bets") or []] or ["• no bets yet"]
+    tail = f"+ {s.get('n_unscorable', 0)} not scorable" + (f" · {s['n_skipped']} skipped (no bet)" if s.get("n_skipped") else "")
+    extra = []
+    if every:
+        extra = ["Not scorable / skipped:"] + [f"• {r['text']}" + (f" {r['link']}" if r.get("link") else "")
+                                               for r in s.get("unscorable") or []]
+    lines, n = [], len(out[0]) + len(tail) + 40
+    for x in rows + extra:
+        if n + len(x) + 1 > LIMIT:
+            lines.append(f"… {len(rows) + len(extra) - len(lines)} more")
+            break
+        lines.append(x)
+        n += len(x) + 1
+    return out + lines + [tail]
 
 
 def recap_block(s, now):

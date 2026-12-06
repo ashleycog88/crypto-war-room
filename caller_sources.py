@@ -140,10 +140,13 @@ def x_posts(j):
     return out
 
 
-def x_search(http, token, query, n, since_id=None):
+def x_search(http, token, query, n, since_id=None, start_ms=None, full=False):
+    """Recent search (7 days), or full-archive search (/2/tweets/search/all) from start_ms when full=True."""
     p = {"query": query, "max_results": max(10, min(100, n)), **X_FIELDS, **({"since_id": since_id} if since_id else {})}
-    r = check(http.get(f"{XAPI}/tweets/search/recent", timeout=30, params=p, headers={"Authorization": f"Bearer {token}"}),
-              "X search")
+    if start_ms:
+        p["start_time"] = datetime.fromtimestamp(start_ms / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    r = check(http.get(f"{XAPI}/tweets/search/{'all' if full else 'recent'}", timeout=30, params=p,
+                       headers={"Authorization": f"Bearer {token}"}), "X full-archive search" if full else "X search")
     return x_posts(r.json())
 
 
