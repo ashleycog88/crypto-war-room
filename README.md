@@ -23,7 +23,7 @@ Every hour GitHub starts the bot. It runs for about 58 minutes and scans the top
 | `swing_data.py` / `swing_lab.py` / `swing_report.py` | Phase 7 Swing Lab (Binance + Hyperliquid, leverage, PASS v2 + deflated Sharpe) |
 | `lab_meta/bn_meta.json.gz` | public Binance maintenance-margin tiers snapshot (used when Binance blocks the US runner) |
 | `tests/` | offline tests (`pip install -r requirements.txt -r requirements-lab.txt -r requirements-test.txt && pytest tests -q`; the War Room chart tests also need Pillow from `proving_files/pillow_x86_64.req.txt`) |
-| `.github/workflows/ci.yml` + `requirements-test.txt` | runs the tests on every pull request and every push to `main` (and the "Run workflow" button), with no secrets and the internet switched off. A green check means every test passed; a red cross means don't merge yet |
+| `.github/workflows/ci.yml` + `requirements-test.txt` | runs the tests on every pull request and every push to `main` (and the "Run workflow" button), with no secrets and the internet switched off. A second check builds the locked lab sandbox and runs its tests as root on public BTC/USDT candles. A green check means every test passed; a red cross means don't merge yet |
 
 ## 1. GitHub secrets (Settings → Secrets and variables → Actions → New repository secret)
 | name | value |
