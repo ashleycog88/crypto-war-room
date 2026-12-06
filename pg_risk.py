@@ -28,6 +28,11 @@ VENUES = {
                 "funding": "proxy", "tick_min": 60, "label": "paper only — venue undecided",
                 "note": "Kraken Pro US perps (Bitnomial): $0.0113 per contract per side (BTC 0.01, ETH 0.5, SOL 5 per "
                         "contract), 8h funding; funding history from Hyperliquid public data, labelled proxy"},
+    # Phase 13h Caller Arena only: a caller's coin our venues can't trade is still scored, at generic costs
+    "other_spot": {"kind": "spot", "fee": 0.0010, "gas_usd": 0.0, "slip": None, "impact": False, "native_stop": False,
+                   "short": False, "lev": 1.0, "funding": None, "tick_min": 60, "label": "not tradeable on our venue"},
+    "other_perp": {"kind": "perp", "fee": 0.00045, "gas_usd": 0.0, "slip": None, "impact": False, "native_stop": True,
+                   "short": True, "lev": 3.0, "funding": "proxy", "tick_min": 60, "label": "not tradeable on our venue"},
     "binance_spot": {"kind": "spot", "fee": 0.0010, "gas_usd": 0.0, "slip": None, "impact": False, "native_stop": True,
                      "short": False, "lev": 1.0, "funding": None, "tick_min": 60, "label": "backtest cost model only"},
     "hl_perp": {"kind": "perp", "fee": 0.00045, "gas_usd": 0.0, "slip": None, "impact": False, "native_stop": True,

@@ -666,9 +666,10 @@ class Scout:
         if self.d.get("papers"):  # Phase 13e: plain counts only (no titles, abstracts or rules)
             doc["papers"] = self.d["papers"]
         doc["ideas"] = self.idea_statuses()  # Phase 11 /ideas: drop ids and statuses only, never the texts
-        if self.d.get("analysts"):  # Phase 12 /analysts: public analysts' public calls and their scorecards only
+        if self.d.get("analysts") and not self.arena().get("migrated"):  # Phase 12 /analysts (until 13h takes over)
             import analyst_watch as aw
             doc["analysts"] = aw.report_lines(self.d["analysts"], now or time.time())
+        doc["yt_units"] = self.d.get("yt_units") or {}  # Phase 13h: the arena counts these against the same 9,000
         self.store.health(doc)
 
     def idea_statuses(self):
@@ -1026,9 +1027,20 @@ class Scout:
         u = self.d.setdefault("yt_units", {})
         if u.get("day") != pacific_day(now):
             u.update(day=pacific_day(now), used=0)
-        if u["used"] + n > YT_DAY_UNITS:
+        if u["used"] + self.arena().get("yt_other", 0) + n > YT_DAY_UNITS:  # Phase 13h: one ledger with the arena
             raise SourceError("YouTube daily units reached")
         u["used"] += n
+
+    def arena(self):
+        """Phase 13h: the Caller Arena's published health (callers/health.json on the data branch): its YouTube units
+        for today (REQ-2176) and whether it has taken over the Phase 12 Analyst Watch (migrated)."""
+        try:
+            h = json.load(open(os.path.join(self.cfg.out_dir, "callers", "health.json")))
+        except (OSError, ValueError):
+            return {}
+        u = h.get("yt_units") or {}
+        return {"migrated": bool(h.get("migrated")),
+                "yt_other": int(u.get("used") or 0) if u.get("day") == gc.pacific_day(time.time()) else 0}
 
     def analyst_uploads(self, st, now):
         """Credible Crypto: every upload of the last 12 months + new ones, queued oldest first, read in full.
@@ -1520,7 +1532,7 @@ class Scout:
              f" · disproven elsewhere {cnt('disproven')} · needs other data {cnt('not_testable')})"]
         L += [f"⚠️ couldn't read {wr.esc(h)} — send the text or a screenshot description instead"
               for h in self.d.pop("unreadable", [])]
-        if self.d.get("analysts"):
+        if self.d.get("analysts") and not self.arena().get("migrated"):  # 13h: the 🎯 Caller Arena replaces it
             import analyst_watch as aw
             L += [""] + [wr.esc(x) for x in aw.report_lines(self.d["analysts"], time.time())]
         if self.d.get("p12"):
@@ -1634,7 +1646,8 @@ class Scout:
             return
         try:
             self.p12_videos(now)
-            self.src_analysts(now)
+            if not self.arena().get("migrated"):  # Phase 13h: once the Caller Arena has the 7 analysts, it reads them
+                self.src_analysts(now)
         except Exception as e:
             log(f"analyst watch: {plain_reason(e)}")
 

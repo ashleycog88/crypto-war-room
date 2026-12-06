@@ -13,7 +13,9 @@ HELP = ["🤖 Commands (read-only — none of them change anything):",
         "/calendar — the 📅 Coming up block",
         "/watch — the paper-watch results (after fees)",
         "/plan — the short real-money safety checklist",
-        "/analysts — the analysts' calls and how they scored (analyst views, not trade signals)",
+        "/callers — the 🎯 Caller Arena board: top 10, bottom 5, crowd books, spend (/analysts shows the same)",
+        "/caller <name> — one caller's scorecard, link, status and last 3 calls",
+        "/calls — the last 10 captured calls and their paper bets",
         "/check <coin> — due-diligence dossier: renamed coin? float, unlocks, holders, contract, track record "
         "(≤ 10 a day; ticker, name or contract address; info only)",
         "/lab — the 🧪 Idea Lab: ideas tried, families, best near miss, paper-watch candidates",
@@ -43,7 +45,7 @@ SPOT_CORE = ["🧺 Spot core (measured on BTC/ETH 2018-01 → 2026-11, Phase 13 
              "• Experiments: none passed yet — trading strategies stay paper-only until one is ✅ Ready.",
              "Before tax — tax rules depend on your country; frequent trading is often taxed more. Education, not financial advice."]
 COMMANDS = ("/status", "/ideas", "/calendar", "/watch", "/plan", "/analysts", "/check", "/lab", "/proving", "/brief",
-            "/help")
+            "/callers", "/caller", "/calls", "/help")
 
 
 def parse(text):
@@ -105,10 +107,19 @@ def build(bot, cmd, now, fmt_time):
         import proving_text as pt
         st = getattr(v, "proving_status", None)
         return [html.escape(x, quote=False) for x in (pt.detail(st, now) if cmd == "/proving" else pt.brief_lines(st))]
-    if cmd == "/analysts":  # REQ-1229: read-only, from the scout's published status (cached, no network here)
-        got = (v.scout_status(now) or {}).get("analysts") or []
-        return [html.escape(str(x), quote=False) for x in got] or ["📺 Analyst watch: nothing scored yet."]
+    if cmd in ("/callers", "/analysts", "/calls"):  # Phase 13h REQ-2160..2163: cached arena status, no network
+        import caller_text as ct
+        st = getattr(v, "callers_status", None)
+        return [html.escape(str(x), quote=False) for x in (ct.calls_lines(st) if cmd == "/calls" else ct.board(st, now))]
     return list(HELP)
+
+
+def caller_cmd(bot, name):
+    """/caller <name> (REQ-2161 / 2164): cached status only."""
+    import caller_text as ct
+    if not name.strip():
+        return ["Send /caller <name>, e.g. /caller CredibleCrypto. Try /callers for the board."]
+    return [html.escape(str(x), quote=False) for x in ct.caller_lines(getattr(bot, "callers_status", None), name.strip())]
 
 
 def ideas_lines(st, scout_ideas, now, fmt_time):
@@ -145,6 +156,8 @@ def take(bot, now, started, fmt_time, sent_times):
             if cmd == "/check":  # queues a background dossier; the reply is only "checking…" (REQ-1500)
                 import dossier_job
                 text = dossier_job.request(bot, " ".join(c.get("text", "").split()[1:]), now)
+            elif cmd == "/caller":
+                text = "\n".join(caller_cmd(bot, " ".join(c.get("text", "").split()[1:])))
             else:
                 text = "\n".join(build(bot, cmd, now, fmt_time))
         except Exception:

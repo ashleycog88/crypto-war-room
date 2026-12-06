@@ -650,7 +650,7 @@ def test_restarted_bot_answers_lab_after_the_first_background_tick(monkeypatch):
     assert len(calls) == n and me.ils_thread is None  # hourly, not every tick
     wr.Bot.maybe_idealab_status(me, now + 3700)
     me.ils_thread.join(5)
-    assert len(calls) == n + 4  # status, health, (13d) the 🧠 digest and (13g) the 🏁 proving status
+    assert len(calls) == n + 5  # status, health, (13d) 🧠 digest, (13g) 🏁 proving and (13h) 🎯 callers status
 
 
 def test_status_survives_a_restart_and_the_recap_has_both_blocks(monkeypatch):
