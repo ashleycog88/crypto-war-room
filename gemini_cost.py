@@ -51,6 +51,15 @@ def _num(k, default):
         return default
 
 
+# Separate monthly buckets beside the research cap (never part of SHARES): Phase 13h caller reading
+BUCKETS = {"callers": ("CALLERS_AI_MONTHLY_USD", 20.0)}
+
+
+def bucket_cap(name):
+    env, default = BUCKETS[name]
+    return _num(env, default)
+
+
 IDEALAB_MAX = 0.30  # Phase 13c REQ-1747: the Idea Lab's share, taken from the bot share left unused while FAST_TRADES=0
 
 

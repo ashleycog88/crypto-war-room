@@ -298,8 +298,10 @@ def test_report_section_and_analysts_command_read_only():
     L = aw.report_lines(st, NOW)
     assert L[0].startswith("📺 ANALYST WATCH") and aw.VIEW in L[0]
     assert any("BTC long → 110, wrong below 95" in x for x in L) and any("close to resolving" in x for x in L)
-    class Bot(FakeBot):
-        scout_status = lambda self, now: {"analysts": ["📺 ANALYST WATCH <x>", "• Credible Crypto: 1 calls"]}
+    class Bot(FakeBot):  # Phase 13h REQ-2163: /analysts is the 🎯 /callers board now
+        callers_status = {"t": 0, "rows": [{"id": "x", "name": "Caller <x>", "src": "x", "status": "active", "ranked": False,
+                                            "scored": 1}], "counts": {"active": {}, "candidates": 0, "waiting": 0,
+                                                                      "retired": 0, "ledger": 1}, "spend": {}}
     b = Bot()
     before = copy.deepcopy(b.state)
     queue(b, "/analysts")

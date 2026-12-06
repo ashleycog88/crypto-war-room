@@ -63,6 +63,7 @@ SCOUT_WORKFLOW, SCOUT_OVERDUE_S, SCOUT_CHECK_S = "scout.yml", 26 * 3600, 3600  #
 LIVE_RUN_STATES = ("in_progress", "queued", "pending", "waiting", "requested")
 IDEALAB_WORKFLOW, IDEALAB_STALE_S, IDEALAB_GAP_S, IDEALAB_CHECK_S = "idealab.yml", 7 * 3600, 6 * 3600, 1800  # cron backstop
 PROVING_WORKFLOW, PROVING_OVERDUE_S, PROVING_GAP_S, PROVING_CHECK_S = "proving.yml", 70 * 60, 50 * 60, 600  # 13g backstop
+CALLERS_WORKFLOW = "callers.yml"  # Phase 13h: the Caller Arena, same hourly backstop rules
 IDEALAB_STATUS_S = 3600  # /lab + recap status: fetched soon after each start, then hourly (not the 4 h paper-watch timer)
 BG_JOIN_S = 0.5  # background network calls: wait this long, then carry on (the result is picked up later)
 CLOSED_CAP = 1000
@@ -235,6 +236,16 @@ def apply_settings(cfg, raw):
 def clean_chat(raw):
     return re.sub(r"[^\d-]", "", raw or "")
 
+
+
+def callers_outbox(bot):
+    """Phase 13h REQ-2167: only '🎯 … worth following' (once per caller) and the AI / X 80% warnings (once a month)."""
+    import caller_text as ct
+    sent = bot.state.setdefault("ca_sent", [])
+    for k, text in ct.outbox_new(bot.callers_status, set(sent)):
+        sent.append(k)
+        bot.notify(esc(text))
+    bot.state["ca_sent"] = sent[-300:]
 
 
 def proving_outbox(bot):
@@ -1947,16 +1958,25 @@ def proving_backstop(c, now, last_dispatch=0):
     record) and never while one is live (the workflow's run list, so the watchdog can use it statelessly; the
     workflow's concurrency group keeps two runs from ever overlapping). Strict: any failed check → no dispatch.
     -> (started, text)"""
+    return hourly_backstop(c, now, last_dispatch, PROVING_WORKFLOW, "Proving Ground")
+
+
+def callers_backstop(c, now, last_dispatch=0):
+    """Phase 13h REQ-2179 / JRN-628: the same overdue-run backstop for the hourly Caller Arena (callers.yml)."""
+    return hourly_backstop(c, now, last_dispatch, CALLERS_WORKFLOW, "Caller Arena")
+
+
+def hourly_backstop(c, now, last_dispatch, workflow, name):
     try:
         if now - last_dispatch < PROVING_GAP_S:
             return False, "dispatched < 50 min ago"
-        base = f"{c.gh_api}/repos/{c.gh_repo}/actions/workflows/{PROVING_WORKFLOW}"
+        base = f"{c.gh_api}/repos/{c.gh_repo}/actions/workflows/{workflow}"
         for st in LIVE_RUN_STATES:
             r = _gh_request("GET", f"{base}/runs", c.gh_token, params={"status": st, "per_page": 1})
             if r.status_code != 200:
                 return False, f"check failed (HTTP {r.status_code})"
             if (r.json() or {}).get("total_count", 0) > 0:
-                return False, f"a Proving Ground run is {st}"
+                return False, f"a {name} run is {st}"
         r = _gh_request("GET", f"{base}/runs", c.gh_token, params={"per_page": 1})
         if r.status_code != 200:
             return False, f"check failed (HTTP {r.status_code})"
@@ -1970,6 +1990,31 @@ def proving_backstop(c, now, last_dispatch=0):
         return False, f"dispatch failed (HTTP {r.status_code})"
     except Exception as e:
         return False, f"check failed ({type(e).__name__})"
+
+
+def backstop_bg(bot, now, p, fn, env, rec_key, label):
+    """One background check every 10 min per workflow; a started run is recorded (the 50-min cooldown)."""
+    c = bot.cfg
+    if c.dry_run or not (c.gh_token and c.gh_repo and c.idealab_url) or env_str(env, "1") != "1":
+        return
+    th = getattr(bot, f"{p}_thread", None)
+    if th is not None:
+        if th.is_alive():
+            return
+        setattr(bot, f"{p}_thread", None)
+        started, text = getattr(bot, f"{p}_box").pop("res", (False, "no answer"))
+        log(f"{label} backstop: {text}")
+        if started:
+            bot.state[rec_key] = {"t": int(now)}
+    if now - getattr(bot, f"{p}_t", 0.0) < PROVING_CHECK_S:
+        return
+    setattr(bot, f"{p}_t", now)
+    rec = (bot.state.get(rec_key) or {}).get("t", 0)
+    box = {}
+    setattr(bot, f"{p}_box", box)
+    th = threading.Thread(target=lambda: box.update(res=fn(c, now, rec)), name=f"{p}-backstop", daemon=True)
+    setattr(bot, f"{p}_thread", th)
+    th.start()
 
 
 def idealab_next_due(now):
@@ -2715,6 +2760,11 @@ class Bot:
         if getattr(self, "proving_status", None):  # Phase 13g REQ-2040: 🏁 Proving Ground block
             import proving_text as pt
             text += "\n\n" + "\n".join(esc(x) for x in pt.lines(self.proving_status))
+        if getattr(self, "callers_status", None):  # Phase 13h REQ-2165: 🎯 Caller Arena block
+            import caller_text as ct
+            blk = ct.recap_block(self.callers_status, at)
+            if blk:
+                text += "\n\n" + "\n".join(esc(x) for x in blk)
         if getattr(self, "idealab_status", None):  # Phase 13c REQ-1745: short 🧪 Idea Lab block
             import idealab_text as idealab
             text += "\n\n" + "\n".join(esc(x) for x in idealab.lines(self.idealab_status, papers_line=False))
@@ -2915,25 +2965,11 @@ class Bot:
     def maybe_proving_backstop(self, now):
         """Every 10 min, in the background: start a missed Proving Ground run (see proving_backstop). A failed check or
         dispatch records nothing, so the next check tries again."""
-        c = self.cfg
-        if c.dry_run or not (c.gh_token and c.gh_repo and c.idealab_url) or env_str("PROVING_BACKSTOP", "1") != "1":
-            return
-        if getattr(self, "pg_thread", None) is not None:
-            if self.pg_thread.is_alive():
-                return
-            self.pg_thread = None
-            started, text = self.pg_box.pop("res", (False, "no answer"))
-            log(f"Proving Ground backstop: {text}")
-            if started:
-                self.state["proving_backstop"] = {"t": int(now)}
-        if now - getattr(self, "pg_t", 0.0) < PROVING_CHECK_S:
-            return
-        self.pg_t = now
-        rec = (self.state.get("proving_backstop") or {}).get("t", 0)
-        box = self.pg_box = {}
-        self.pg_thread = threading.Thread(target=lambda: box.update(res=proving_backstop(c, now, rec)),
-                                          name="proving-backstop", daemon=True)
-        self.pg_thread.start()
+        backstop_bg(self, now, "pg", proving_backstop, "PROVING_BACKSTOP", "proving_backstop", "Proving Ground")
+
+    def maybe_callers_backstop(self, now):
+        """Phase 13h REQ-2179: the same for the hourly Caller Arena (callers.yml)."""
+        backstop_bg(self, now, "ca", callers_backstop, "CALLERS_BACKSTOP", "callers_backstop", "Caller Arena")
 
     def maybe_idealab_status(self, now):
         """The Idea Lab status behind /lab and the recap's 🧪 + 📚 blocks. The last good copy is kept in the encrypted
@@ -2943,6 +2979,8 @@ class Bot:
             self.idealab_status = self.state["idealab_status"]
         if getattr(self, "proving_status", None) is None and self.state.get("proving_status"):
             self.proving_status = self.state["proving_status"]
+        if getattr(self, "callers_status", None) is None and self.state.get("callers_status"):
+            self.callers_status = self.state["callers_status"]
         c = self.cfg
         if not (c.idealab_url and c.data_key):
             return
@@ -2961,6 +2999,9 @@ class Bot:
             if isinstance(box.get("proving"), dict):  # Phase 13g: 🏁 scoreboard + 🧠 brief + its two messages
                 self.proving_status = self.state["proving_status"] = box["proving"]
                 proving_outbox(self)
+            if isinstance(box.get("callers"), dict):  # Phase 13h: 🎯 board + its 3 kinds of message
+                self.callers_status = self.state["callers_status"] = box["callers"]
+                callers_outbox(self)
             if box.get("error"):
                 log(f"Idea Lab status fetch: {box['error']}")
         if now - getattr(self, "ils_t", 0.0) < IDEALAB_STATUS_S:
@@ -2984,6 +3025,9 @@ class Bot:
                 r = _http_get(c.idealab_url.replace("/idealab/", "/proving/") + "status.json.enc", 10)  # Phase 13g 🏁
                 if r.status_code == 200:
                     box["proving"] = json.loads(datalock.decrypt(self.ils_key, r.content))
+                r = _http_get(c.idealab_url.replace("/idealab/", "/callers/") + "status.json.enc", 10)  # Phase 13h 🎯
+                if r.status_code == 200:
+                    box["callers"] = json.loads(datalock.decrypt(self.ils_key, r.content))
             except Exception as e:
                 box["error"] = err_text(e)
         self.ils_thread = threading.Thread(target=fetch, name="idealab-status", daemon=True)
@@ -3149,6 +3193,7 @@ class Bot:
         self._safe("scout backstop", self.maybe_scout_backstop, now)
         self._safe("idea lab backstop", self.maybe_idealab_backstop, now)
         self._safe("proving backstop", self.maybe_proving_backstop, now)
+        self._safe("callers backstop", self.maybe_callers_backstop, now)
         self._safe("dossiers", self.maybe_dossiers, time.time())
         self._safe("all-coin watch", self.maybe_allcoin, now)
         scan = list(dict.fromkeys(self.coins + [t["symbol"] for t in self.state["active_trades"]]))
@@ -3301,6 +3346,8 @@ def run_watchdog(cfg):
         log(f"Watchdog Idea Lab backstop: {idealab_backstop(cfg, now)[1]}")  # stateless: ≤ 1 run per 6 h via the run list
     if cfg.gh_token and cfg.gh_repo and cfg.idealab_url and env_str("PROVING_BACKSTOP", "1") == "1":
         log(f"Watchdog Proving Ground backstop: {proving_backstop(cfg, now)[1]}")  # stateless: the run list
+    if cfg.gh_token and cfg.gh_repo and cfg.idealab_url and env_str("CALLERS_BACKSTOP", "1") == "1":
+        log(f"Watchdog Caller Arena backstop: {callers_backstop(cfg, now)[1]}")  # Phase 13h, the same rules
     msg = watchdog_message(state, now)
     if msg is not None and not alert_slot(now):
         log("Watchdog: bot looks down; the BOT DOWN alert waits for the 2-hourly slot (no alert spam every 30 min)")

@@ -1,0 +1,42 @@
+name: Caller Arena (public callers → paper bets)
+
+# Phase 13h. Paper only: 0 order calls anywhere. Reads public posts (YouTube, X, public Telegram previews, Polymarket),
+# never logs in, pays, signs up or joins a private group. Calls, books, scorecards and the caller ledger are pushed
+# encrypted to the data branch (callers/). The bot's overdue-run backstop restarts a run GitHub's cron drops.
+on:
+  schedule:
+    - cron: '37 * * * *'  # hourly: Telegram / Polymarket every 1 h, YouTube every 4 h, X every 6 h, the hunt once a UTC day
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: war-room-callers
+  cancel-in-progress: false
+
+jobs:
+  arena:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write  # only to push the encrypted callers/ folder to the data branch
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - name: Install dependencies
+        timeout-minutes: 8
+        run: pip install -r requirements.txt
+      - name: Caller Arena
+        timeout-minutes: 35
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          CALLERS_AI_MONTHLY_USD: ${{ vars.CALLERS_AI_MONTHLY_USD || '20' }}
+          CALLERS_X_MONTHLY_USD: ${{ vars.CALLERS_X_MONTHLY_USD || '20' }}
+        run: python callers_run.py

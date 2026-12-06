@@ -1,0 +1,122 @@
+{
+ "v01": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"BTC\",\n      \"direction\": \"long\",\n      \"entry\": \"now\",\n      \"targets\": [\n        52000\n      ],\n      \"stop\": 41000,\n      \"deadline\": \"2027-01-31\",\n      \"primary\": true,\n      \"quote\": \"Alright, so here's my main count: BTC to 52k, invalidation below 41k, and I expect that by end of January.\",\n      \"at\": null\n    },\n    {\n      \"post\": 0,\n      \"coin\": \"BTC\",\n      \"direction\": \"short\",\n      \"entry\": \"now\",\n      \"targets\": [\n        38000\n      ],\n      \"stop\": null,\n      \"deadline\": null,\n      \"primary\": false,\n      \"quote\": \"The alternate count is that we already topped and drop to 38k first, but that's not my preferred view.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "v02": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"ETH\",\n      \"direction\": \"long\",\n      \"entry\": \"now\",\n      \"targets\": [\n        1600\n      ],\n      \"stop\": 1290,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"As long as we hold 1,290 on a daily close I'm looking for 1,600 as the next target. That's the trade I'm in.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "v03": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [],\n  \"updates\": []\n}"
+ },
+ "v04": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"SOL\",\n      \"direction\": \"short\",\n      \"entry\": 120.0,\n      \"targets\": [\n        104.0,\n        96.0\n      ],\n      \"stop\": 128.0,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"I'm short from here, around 120, stop above 128, first target 104 and then 96.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "v05": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [],\n  \"updates\": []\n}"
+ },
+ "v06": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"XRP\",\n      \"direction\": \"long\",\n      \"entry\": \"now\",\n      \"targets\": [\n        0.75\n      ],\n      \"stop\": 0.52,\n      \"deadline\": \"2026-12-18\",\n      \"primary\": true,\n      \"quote\": \"My primary scenario for XRP: we break out to 0.75 within the next two weeks. If we lose 0.52 the idea is wrong.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "v07": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [],\n  \"updates\": []\n}"
+ },
+ "v08": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"LINK\",\n      \"direction\": \"long\",\n      \"entry\": 9.8,\n      \"targets\": [\n        12.5\n      ],\n      \"stop\": 8.9,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"For Chainlink, I'm a buyer here at 9.80. My stop is 8.90 and my target is 12.50.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "v09": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"DOGE\",\n      \"direction\": \"short\",\n      \"entry\": \"now\",\n      \"targets\": [\n        0.08\n      ],\n      \"stop\": 0.115,\n      \"deadline\": \"2027-01-05\",\n      \"primary\": true,\n      \"quote\": \"Dogecoin, I think it bleeds to 0.08. If it reclaims 0.115 I'm out. That's my main idea for the next month.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "v10": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"BTC\",\n      \"direction\": \"long\",\n      \"entry\": \"now\",\n      \"targets\": [\n        60000\n      ],\n      \"stop\": null,\n      \"deadline\": \"2026-12-31\",\n      \"primary\": true,\n      \"quote\": \"Bitcoin to 60k, mark my words. I'm long and I'll hold it, no stop for me on this one, by the end of the quarter.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "x01": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"ETH\",\n      \"direction\": \"long\",\n      \"entry\": 1390,\n      \"targets\": [\n        1520\n      ],\n      \"stop\": 1330,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"$ETH long 1,390, TP 1,520, SL 1,330\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "x02": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"ETH\",\n      \"direction\": \"long\",\n      \"entry\": \"now\",\n      \"targets\": [],\n      \"stop\": null,\n      \"deadline\": null,\n      \"primary\": false,\n      \"quote\": \"ETH will moon someday. Just hold.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "x03": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"BTC\",\n      \"direction\": \"short\",\n      \"entry\": 44800,\n      \"targets\": [\n        41500\n      ],\n      \"stop\": 46200,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"Shorting $BTC here at 44,800. Invalidation 46,200. Target 41,500.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "x04": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [],\n  \"updates\": []\n}"
+ },
+ "x05": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"AVAX\",\n      \"direction\": \"long\",\n      \"entry\": [\n        11.2,\n        11.6\n      ],\n      \"targets\": [\n        13,\n        14.5\n      ],\n      \"stop\": 10.4,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"$AVAX spot buy 11.20-11.60, targets 13 / 14.5, stop 10.40.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "x06": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [],\n  \"updates\": [\n    {\n      \"post\": 0,\n      \"coin\": \"ETH\",\n      \"kind\": \"closed\",\n      \"stop\": null,\n      \"quote\": \"Took profit on $ETH, closed the whole position. Back to cash.\"\n    }\n  ]\n}"
+ },
+ "x07": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"BTC\",\n      \"direction\": \"long\",\n      \"entry\": \"now\",\n      \"targets\": [\n        50000\n      ],\n      \"stop\": 42000,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"$BTC weekly close above 45k and we go to 50k. Below 42k and I flip bearish. Main view is up.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "x08": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"PEPE\",\n      \"direction\": \"long\",\n      \"entry\": \"now\",\n      \"targets\": [],\n      \"stop\": null,\n      \"deadline\": null,\n      \"primary\": false,\n      \"quote\": \"Not financial advice but $PEPE to the moon 🚀🚀🚀\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "x09": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"SOL\",\n      \"direction\": \"short\",\n      \"entry\": 118,\n      \"targets\": [\n        108\n      ],\n      \"stop\": 124,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"$SOL short 118, SL 124, TP 108. Small size.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "x10": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"ARB\",\n      \"direction\": \"long\",\n      \"entry\": 0.42,\n      \"targets\": [\n        0.5,\n        0.58\n      ],\n      \"stop\": 0.385,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"$ARB long from 0.42, stop 0.385, first target 0.50, second 0.58.\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "t01": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"SOL\",\n      \"direction\": \"long\",\n      \"entry\": [\n        118,\n        121\n      ],\n      \"targets\": [\n        130,\n        140\n      ],\n      \"stop\": 112,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"BUY SOL 118-121\\nTP1 130\\nTP2 140\\nSL 112\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "t02": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"BTC\",\n      \"direction\": \"short\",\n      \"entry\": [\n        45200,\n        45600\n      ],\n      \"targets\": [\n        44000,\n        43000,\n        42000\n      ],\n      \"stop\": 46800,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"#BTC/USDT SHORT\\nEntry: 45200 - 45600\\nTargets: 44000 - 43000 - 42000\\nStop loss: 46800\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "t03": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [],\n  \"updates\": []\n}"
+ },
+ "t04": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"ETH\",\n      \"direction\": \"long\",\n      \"entry\": [\n        1340,\n        1360\n      ],\n      \"targets\": [\n        1420,\n        1480,\n        1550\n      ],\n      \"stop\": 1295,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"ETH/USDT LONG\\nBuy zone: 1340-1360\\nTake profit: 1420, 1480, 1550\\nStop: 1295\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "t05": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [],\n  \"updates\": [\n    {\n      \"post\": 0,\n      \"coin\": \"LINK\",\n      \"kind\": \"took profit\",\n      \"stop\": null,\n      \"quote\": \"#LINK target 1 reached ✅ +12% profit. Congrats to all members!\"\n    }\n  ]\n}"
+ },
+ "t06": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"DOGE\",\n      \"direction\": \"short\",\n      \"entry\": 0.105,\n      \"targets\": [\n        0.098,\n        0.092\n      ],\n      \"stop\": 0.112,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"Coin: #DOGE\\nDirection: SHORT\\nEntry: 0.1050\\nTargets: 0.0980 / 0.0920\\nSL: 0.1120\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "t07": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [],\n  \"updates\": [\n    {\n      \"post\": 0,\n      \"coin\": \"SOL\",\n      \"kind\": \"move stop\",\n      \"stop\": null,\n      \"quote\": \"Move stop to entry on #SOL long. Risk free trade now.\"\n    }\n  ]\n}"
+ },
+ "t08": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"OP\",\n      \"direction\": \"long\",\n      \"entry\": [\n        1.05,\n        1.08\n      ],\n      \"targets\": [\n        1.18,\n        1.25,\n        1.35\n      ],\n      \"stop\": 0.98,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"Long 1.05 - 1.08\\nTP 1.18 / 1.25 / 1.35\\nSL 0.98\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ },
+ "t09": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [],\n  \"updates\": []\n}"
+ },
+ "t10": {
+  "model": "gemini-3-flash-preview",
+  "answer": "{\n  \"calls\": [\n    {\n      \"post\": 0,\n      \"coin\": \"INJ\",\n      \"direction\": \"long\",\n      \"entry\": 7.4,\n      \"targets\": [\n        8.1,\n        8.8\n      ],\n      \"stop\": 6.9,\n      \"deadline\": null,\n      \"primary\": true,\n      \"quote\": \"Entry now 7.40\\nTargets 8.10 - 8.80\\nStoploss 6.90\",\n      \"at\": null\n    }\n  ],\n  \"updates\": []\n}"
+ }
+}
