@@ -32,9 +32,12 @@ RAW = {"asset": "BTC", "direction": "long", "targets": [110], "invalidation": 95
 
 # ---------------------------------------------------------------- Part A
 def test_all_31_links_are_known_and_unique():
+    assert len(pr.VIDEO_GROUP) == 31 and set(pr.VIDEO_GROUP.values()) <= set(pr.GROUPS)
+    if not os.path.exists(os.path.join(pv.OUT, "meta.json")):
+        pytest.skip("the video list lives in private_reports/ (git-ignored), only on the lab machine")
     ids = pv.ids()
     assert len(ids) == 31 == len(set(ids))
-    assert set(ids) == set(pr.VIDEO_GROUP) and set(pr.VIDEO_GROUP.values()) <= set(pr.GROUPS)
+    assert set(ids) == set(pr.VIDEO_GROUP)
 
 
 def test_card_parse_and_waiting_reason():

@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import gate2
 import phase13_lab as L
 import phase13b_lab as B
 import sandbox13b as S
@@ -16,6 +17,7 @@ import sandbox13b as S
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HAVE_SBX = os.geteuid() == 0 and os.path.exists(os.path.join(S.SBX, "usr", "local", "bin", "python3.11"))
 sbx = pytest.mark.skipif(not HAVE_SBX, reason="needs root and the built lab sandbox")
+ft_src = pytest.mark.skipif(not os.path.isdir(B.FT), reason="needs the downloaded freqtrade-strategies (git-ignored backtest_data/)")
 NET = open(os.path.join(ROOT, "sandbox13b_files", "nettest.py")).read()
 
 
@@ -99,6 +101,7 @@ def test_stage1_lenient_either_version_either_tf(tmp_path, monkeypatch):
     monkeypatch.setattr(L, "ranks", lambda D: pd.DataFrame())
     monkeypatch.setattr(L, "all_daily", lambda: {})
     monkeypatch.setattr(B, "funding_pct", lambda c, a, b: 0.0)
+    monkeypatch.setattr(gate2, "funding_pct", lambda c, a, b, p: 0.0)  # since 13d reprice() charges funding via gate2
     def csv(path, side, g):
         rows = []
         for i in range(5):
@@ -114,6 +117,7 @@ def test_stage1_lenient_either_version_either_tf(tmp_path, monkeypatch):
     assert n == 2 and json.load(open(tmp_path / "stage1_survivors.json")) == ["strategy_short_only_good"]
 
 
+@ft_src
 def test_jrn503_freqtrade_list_skips_fast_and_lookahead_examples():
     rows = B.ft_list()
     assert rows and all(r["skip"].startswith("too fast") for r in rows if r["tf"] not in B.FT_OK
@@ -134,6 +138,7 @@ def test_jrn507_live_bot_imports_no_downloaded_code():
         assert name not in src
 
 
+@ft_src
 def test_long_short_freqtrade_strategies_run_in_futures_mode():
     by = {r["cls"]: r for r in B.ft_list()}
     assert B.can_short(by["FAdxSmaStrategy"]) and B.can_short(by["VolatilitySystem"])

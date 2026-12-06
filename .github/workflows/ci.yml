@@ -1,0 +1,165 @@
+name: Tests (CI)
+
+# Runs the offline test suite on every pull request, every push to main and on demand ("Run workflow"), so each
+# change shows a green check or a red cross. No secrets, read-only, and the tests run with the internet switched
+# off (only the runner's own loopback address works), so a test that needs the network fails here. A second job runs
+# the locked-sandbox tests, which need root and the built sandbox, on public BTC/USDT candles.
+on:
+  pull_request:
+    branches-ignore: [data]  # never for the bot's data branch
+    paths-ignore: ['**.enc']  # skipped only when nothing but encrypted data changed (the bot's state saves)
+  push:
+    branches: [main]
+    paths-ignore: ['**.enc']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-tests-${{ github.ref }}
+  cancel-in-progress: true  # a newer push to the same pull request or branch replaces the older run
+
+env:
+  # These need root and the built lab sandbox: the "sandbox" job runs them and the main job leaves them out.
+  SANDBOX_TESTS: >-
+    tests/test_phase13b.py::test_jrn500_every_network_call_is_killed
+    tests/test_phase13b.py::test_jrn500_no_secrets_no_state_no_app_and_data_read_only
+    tests/test_phase13b.py::test_request_security_children_run_inside_the_sandbox_without_sockets
+    tests/test_phase13c.py::test_single_bar_with_stop_and_target_fills_the_stop_in_the_real_sandbox
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements.txt
+            requirements-lab.txt
+            requirements-test.txt
+            proving_files/pillow_x86_64.req.txt
+      - name: Install dependencies (+ lab libraries, test tools and the hash-locked Pillow for the War Room charts)
+        timeout-minutes: 10
+        run: |
+          pip install -r requirements.txt -r requirements-lab.txt -r requirements-test.txt
+          pip install --no-deps --require-hashes -r proving_files/pillow_x86_64.req.txt
+      - name: Download the pinned Freqtrade example strategies (two tests read them)
+        timeout-minutes: 5
+        run: |
+          d=backtest_data/p13b/src/freqtrade-strategies
+          git init -q "$d"
+          git -C "$d" fetch -q --depth 1 https://github.com/freqtrade/freqtrade-strategies f3340ce11f5bdf62f598522e64d1f5638eaa13f5
+          git -C "$d" checkout -q FETCH_HEAD
+      - name: Run the tests with the internet switched off
+        timeout-minutes: 20
+        # A fresh network namespace has only loopback. pytest runs in it as the normal runner user (not root) with a
+        # clean environment (no GitHub variables); sudo drops HOME, PATH and LD_LIBRARY_PATH, so they are passed back.
+        # -rs lists every skipped test with its reason; the sandbox tests are left out here (see the sandbox job).
+        run: |
+          sudo unshare --net -- sh -ec '
+            ip link set lo up
+            exec setpriv --reuid="$1" --regid="$2" --init-groups --reset-env \
+              env HOME="$3" PATH="$4" LD_LIBRARY_PATH="$5" LANG=C.UTF-8 python -m pytest tests -q -rs $6
+          ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${LD_LIBRARY_PATH:-}" \
+            "$(for t in $SANDBOX_TESTS; do printf -- '--deselect=%s ' "$t"; done)"
+
+  sandbox:
+    name: sandbox tests (root, internet off)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:  # the same image and options as the weekly sweep's sandbox job
+      image: python:3.11-bookworm@sha256:9884c17ef6d305098e3111a7d285941b247fadbd5e0292563b32f8c04bb8ebe0
+      options: --cap-add SYS_ADMIN --security-opt seccomp=unconfined  # chroot, seccomp and an empty network namespace
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      PIP_ROOT_USER_ACTION: ignore
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Build the locked sandbox (first, so it holds only Python and its system libraries)
+        run: python -c "import sandbox13b as S; S.build()"
+      - name: Install (test dependencies + the hash-locked PyneCore in the sandbox's own venv)
+        timeout-minutes: 10
+        run: |
+          pip install -q -r requirements.txt -r requirements-lab.txt -r requirements-test.txt
+          pip install -q --no-deps --require-hashes -r proving_files/pillow_x86_64.req.txt
+          /usr/local/bin/python3.11 -m venv /sbx/root/opt/venv
+          /sbx/root/opt/venv/bin/pip install -q --no-deps --require-hashes -r proving_files/pyne_x86_64.req.txt
+      - name: Download the pinned PyneCore strategy scripts
+        timeout-minutes: 5
+        run: |
+          d=backtest_data/p13b/src/pynecore-strategies
+          git init -q "$d"
+          git -C "$d" fetch -q --depth 1 https://github.com/theonetrade/pynecore-strategies 13f6388d7d95144bb828f8881bede77cf2008ea7
+          git -C "$d" checkout -q FETCH_HEAD
+      - name: Price data (public Binance BTC/USDT candles to mid-2023, converted inside the sandbox as the lab did)
+        timeout-minutes: 15
+        run: |
+          python - <<'EOF'
+          import json, os, shutil, urllib.request
+          import pandas as pd
+          import sandbox13b as S
+
+          URL = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval={}&startTime={}&limit=1000"
+          END = 1690848000000  # 2023-08-01 UTC, past both test windows
+
+
+          def candles(interval, start):
+              rows = []
+              while True:
+                  page = [k for k in json.loads(urllib.request.urlopen(URL.format(interval, start), timeout=60).read())
+                          if k[0] < END]
+                  if not page:
+                      break
+                  rows += page
+                  start = page[-1][0] + 1
+              cols = {"open": 1, "high": 2, "low": 3, "close": 4, "volume": 7}  # volume in USDT, like the lab's files
+              df = pd.DataFrame({c: [float(k[i]) for k in rows] for c, i in cols.items()})
+              df.insert(0, "time", [k[0] // 1000 for k in rows])
+              return df
+
+
+          csv = os.path.join(S.SBX, "data", "csv")
+          os.makedirs(csv, exist_ok=True)
+          d = candles("1d", 0)
+          w = d.set_index(pd.to_datetime(d["time"], unit="s")).drop(columns="time")
+          w = w.resample("W-MON", label="left", closed="left").agg(
+              {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}).dropna()
+          w.insert(0, "time", ((w.index - pd.Timestamp(0)) // pd.Timedelta("1s")).astype("int64"))
+          for tf, df in (("1D", d), ("240", candles("4h", 1640995200000)), ("1W", w)):
+              df.to_csv(os.path.join(csv, f"BTC_{tf}.csv"), index=False)
+              print(tf, len(df), "candles")
+          os.system(f"chmod -R a+rX {S.SBX}/data")
+          r = S.run("convert", ["/opt/venv/bin/python", "/opt/p13b_driver.py", "convert",
+                                *(f"/data/csv/BTC_{tf}.csv" for tf in ("1D", "240", "1W"))],
+                    wall_s=1800, cpu_s=1800, mem_mb=1500)
+          print(r["status"], r["reason"], r["out"], r["err"][-3000:], sep="\n")
+          assert r["status"] == "ok", r["status"]
+          cache = os.path.join(S.CACHE, "ohlcv")
+          os.makedirs(cache, exist_ok=True)
+          out = os.path.join(r["dir"], "workdir", "data")
+          for f in os.listdir(out):
+              if f.endswith((".ohlcv", ".toml")):
+                  shutil.copy(os.path.join(out, f), cache)
+          shutil.rmtree(csv)
+          S.ensure()  # copies the scripts and the converted data in, root-owned and read-only
+          for tf in ("1D", "240", "1W"):
+              assert os.path.getsize(os.path.join(S.SBX, "data", "ohlcv", f"BTC_{tf}.ohlcv")) > 0, tf
+          EOF
+      - name: Run the sandbox tests as root with the internet switched off (a skipped test fails this check)
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          unshare --net -- python -m pytest $SANDBOX_TESTS -q -rs 2>&1 | tee /tmp/sandbox-tests.log
+          if grep -qi skipped /tmp/sandbox-tests.log; then
+            echo "::error::A sandbox test was skipped, so it did not really run."
+            exit 1
+          fi

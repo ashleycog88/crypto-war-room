@@ -717,9 +717,12 @@ def test_stop_first_readout_is_zero_trials_and_the_ledger_is_unchanged():
             assert sp.run(["git", "-C", ROOT, "diff", "--quiet", "--", f]).returncode == 0, f"{f} changed"
     assert set(note["readout"]) == {"B_btfd_strategy_3min_qRwx46ZQ_1D_spot", "B_btfd_strategy_3min_qRwx46ZQ_1D_fut",
                                     "B_supertrex_strategy_K3U9opwQ_240_spot", "B_supertrex_strategy_K3U9opwQ_240_fut"}
+    nm = os.path.join(ROOT, "backtest_data", "near_misses")  # git-ignored lab archive: only where the readout ran
     for k, v in note["readout"].items():
         assert v["tv_rerun_matches_archive"] and v["verdict"] in ("NEAR MISS", "REJECTED") and "DSR<0.95" in v["fails"]
-        m = json.load(open(os.path.join(ROOT, "backtest_data", "near_misses", k, "meta.json")))
+        if not os.path.isdir(nm):
+            continue
+        m = json.load(open(os.path.join(nm, k, "meta.json")))
         assert m["stop_first"]["readout_trials"] == 0 and m["prior_verdict"] == "NEAR MISS"
         assert m["stop_first"]["label"] in ("changed under stop-first", "unchanged under stop-first")
         assert "mtm_drawdown_pct" in m and "pass_v3" in m and m["pass_v3"] is False

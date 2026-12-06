@@ -1,0 +1,5 @@
+# Extra packages for the offline tests (pytest tests -q). Not needed to run the bot.
+# CI (.github/workflows/ci.yml) installs: requirements.txt + requirements-lab.txt + this file,
+# then the Proving Ground's hash-locked Pillow from proving_files/pillow_x86_64.req.txt.
+pytest==9.2.0
+PyYAML==6.0.4
